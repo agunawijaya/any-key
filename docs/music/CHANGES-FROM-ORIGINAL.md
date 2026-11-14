@@ -6,7 +6,7 @@ The soul we kept is the 1981 program's whole idea: press a letter, hear a tune, 
 
 | In the original | In Bop Box |
 |---|---|
-| Eleven tunes, picked with the keys **A–K** | The same eleven tunes on the same letters. **F** is still the cockroach song |
+| Eleven tunes, picked with the keys **A–K** | The same eleven tunes on the same letters, plus a twelfth on **L**, Sirih Kuning. **F** is still the cockroach song |
 | Upper and lower case letters both work | They still do |
 | A piano on screen that marks the key that is sounding | A piano that lights every sounding key, in the colour of the instrument playing it |
 | Short excerpts of each tune | The *1981* length plays the same stretch of each tune, in our own transcription |
@@ -19,8 +19,8 @@ The soul we kept is the 1981 program's whole idea: press a letter, hear a tune, 
 
 | In the original | In Bop Box | Why |
 |---|---|---|
-| One square-wave voice | Twelve styles, from Orchestra to Koplo, Hip-hop and the composers' own scores | A tune deserves a band. The 1981 sound is still one key away (**9**) |
-| Short excerpts only | The excerpt *and* the whole piece. **L** switches between them and keeps your place | Most players have never heard the whole Funeral March or the whole Blue Danube |
+| One square-wave voice | Fourteen styles, from Orchestra to Koplo, Reggae, Keroncong, Hip-hop and the composers' own scores | A tune deserves a band. The 1981 sound is still one key away (**9**) |
+| Short excerpts only | The excerpt *and* the whole piece. **O** switches between them and keeps your place | Most players have never heard the whole Funeral March or the whole Blue Danube |
 | A 26-key keyboard; notes outside it sounded without a mark | A keyboard sized to each arrangement, so every note shows. PC Speaker ’81 brings back the 26 keys | The 1981 limit was the screen's, not the music's; we keep it only where it is the point |
 | Every note followed by a tick of silence, which stretched the rhythms | Rhythms as written. PC Speaker ’81 keeps the stretch | The gap was a side effect of BASIC's `SOUND`, not the composers' rhythm |
 | A4 at 441.1 Hz, every note 0.2–7.9 cents sharp | Concert pitch (A4 = 440 Hz), except in PC Speaker ’81 | A band of real instruments sounds out of tune when every note is a little sharp |
@@ -33,8 +33,12 @@ The soul we kept is the 1981 program's whole idea: press a letter, hear a tune, 
 
 ## Added
 
-- **Twelve styles:** Orchestra, Pop, Jazz, House, Dangdut, Koplo, Lo-fi, Hip-hop, Solo (on any of 18 instruments), PC Speaker ’81, an AI Remix with a different genre for every tune, and the Original Score, which plays every part of Gounod's, Sousa's and Mozart's own scores and our setting for the instruments of the other eight tunes.
-- **Full versions** of all eleven tunes, most of them read from public-domain editions, from about a minute long to nearly fourteen minutes.
+- **Fourteen styles:** Orchestra, Pop, Jazz, House, Dangdut, Koplo, Reggae, Keroncong, Lo-fi, Hip-hop, Solo (on any of 18 instruments), PC Speaker ’81, an AI Remix with a different genre for every tune, and the Original Score, which plays every part of Gounod's, Sousa's and Mozart's own scores and our setting for the instruments of the other eight tunes.
+  - **Reggae** is an off-beat skank on a muted guitar, a melodic bass resting on the downbeat, an organ bubble comp and a one-drop kit, played by a small relaxed band in a golden-hour yard.
+  - **Keroncong** is a fast-picked mandolin arpeggio standing in for the cuk, a plucked cello bass standing in for the cello-as-bass role, a soft doubling flute and ukulele comping, played by a small seated combo under lamplight.
+- **A twelfth tune, Sirih Kuning** (key **L**): a Betawi (Jakarta) wedding folk song, not from the 1981 program, transcribed fresh from a published numbered-notation score.
+- **Six new breakdance power-moves** in the Hip-hop style's Live performer, up from the original four: a windmill, a headspin, a flare, an air flare (the set's one biggest trick, played at most once a tune), a baby freeze and a suicide drop, plus two flourish moves (a strut and a crowd-hype pump) that fill the gaps between them.
+- **Full versions** of all eleven 1981 tunes, most of them read from public-domain editions, from about a minute long to nearly fourteen minutes.
 - **Five views:** sheet music with chord symbols, falling notes, *not angka* (Indonesian numbered notation), a stage with the whole band, and Live, where every style has performers drawn playing exactly what you hear (an orchestra, a pop band, a jazz quartet, a dangdut orkes, a DJ, a breaker, a robot producer, a soloist, the 1981 computer and a lo-fi rooftop). The 1981 program's own "performer" was its text-mode keyboard with a marker on the sounding key; the PC Speaker ’81 performer shows that idea on the machine's screen.
 - **A band you can mix:** mute any player from the Band list, the Stage or the Live view.
 - **A keyboard you can play**, while the music runs or on its own.

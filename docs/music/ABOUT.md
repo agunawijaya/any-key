@@ -1,16 +1,16 @@
 # Bop Box: about the game
 
-Bop Box is a jukebox from 1981 that turned into a band. Press a letter to pick one of eleven tunes, press a number to pick who plays it, and watch every note light up on a piano as it sounds: the tune as the first IBM PC beeped it, as a jazz trio, a house track, a dangdut band, or the full orchestra its composer wrote for.
+Bop Box is a jukebox from 1981 that turned into a band. Press a letter to pick one of twelve tunes, press a number to pick who plays it, and watch every note light up on a piano as it sounds: the tune as the first IBM PC beeped it, as a jazz trio, a house track, a dangdut band, a reggae one-drop, a keroncong combo, or the full orchestra its composer wrote for.
 
 ## The game
 
 Press **F** and you get *La Cucaracha*, because in 1981 the menu filed the cockroach song under BUG. Press **9** and it beeps out of a square-wave speaker, a little sharp and a little clipped, on a 26-key piano on a blue screen. Now press **5** while it plays. A dangdut band picks the tune up on the same bar, kendang thumping, suling bending the notes, and the whole page changes colour with it. That is the moment people remember: switching from 1981 to an orchestra, a trap beat or a Mozart symphony in the middle of a phrase without the tune missing a step.
 
-There is nothing to win. You poke at it: mute the violins and play the melody yourself, slow the waltz to half speed and follow it in numbers, hear the Funeral March of a Marionette as phonk, or press **L** and let the 1981 excerpt carry on into the whole piece.
+There is nothing to win. You poke at it: mute the violins and play the melody yourself, slow the waltz to half speed and follow it in numbers, hear the Funeral March of a Marionette as phonk, or press **O** and let the 1981 excerpt carry on into the whole piece.
 
 ## What's new
 
-- **Twelve styles** for every tune, from Orchestra and Jazz to Dangdut, Koplo and Hip-hop, plus an AI Remix with a genre of its own for each tune.
+- **Fourteen styles** for every tune, from Orchestra and Jazz to Dangdut, Koplo, Reggae, Keroncong and Hip-hop, plus an AI Remix with a genre of its own for each tune.
 - **The Original Score:** Gounod's orchestra, Sousa's band and Mozart's symphony orchestra, every part read from free editions of the full scores (the editions are listed in [ARCHITECTURE.md](ARCHITECTURE.md)).
 - **Every tune twice:** the excerpt the 1981 program played, and the whole piece, up to the Blue Danube's thirteen and three-quarter minutes.
 - **Five ways to watch:** live sheet music, falling notes, Indonesian numbered notation (*not angka*), a stage full of musicians, and **Live**: someone performing every note, drawn for each style. An orchestra bowing together, a dangdut band round its gendang player, a DJ at the decks, a breaker freezing on the clap, a robot producing the remix, the 1981 computer beeping it out, and a rooftop at dusk where the city's windows light up with the tune.

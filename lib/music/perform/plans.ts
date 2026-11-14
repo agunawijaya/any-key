@@ -72,55 +72,126 @@ export function djPlan(bars: BarInfo[]): DjMove[] {
   });
 }
 
-export type DanceMove = "toprock" | "drop" | "sixstep" | "freeze" | "kick";
+export type DanceMove =
+  // On the feet.
+  | "toprock"
+  | "strut"
+  | "hypePump"
+  // Going down, and the footwork.
+  | "drop"
+  | "sixstep"
+  | "kick"
+  // Power.
+  | "flare"
+  | "windmill"
+  | "airflare"
+  | "headspin"
+  // Endings.
+  | "freeze"
+  | "babyFreeze"
+  | "suicideDrop";
 
 export type DanceStep = { from: number; to: number; move: DanceMove };
 
+/** What opens each phrase after the first, in turn: a phrase always starts back on the feet. */
+const OPENERS: DanceMove[] = ["hypePump", "strut", "toprock"];
+/** The power move that carries each phrase after the first into its freeze, in turn. */
+const POWER: DanceMove[] = ["windmill", "flare"];
+
+/** Beats a suicide drop takes: two falling into the slap on the bar line, one to kip back up. */
+const SUICIDE_FALL = 2;
+const SUICIDE_RECOVERY = 1;
+
+const inTurn = <T>(list: T[], n: number) => list[((n % list.length) + list.length) % list.length];
+
 /**
- * A breaker's routine, keyed to the bars: toprock while the beat builds, a
- * drop on the last beat before the tune comes in and a freeze on its first
- * downbeat, footwork through each phrase, and another freeze on the clap of
- * the phrase's last bar, held to the bar line. Each new phrase opens back on
- * the feet; a fill gets kick-outs instead of footwork.
+ * A breaker's routine, keyed to the bars and built the way a real round is:
+ * on the feet, down to the floor, footwork, power, a freeze to finish.
+ *
+ * Toprock through the intro, then down on the build's first beat and into
+ * flares while it climbs. The tune comes in on the airflare, the biggest
+ * trick of the night and only ever done once, which lands on the clap into a
+ * headspin held through the next bar, then footwork and a chair freeze on the
+ * phrase's last clap. Every later phrase opens on the feet (hype, a strut or
+ * toprock, in turn), goes down for footwork in its second bar, and gives its
+ * last two bars to a windmill or flares, in turn, ending on a freeze on the
+ * clap: chair freezes on even phrases, baby freezes on odd ones. A fill that
+ * ends a phrase gets a suicide drop instead of a freeze, when the dancer is
+ * about to stand anyway: he falls through the fill, slaps the floor on the
+ * next downbeat and kips up. The outro is a strut.
  */
 export function dancePlan(bars: BarInfo[], clapBeat = 2): DanceStep[] {
   const steps: DanceStep[] = [];
+  // A suicide drop spills over the bar line; the next bar starts after its kip-up.
+  let busyUntil = -Infinity;
   const push = (from: number, to: number, move: DanceMove) => {
+    const start = Math.max(from, busyUntil);
     const last = steps[steps.length - 1];
-    if (last && last.move === move && Math.abs(last.to - from) < 1e-6) last.to = to;
-    else if (to > from + 1e-6) steps.push({ from, to, move });
+    if (last && last.move === move && Math.abs(last.to - start) < 1e-6) last.to = to;
+    else if (to > start + 1e-6) steps.push({ from: start, to, move });
   };
   let down = false;
-  for (const bar of bars) {
+  let phrase = -1;
+  let airflareDone = false;
+  let headspinCarries = false;
+  let lastEndingWasSuicide = false;
+  bars.forEach((bar, i) => {
     const end = bar.at + bar.len;
+    const next = bars[i + 1];
     const floorWork: DanceMove = bar.fill ? "kick" : "sixstep";
+    const holdingHeadspin = headspinCarries;
+    headspinCarries = false;
+    if (bar.section === "main" && bar.inPhrase === 0) phrase++;
     if (bar.section !== "main") {
       if (bar.build) {
-        push(bar.at, end - 1, "toprock");
-        push(end - 1, end, "drop");
+        const onTheFloor = bar.at + Math.min(1, bar.len / 2);
+        push(bar.at, onTheFloor, "drop");
+        push(onTheFloor, end, "flare");
         down = true;
       } else {
-        push(bar.at, end, "toprock");
+        push(bar.at, end, bar.section === "outro" ? "strut" : "toprock");
         down = false;
       }
     } else if (bar.drop) {
-      push(bar.at, bar.at + Math.min(2, bar.len), "freeze");
-      push(bar.at + Math.min(2, bar.len), end, floorWork);
+      if (!airflareDone) {
+        const landing = bar.at + Math.min(2, bar.len);
+        push(bar.at, landing, "airflare");
+        push(landing, end, "headspin");
+        airflareDone = true;
+      } else {
+        push(bar.at, end, "headspin");
+      }
+      headspinCarries = true;
       down = true;
     } else if (bar.inPhrase === 0) {
-      push(bar.at, end, "toprock");
+      push(bar.at, end, inTurn(OPENERS, phrase - 1));
       down = false;
+    } else if (holdingHeadspin) {
+      push(bar.at, end, "headspin");
     } else if (!down) {
       push(bar.at, bar.at + 1, "drop");
       push(bar.at + 1, end, floorWork);
       down = true;
-    } else if (bar.phraseEnd) {
-      const freezeAt = bar.at + Math.min(clapBeat, bar.len - 1);
-      push(bar.at, freezeAt, floorWork);
-      push(freezeAt, end, "freeze");
     } else {
-      push(bar.at, end, floorWork);
+      const power = phrase > 0 && bar.inPhrase >= 2 ? inTurn(POWER, phrase - 1) : floorWork;
+      if (!bar.phraseEnd) {
+        push(bar.at, end, power);
+        return;
+      }
+      const standsNext = next !== undefined && (next.section !== "main" || next.inPhrase === 0);
+      if (bar.fill && standsNext && !lastEndingWasSuicide && bar.len >= SUICIDE_FALL) {
+        push(bar.at, end - SUICIDE_FALL, power);
+        push(end - SUICIDE_FALL, end + SUICIDE_RECOVERY, "suicideDrop");
+        busyUntil = end + SUICIDE_RECOVERY;
+        lastEndingWasSuicide = true;
+        down = false;
+      } else {
+        const freezeAt = bar.at + Math.min(clapBeat, bar.len - 1);
+        push(bar.at, freezeAt, power);
+        push(freezeAt, end, phrase % 2 === 0 ? "freeze" : "babyFreeze");
+        lastEndingWasSuicide = false;
+      }
     }
-  }
+  });
   return steps;
 }

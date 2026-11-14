@@ -5,10 +5,24 @@ import { originalScore } from "./original";
 import type { SoloInstrumentId } from "./patches";
 import { REMIX_GENRES, remix } from "./remixes";
 import { hiphop } from "./hiphop";
-import { dangdut, house, jazz, koplo, lofi, orchestra, pc81, pop, solo } from "./styles";
+import { dangdut, house, jazz, keroncong, koplo, lofi, orchestra, pc81, pop, reggae, solo } from "./styles";
 import type { Arrangement } from "./types";
 
-export type StyleId = "orchestra" | "original" | "pop" | "jazz" | "house" | "dangdut" | "koplo" | "lofi" | "hiphop" | "solo" | "pc81" | "remix";
+export type StyleId =
+  | "orchestra"
+  | "original"
+  | "pop"
+  | "jazz"
+  | "house"
+  | "dangdut"
+  | "koplo"
+  | "reggae"
+  | "keroncong"
+  | "lofi"
+  | "hiphop"
+  | "solo"
+  | "pc81"
+  | "remix";
 
 export type StyleInfo = {
   id: StyleId;
@@ -24,6 +38,8 @@ export const STYLES: StyleInfo[] = [
   { id: "house", name: "House", blurb: "124 BPM, four on the floor", key: "4" },
   { id: "dangdut", name: "Dangdut", blurb: "Kendang, suling and mandolin", key: "5" },
   { id: "koplo", name: "Koplo", blurb: "Dangdut, but faster and wilder", key: "6" },
+  { id: "reggae", name: "Reggae", blurb: "One drop, off-beat skank, organ bubble", key: "[" },
+  { id: "keroncong", name: "Keroncong", blurb: "Cuk arpeggios and a plucked-cello bass", key: "]" },
   { id: "lofi", name: "Lo-fi", blurb: "Dusty beats to study to", key: "7" },
   { id: "hiphop", name: "Hip-hop", blurb: "Trap: 808 slides, hat rolls, flute on top", key: "=" },
   { id: "solo", name: "Solo", blurb: "Just the tune, on your instrument", key: "8" },
@@ -53,6 +69,8 @@ export function arrange(songId: string, styleId: StyleId, instrument: SoloInstru
     house,
     dangdut,
     koplo,
+    reggae,
+    keroncong,
     lofi,
     hiphop,
     pc81,

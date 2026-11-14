@@ -1,6 +1,6 @@
 # Bop Box: how the rebuild works
 
-**Bop Box** is the Any Key rebuild of IBM's 1981–82 *MUSIC* sample program. In code it is a pipeline with one end in text and the other in sound. Eleven tunes are written as lead sheets in our own notation (`lib/music/songs.ts` and `lib/music/full/`); a parser turns each into a score; a rule-based arranger (`lib/music/arrange/`) turns a score and a style into an arrangement, a list of tracks of notes; and the engine (`lib/music/engine.ts`) plays that arrangement through a SoundFont synthesiser, or through a model of the 1981 PC speaker. Every visual reads the same arrangement and the same clock. The studio screen (`components/bopbox/`) sits inside the collection's shared `GameShell`, and everything it remembers goes through the kit's stores and the Keyring.
+**Bop Box** is the Any Key rebuild of IBM's 1981–82 *MUSIC* sample program. In code it is a pipeline with one end in text and the other in sound. Twelve tunes are written as lead sheets in our own notation (`lib/music/songs.ts` and `lib/music/full/`); a parser turns each into a score; a rule-based arranger (`lib/music/arrange/`) turns a score and a style into an arrangement, a list of tracks of notes; and the engine (`lib/music/engine.ts`) plays that arrangement through a SoundFont synthesiser, or through a model of the 1981 PC speaker. Every visual reads the same arrangement and the same clock. The studio screen (`components/bopbox/`) sits inside the collection's shared `GameShell`, and everything it remembers goes through the kit's stores and the Keyring.
 
 This page is for programmers who will change the game. For what a player sees, see [HOW-TO-PLAY.md](HOW-TO-PLAY.md); for the original program, see [ABOUT.md](ABOUT.md) and [ORIGINAL-ARCHITECTURE.md](ORIGINAL-ARCHITECTURE.md). What we kept from the original and what we changed is now in [CHANGES-FROM-ORIGINAL.md](CHANGES-FROM-ORIGINAL.md).
 
@@ -55,14 +55,14 @@ Everything musical happens *before* audio. A style never touches sound directly:
 | `lib/music/prefs.ts` | The save: the length switch and the listening lists, in the kit store `anykey.music.save` |
 | `lib/music/theory.ts` | Pitches, chord parsing, voicings with smooth voice-leading, a seeded random generator |
 | `lib/music/score.ts` | The text notation, its parser and bar checks |
-| `lib/music/songs.ts` | The eleven tunes as the 1981 program played them: melody, chords, meter, tempo, key, colour, 1981 tick speed. Also the map between a 1981 beat and a full-version beat |
+| `lib/music/songs.ts` | The eleven tunes as the 1981 program played them, plus a twelfth of our own (Sirih Kuning): melody, chords, meter, tempo, key, colour, 1981 tick speed. Also the map between a 1981 beat and a full-version beat |
 | `lib/music/full/` | The full-length versions, one file per tune, written as sections and a form |
 | `lib/music/tempo.ts` | Beats to seconds and back through an arrangement's tempo changes; bar lookups |
-| `lib/music/arrange/index.ts` | The twelve styles (`STYLES`: name, blurb, key) and `arrange()`, with a cache |
+| `lib/music/arrange/index.ts` | The fourteen styles (`STYLES`: name, blurb, key) and `arrange()`, with a cache |
 | `lib/music/arrange/studio.ts` | Meter mapping, intros and outros, repeats, drum/bass/chord/arpeggio/melody generators, swing |
-| `lib/music/arrange/styles.ts` | The nine regular styles and PC Speaker ’81 |
+| `lib/music/arrange/styles.ts` | The eleven regular styles (including Reggae and Keroncong) and PC Speaker ’81 |
 | `lib/music/arrange/hiphop.ts` | The Hip-hop (trap) style |
-| `lib/music/arrange/remixes.ts` | Eleven remix recipes, one genre per tune |
+| `lib/music/arrange/remixes.ts` | Twelve remix recipes, one genre per tune |
 | `lib/music/arrange/original.ts` | The Original Score style for a composer's score: parts placed along the form, dynamics, pizzicato, the 1981 excerpt found inside the piece |
 | `lib/music/arrange/patches.ts` | Instrument table (General MIDI numbers, each with an `InstrumentFamily`), drum map, solo instruments, role colours |
 | `lib/music/arrange/types.ts` | `Patch`, `Track`, `Arrangement` and the `InstrumentFamily` list |
@@ -167,7 +167,7 @@ The compiled score keeps a list of **measures** (each with its start, length, me
 
 **Which line is the tune.** A lead sheet has one melody line. In an orchestral piece the tune moves around, so we chose the instrument that carries it phrase by phrase: the clarinet's solo in Gounod's cortège, the oboes, the violins, the cellos' bass line an octave up; in Mozart the first violins, handing over to the clarinet and bassoon when they pass the opening motif between them, and to the basses in the development's fugato. In the Blue Danube the horn opens the introduction, the cellos and flute share the second waltz and the coda's farewell, and the first violins carry the rest. The **chords** are our reading of the whole orchestra, half a bar at a time, with the harmony checked by ear and by eye where it is chromatic (Gounod's Adagio uses a German augmented sixth, written here as B♭7).
 
-### From one tune to twelve styles
+### From one tune to fourteen styles
 
 #### Meter mapping
 
@@ -353,7 +353,7 @@ flowchart LR
 - **`splitMallets`** and **`splitKeys`** share notes between two hands by register; **`planHand`** (`fingering.ts`) keeps a hand still while the notes fall under its five fingers and shifts it only when one doesn't, giving each note of a chord its own finger.
 - **`bowStrokes`** bows a string part: a down-bow at each phrase, a change of direction at every note, a longer stroke for a longer note, the bow lifted between phrases. A section bows together.
 - **`winds.ts`**: real trumpet valve combinations, trombone slide positions from the B-flat harmonic series, and how many tone holes a woodwind closes.
-- **`plans.ts`**: `barMap` finds the intro, the drop (the first bar of the tune), the build before it, fills (bars with more drum hits than usual) and phrases of four bars. `djPlan` gives the DJ one move per bar (cue, filter, raise, faders, jog, knobs, pump, fade out); `dancePlan` gives the breaker toprock, a drop, a freeze on the drop's downbeat, six-step footwork and a freeze on the clap that ends each phrase.
+- **`plans.ts`**: `barMap` finds the intro, the drop (the first bar of the tune), the build before it, fills (bars with more drum hits than usual) and phrases of four bars. `djPlan` gives the DJ one move per bar (cue, filter, raise, faders, jog, knobs, pump, fade out); `dancePlan` builds the breaker's set the way a real round runs: toprock through the intro, a drop and a flare into the build, an air flare (at most once a tune) into a headspin on the drop itself, six-step or kick footwork through each phrase, a power move (windmill or flare, in turn) on its last two bars, and a chair freeze or a baby freeze (alternating) on the clap that ends it — a suicide drop instead, with its own kip-up recovery, when a fill ends the phrase. Later phrases open on the feet with a strut or a hype pump in turn.
 
 ### Players and shows
 
@@ -363,7 +363,7 @@ A **player** (`players.ts`) is a figure with an instrument, drawn in its own mod
 - **Painting** (`paint.ts`): every part is a filled path with a crescent of shade away from the key light, a thin rim of back light on the lit edge and an ink line tinted from the fill. `lens.ts` is a small pinhole camera for the scenes that need real perspective (the piano seen from above, the DJ's decks, the robot's desk).
 - **Instruments** (`instruments/`): bowed strings, cello, harp, winds and brass (one `WindPlayer` for flute to tuba, suling and shakuhachi), percussion (drum kit, timpani, mallets, triangle and wood block), keyboards (a grand seen from the audience's left, a stage keyboard facing the audience, an organ), guitars and their cousins, singers, kendang and tambourine, and the solo oddities (accordion, koto, kalimba, music box, metronome).
 - **Who plays a track** (`roster.ts`): `cast()` reads the program number and name (a plural name or a section sound seats two or three players; "pizzicato" means plucked), and `playerFor()` picks the player for the venue: seated in a concert hall, standing in a band, a grand in a jazz club.
-- **Shows** (`shows/`): `Concert` (orchestra rows by role on three risers; a row too wide gives up players per section rather than shrinking everyone), `BandStage` with `PopStage`, `JazzClub` and `DangdutStage`, `Recital` for Solo, `PianoCam` for solo piano, `DjBooth` (House and Koplo), `Cypher` (Hip-hop), `Pc5150` (PC Speaker ’81), `RobotLab` (AI Remix) and `Rooftop` (Lo-fi). `lineup.ts` maps every style to its show.
+- **Shows** (`shows/`): `Concert` (orchestra rows by role on three risers; a row too wide gives up players per section rather than shrinking everyone), `BandStage` with `PopStage`, `JazzClub`, `DangdutStage`, `ReggaeStage` and `KeroncongStage`, `Recital` for Solo, `PianoCam` for solo piano, `DjBooth` (House and Koplo), `Cypher` (Hip-hop), `Pc5150` (PC Speaker ’81), `RobotLab` (AI Remix) and `Rooftop` (Lo-fi). `lineup.ts` maps every style to its show.
 - **Scenes** (`stage.ts`): a `Camera` fits the important part of a scene into whatever shape the view has (a wide laptop letterbox or a near-square phone) and shows more around it; a `BackdropCache` paints the room once per size and theme; `paintSky` covers what changes under it (the lo-fi sky darkening over the tune).
 
 ### Light, dark and motion
@@ -408,7 +408,7 @@ npm run build:soundfont -- path/to/MuseScore_General.sf3
 
 ### The manifest and the Hall
 
-`lib/music/manifest.ts` exports `musicManifest`, the only thing the Hall, the shell and the Keyring read about the game: id `music`, title, route `/music`, the "inspired by" line (Music, MUSIC.BAS, IBM, 1981), palette and accent, a two-note emblem as SVG path data, three stats, the twelve styles as mode chips, the eleven tunes as the Orbit hall's moons, four trivia lines and eight achievements. `lib/catalog.ts` lists it first in the Hall. The Hall's card animation is `components/previews/MusicPreview.tsx` (chosen by `components/previews/ProgramPreview.tsx`): a short motif of our own, not from MUSIC.BAS, scrolls across a staff and lights its key on a small keyboard below.
+`lib/music/manifest.ts` exports `musicManifest`, the only thing the Hall, the shell and the Keyring read about the game: id `music`, title, route `/music`, the "inspired by" line (Music, MUSIC.BAS, IBM, 1981), palette and accent, a two-note emblem as SVG path data, three stats, the fourteen styles as mode chips, the twelve tunes as the Orbit hall's moons, four trivia lines and eight achievements. `lib/catalog.ts` lists it first in the Hall. The Hall's card animation is `components/previews/MusicPreview.tsx` (chosen by `components/previews/ProgramPreview.tsx`): a short motif of our own, not from MUSIC.BAS, scrolls across a staff and lights its key on a small keyboard below.
 
 ### The shell
 
@@ -427,7 +427,7 @@ Bop Box never reports a round with `usePlayScreen`, so the shell treats it as a 
 ### Achievements and stats
 
 - **Declared** in the manifest: eight keycaps (four common, three rare, one legendary, none secret).
-- **Decided** in `lib/music/badges.ts`. `listened(record, songId, styleId)` adds the tune and style to the lists and returns First Note, plus Beep Beep for PC Speaker ’81, Whole Jukebox once all eleven tunes are in the list and Style Hopper once all twelve styles are. `heardToTheEnd(record, songId)` adds a full piece and returns The Long Version, plus Concert Hall once every tune with a full version (`FULL_PIECES`, all eleven today) has been heard to the end.
+- **Decided** in `lib/music/badges.ts`. `listened(record, songId, styleId)` adds the tune and style to the lists and returns First Note, plus Beep Beep for PC Speaker ’81, Whole Jukebox once all twelve tunes are in the list and Style Hopper once all fourteen styles are. `heardToTheEnd(record, songId)` adds a full piece and returns The Long Version, plus Concert Hall once every tune with a full version (`FULL_PIECES`, all eleven today) has been heard to the end.
 - **Wired** in `BopBox.tsx`. A listen is recorded whenever the music is playing and the tune or the played style changes, so switching style mid-song counts. A full piece counts as heard when the engine's `onEnded` fires with loop off. `earn()` saves the updated lists to `bopStore` and passes the returned ids to `unlock()` in `lib/kit/achievements.ts`. Band Leader is unlocked in `toggleMute` when a muted track is brought back; Take It Home when the MIDI button is used.
 - **Stored** by the Keyring (`/keyring`), the single source of truth for unlocks. `unlock()` writes to the Keyring store, does nothing for an id already unlocked, and announces new ones through the `anykey:unlock` window event, which the keycap toasts (`components/kit/KeyringToasts.tsx`, mounted in `app/layout.tsx`) listen for.
 - **Stats.** Each time an arrangement plays to its end, `recordPlay(musicManifest.id, {})` (`lib/kit/stats.ts`) counts a play and the date. There is no win and no score. Nothing on screen shows these counts yet.

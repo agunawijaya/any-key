@@ -241,6 +241,28 @@ const SOURCES: SongSource[] = [
     ticksPerBeat: 2,
     color: "#b69cff",
   },
+  {
+    id: "sirihKuning",
+    letter: "L",
+    title: "Sirih Kuning",
+    composer: "Betawi folk song, traditional",
+    about: "A Jakarta wedding song about a well-matched pair: its chorus hands the groom a yellow betel leaf, the old token of a good match.",
+    meter: [4, 4],
+    bpm: 108,
+    doName: "F",
+    tonic: "F",
+    mode: "major",
+    pickup: 0,
+    melody: `C5q A4q C5h | F5q G5q A5h | G5e F5e E5q D5h | C5q C5q F5h |
+      C5e D5e C5q Bb4q A4q | Bb4q A4q G4h | C5e D5e C5q Bb4q A4q | Bb4q A4q G4h | G5e F5e G5q A5h | F5w |
+      A5q G5q F5h | D6q D6q F5h | G5e F5e E5q D5h | C5q C5q F5h |
+      C5e D5e C5q Bb4q A4q | Bb4q A4q G4h | C5e D5e C5q Bb4q A4q | Bb4q A4q G4h | G5e F5e G5q A5h | F5w`,
+    chords: `F | F | C7 | F | Bb | C7 | Bb | C7 | F | F |
+      F | Bb | C7 | F | Bb | C7 | Bb | C7 | F | F`,
+    character: "playful",
+    ticksPerBeat: 4,
+    color: "#f2c14e",
+  },
 ];
 
 /** The tunes as the 1981 program played them. */

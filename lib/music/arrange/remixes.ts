@@ -23,6 +23,7 @@ export const REMIX_GENRES: Record<string, { genre: string; why: string }> = {
   sakura: { genre: "Future Bass", why: "Cherry blossoms, koto and huge wobbling chords, like an anime opening." },
   blue: { genre: "Space Waltz", why: "No drums, just stars: the waltz that once floated past a space station." },
   scales: { genre: "Trance", why: "Practising scales, but make it 138 BPM with a key change at the peak." },
+  sirihKuning: { genre: "Trance", why: "A wedding song for a well-matched couple, over a 138 BPM build of its own." },
 };
 
 const inPass = (pass: number) => (bar: Bar) => bar.section === "intro" ? pass === 0 : bar.pass === pass;

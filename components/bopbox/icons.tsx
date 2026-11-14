@@ -197,6 +197,8 @@ const STYLE_FAMILY: Partial<Record<StyleId, InstrumentFamily>> = {
   pop: "voice",
   jazz: "sax",
   dangdut: "hand-drum",
+  reggae: "guitar",
+  keroncong: "plucked",
   solo: "keys",
   pc81: "speaker",
 };

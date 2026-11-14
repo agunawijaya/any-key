@@ -1,15 +1,15 @@
 # Bop Box: how to play
 
-Bop Box is a music box, not a race: there is nothing to win and no way to lose. Pick one of eleven tunes from a 1981 PC, pick one of twelve styles to play it in, and press play. The studio opens on The Blue Danube, played by an orchestra. Press **Space** to hear it. On your first visit the instruments take a moment to download ("Tuning the band…" with a percentage); the PC Speaker ’81 style needs no download and plays at once.
+Bop Box is a music box, not a race: there is nothing to win and no way to lose. Pick one of twelve tunes from a 1981 PC (and one Betawi folk tune besides), pick one of fourteen styles to play it in, and press play. The studio opens on The Blue Danube, played by an orchestra. Press **Space** to hear it. On your first visit the instruments take a moment to download ("Tuning the band…" with a percentage); the PC Speaker ’81 style needs no download and plays at once.
 
 ## Controls
 
 | Key | Mouse or touch | What it does |
 |---|---|---|
 | Space | The round play button | Play and pause. When a button has keyboard focus, Space presses that button instead |
-| A to K | A tune in the *Tunes* list | Pick a tune. The letters are the ones the 1981 menu used, in either case |
-| 1 to 9, 0, =, - | A style card | Pick a style (see *Modes*). The music keeps its place in the tune |
-| L | *1981* or *Full*, above the view | Switch between the 1981 excerpt and the whole piece, keeping your place |
+| A to L | A tune in the *Tunes* list | Pick a tune. A to K are the letters the 1981 menu used, in either case; L is Sirih Kuning |
+| 1 to 9, 0, =, -, [, ] | A style card | Pick a style (see *Modes*). The music keeps its place in the tune |
+| O | *1981* or *Full*, above the view | Switch between the 1981 excerpt and the whole piece, keeping your place |
 | V | The view tabs | Next view: Sheet music, Falling notes, Numbers, Stage, Live |
 | ← → | The position bar | One bar back or forward |
 | Home, on the position bar | The back-to-start button | Back to the first beat |
@@ -29,7 +29,7 @@ There are no rules to break, only things to try, roughly in the order you will m
 
 1. **Play.** Press Space. The view scrolls with the music, and every key on the piano lights up in the colour of the instrument playing it.
 2. **Change the style.** Press a number (or click a style card) while the music plays. The new band picks up at the same bar.
-3. **Change the length.** Every tune comes in two lengths. *1981* is the excerpt the 1981 program played; *Full* is the whole piece, from about a minute (Yankee Doodle) to nearly fourteen minutes (The Blue Danube in the Orchestra style). The times under the two buttons are for the style you have picked. Press **L** in the middle of the 1981 excerpt and the full piece carries on from the same note. Outside that stretch, switching back to 1981 starts the excerpt from its top.
+3. **Change the length.** Every tune comes in two lengths. *1981* is the excerpt the 1981 program played; *Full* is the whole piece, from about a minute (Yankee Doodle) to nearly fourteen minutes (The Blue Danube in the Orchestra style). The times under the two buttons are for the style you have picked. Press **O** in the middle of the 1981 excerpt and the full piece carries on from the same note. Outside that stretch, switching back to 1981 starts the excerpt from its top.
 4. **Change the tune.** A new tune starts from its beginning, and every muted player comes back.
 5. **Listen to the end.** When a tune finishes, the music stops, unless Loop is on.
 

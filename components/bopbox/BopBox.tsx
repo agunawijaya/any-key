@@ -49,9 +49,9 @@ export type Clock = {
 
 const SHORTCUTS = [
   { keys: "Space", does: "Play and pause" },
-  { keys: "A–K", does: "Pick a tune" },
-  { keys: "1–0  =  -", does: "Pick a style" },
-  { keys: "L", does: "1981 excerpt or the full piece" },
+  { keys: "A–L", does: "Pick a tune" },
+  { keys: "1–0  =  -  [  ]", does: "Pick a style" },
+  { keys: "O", does: "1981 excerpt or the full piece" },
   { keys: "V", does: "Switch the view" },
   { keys: "← →", does: "One bar back or forward" },
 ];
@@ -262,7 +262,7 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
         event.preventDefault();
         return setStyleId(styleMatch.id);
       }
-      if (key === "L") {
+      if (key === "O") {
         event.preventDefault();
         return setBopPrefs({ version: prefs.version === "full" ? "short" : "full" });
       }
@@ -306,7 +306,7 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
           <div className={styles.studio}>
             <aside className={styles.tracks} aria-label="Tunes">
               <h2 className={styles.panelTitle}>
-                Tunes <kbd>A</kbd>–<kbd>K</kbd>
+                Tunes <kbd>A</kbd>–<kbd>L</kbd>
               </h2>
               <ol className={styles.trackList}>
                 {songs.map((s) => (
@@ -362,7 +362,7 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
                       <span className={styles.versionTime}>{v === "short" ? clockText(lengths.short) : lengths.full === null ? "soon" : clockText(lengths.full)}</span>
                     </button>
                   ))}
-                  <kbd className={styles.versionKey}>L</kbd>
+                  <kbd className={styles.versionKey}>O</kbd>
                 </div>
               </div>
 

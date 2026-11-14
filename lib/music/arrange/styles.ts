@@ -289,6 +289,51 @@ export function koplo(song: Song): Arrangement {
   return s.finish();
 }
 
+// ---------- Reggae and Keroncong ----------
+
+export function reggae(song: Song): Arrangement {
+  const bpm = 76;
+  const timeScale = scaleFor(bpm, naturalBpm(song, "four"));
+  const s = new Studio(song, "reggae", "Reggae", { bpm, policy: "four", introBars: 2, timeScale });
+  const melody = s.track("melody", "melody", PATCH.flute, { reverb: 60, volume: 96 });
+  s.lead(melody, { vel: 94, articulation: 0.85 });
+  const organ = s.track("organ", "counter", PATCH.organ, { volume: 72, reverb: 50 });
+  // The bubble: a comp that hits every off-beat, never the downbeat.
+  s.comp(organ, { four: "..x...x...x...x." }, { center: 66, size: 3, vel: 68 });
+  const skank = s.track("skank guitar", "chords", PATCH.muteGuitar, { volume: 86, pan: 70 });
+  // The skank: a short upward stab on 2 and 4, never on the downbeat.
+  s.comp(skank, { four: "....x.......x..." }, { center: 64, size: 3, vel: 92 });
+  const bass = s.track("bass", "bass", PATCH.fingerBass, { volume: 102 });
+  s.bass(bass, { four: "R-..R-..5-..R-.." }, { center: 38, vel: 98 });
+  const kit = s.track("drums", "drums", PATCH.kitRoom, { reverb: 50, volume: 88 });
+  s.drums(
+    kit,
+    // One drop: kick and snare land together on beat three, nowhere else; the hats keep steady eighths.
+    { four: { [D.kick]: "........X.......", [D.snare]: "........X.......", [D.closedHat]: "x.x.x.x.x.x.x.x." } },
+    { crash: false },
+  );
+  return s.finish();
+}
+
+export function keroncong(song: Song): Arrangement {
+  const bpm = 96;
+  const timeScale = scaleFor(bpm, naturalBpm(song, "four"));
+  const s = new Studio(song, "keroncong", "Keroncong", { bpm, policy: "four", introBars: 2, timeScale });
+  const violin = s.track("violin", "counter", PATCH.violin, { volume: 72, reverb: 60 });
+  // A soft line that doubles the tune an octave up, answering rather than leading.
+  s.lead(violin, { octave: 1, vel: 58, articulation: 0.82 });
+  const melody = s.track("melody", "melody", PATCH.flute, { reverb: 60, volume: 94 });
+  s.lead(melody, { vel: 92, articulation: 0.9 });
+  const cuk = s.track("cuk", "arp", PATCH.mandolin, { volume: 80, reverb: 40, pan: 72 });
+  // The cuk/cak: a fast-picked arpeggio climbing the chord, every sixteenth note.
+  s.arp(cuk, { four: "0123012301230123" }, { center: 70, vel: 66 });
+  const cello = s.track("cello bass", "bass", PATCH.celliPizz, { volume: 94 });
+  s.bass(cello, { four: "R-..R-..5-..R-.." }, { center: 40, vel: 90 });
+  const ukulele = s.track("ukulele", "chords", PATCH.nylon, { volume: 70, pan: 50 });
+  s.comp(ukulele, { four: "x...x...x...x..." }, { center: 62, size: 3, vel: 66 });
+  return s.finish();
+}
+
 // ---------- Lo-fi ----------
 
 export function lofi(song: Song): Arrangement {

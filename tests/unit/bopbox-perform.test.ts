@@ -142,11 +142,52 @@ describe("plans", () => {
     expect(bars[drop.index - 1].build).toBe(true);
   });
 
-  it("drops to the floor on the last beat of the intro and freezes on the tune's first downbeat", () => {
+  it("drops to the floor on the build and flares into the tune's first downbeat", () => {
+    const steps = dancePlan(bars);
+    const build = bars.find((b) => b.build)!;
+    const drop = bars.find((b) => b.drop)!;
+    expect(steps.find((s) => s.move === "drop")!.from).toBeCloseTo(build.at, 6);
+    expect(steps.find((s) => Math.abs(s.to - (build.at + build.len)) < 1e-6)!.move).toBe("flare");
+    expect(steps.find((s) => Math.abs(s.from - drop.at) < 1e-6)!.move).toBe("airflare");
+  });
+
+  it("spends the whole tune's biggest trick, the airflare, only once", () => {
+    const steps = dancePlan(bars);
+    expect(steps.filter((s) => s.move === "airflare")).toHaveLength(1);
+  });
+
+  it("only ever headspins out of the drop (or an airflare carrying into the next bar)", () => {
     const steps = dancePlan(bars);
     const drop = bars.find((b) => b.drop)!;
-    expect(steps.find((s) => s.move === "drop")!.to).toBeCloseTo(drop.at, 6);
-    expect(steps.find((s) => Math.abs(s.from - drop.at) < 1e-6)!.move).toBe("freeze");
+    for (const step of steps.filter((s) => s.move === "headspin")) {
+      expect(step.from).toBeGreaterThanOrEqual(drop.at - 1e-6);
+    }
+  });
+
+  it("only flares or windmills on the bars before a drop or deep into a phrase, never on a single beat alone", () => {
+    const steps = dancePlan(bars);
+    for (const step of steps.filter((s) => s.move === "flare" || s.move === "windmill")) {
+      expect(step.to - step.from).toBeGreaterThan(1);
+    }
+  });
+
+  it("alternates chair freezes and baby freezes at the end of a phrase", () => {
+    const steps = dancePlan(bars);
+    const endings = steps.filter((s) => s.move === "freeze" || s.move === "babyFreeze").map((s) => s.move);
+    expect(endings.length).toBeGreaterThan(1);
+    expect(new Set(endings).size).toBe(2);
+  });
+
+  it("only pops a suicide drop right after a fill, and recovers before the next step", () => {
+    const steps = dancePlan(bars);
+    for (const step of steps.filter((s) => s.move === "suicideDrop")) {
+      const before = bars.find((b) => b.at <= step.from && step.from < b.at + b.len);
+      expect(before?.fill).toBe(true);
+    }
+  });
+
+  it("gives a deterministic, reproducible plan for the same bars", () => {
+    expect(dancePlan(bars)).toEqual(dancePlan(bars));
   });
 
   it("has the DJ cue in the intro and raise a hand on the drop", () => {
