@@ -1,0 +1,56 @@
+.records {
+  top: 50%;
+  right: 50%;
+  transform: translate(50%, -50%);
+}
+
+.table {
+  width: 100%;
+  margin: 6px 0 18px;
+  border-collapse: collapse;
+  font-size: 17px;
+}
+
+.table caption {
+  text-align: left;
+  font-size: 24px;
+  padding-bottom: 4px;
+}
+
+.table caption small {
+  font-family: var(--mc-hand), cursive;
+  font-size: 19px;
+  color: var(--mc-ink-soft);
+  margin-left: 8px;
+}
+
+.table th,
+.table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--mc-line);
+  text-align: right;
+}
+
+.table th:first-child {
+  text-align: left;
+}
+
+.table thead th {
+  font-family: var(--mc-caps), Georgia, serif;
+  font-weight: 400;
+  font-size: 14px;
+  letter-spacing: 0.05em;
+  color: var(--mc-ink-soft);
+}
+
+.table tbody th {
+  font-weight: 400;
+}
+
+@media (max-width: 760px) {
+  .records {
+    top: 12px;
+    right: 12px;
+    transform: none;
+  }
+}

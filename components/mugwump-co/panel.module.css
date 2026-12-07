@@ -1,0 +1,184 @@
+/* Paper panels laid over the marsh: the game menu, the creature pick, the records and the settings. */
+
+.panel {
+  position: absolute;
+  top: 28px;
+  right: clamp(16px, 4vw, 64px);
+  width: min(480px, calc(100% - 32px));
+  max-height: calc(100% - 56px);
+  overflow: auto;
+  padding: 28px 30px 26px;
+  background: color-mix(in srgb, var(--mc-paper) 96%, transparent);
+  color: var(--mc-ink);
+  border: 1px solid var(--mc-line);
+  border-radius: 6px 14px 8px 12px;
+  box-shadow:
+    0 1px 0 var(--line-strong),
+    0 24px 50px -24px rgb(40 25 10 / 0.55);
+  font-family: var(--mc-plate), Georgia, serif;
+}
+
+.wide {
+  width: min(980px, calc(100% - 32px));
+}
+
+.roomy {
+  width: min(620px, calc(100% - 32px));
+}
+
+.kicker {
+  margin: 0 0 6px;
+  font-family: var(--mc-caps), Georgia, serif;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  color: var(--mc-ink-soft);
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: clamp(34px, 3.6vw, 52px);
+  line-height: 1;
+  font-weight: 400;
+  color: var(--mc-ink);
+}
+
+.title em {
+  font-style: italic;
+  color: var(--mc-accent);
+}
+
+.lede {
+  margin: 0 0 18px;
+  font-family: var(--mc-hand), cursive;
+  font-size: 24px;
+  line-height: 1.2;
+  color: var(--mc-ink-soft);
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+}
+
+.primary,
+.secondary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1.5px solid var(--mc-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.primary {
+  background: var(--mc-accent);
+  color: var(--mc-accent-ink);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--mc-accent) 55%, #000);
+}
+
+.secondary {
+  background: var(--mc-paper-2);
+  color: var(--mc-ink);
+  box-shadow: 0 3px 0 var(--line-strong);
+}
+
+.primary:hover,
+.secondary:hover {
+  transform: translateY(-1px);
+}
+
+.primary:active,
+.secondary:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.label {
+  display: grid;
+  gap: 2px;
+  font-size: 21px;
+}
+
+.label small {
+  font-family: var(--mc-hand), cursive;
+  font-size: 19px;
+  opacity: 0.9;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.quiet {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--mc-line);
+  background: transparent;
+  color: var(--mc-ink-soft);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.quiet:hover {
+  color: var(--mc-ink);
+  border-color: var(--mc-ink-soft);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.quiet:focus-visible {
+  outline: 3px solid var(--mc-accent);
+  outline-offset: 3px;
+}
+
+.back {
+  margin-bottom: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .primary,
+  .secondary {
+    transition: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .panel {
+    top: 12px;
+    right: 12px;
+    width: calc(100% - 24px);
+    padding: 18px;
+  }
+}
+
+@media (max-height: 820px) and (min-width: 761px) {
+  .panel {
+    top: 16px;
+    max-height: calc(100% - 32px);
+    padding: 20px 24px;
+  }
+  .title {
+    font-size: clamp(30px, 3vw, 42px);
+  }
+  .lede {
+    margin-bottom: 12px;
+    font-size: 21px;
+  }
+  .primary,
+  .secondary {
+    min-height: 50px;
+    padding: 8px 14px;
+  }
+}

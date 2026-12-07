@@ -1,0 +1,71 @@
+/*
+ * Mugwump & Co.: an explorer's sketchbook. Warm paper and brown-black ink
+ * on a dewy morning; deep indigo paper and glowing pale ink at night. The
+ * kit's tokens (--surface, --ink, --accent...) are set too, so the shared
+ * results card and sheets wear the same paper.
+ */
+.app {
+  --mc-paper: #f6eedb;
+  --mc-paper-2: #efe3c8;
+  --mc-ink: #33291f;
+  --mc-ink-soft: #5e4f3d;
+  --mc-line: rgb(60 45 25 / 0.22);
+  --mc-accent: #2f7d6b;
+  --mc-accent-ink: #fbf6ea;
+  --mc-ring: #c8432a;
+  --bg: #e9dcbd;
+  --bg-2: #e3d4b1;
+  --surface: #fbf5e6;
+  --surface-2: #f2e7cd;
+  --ink: var(--mc-ink);
+  --ink-2: var(--mc-ink-soft);
+  --ink-3: #75644f;
+  --line: rgb(60 45 25 / 0.14);
+  --line-strong: rgb(60 45 25 / 0.3);
+  --accent: var(--mc-accent);
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--mc-ink);
+}
+
+:root[data-theme="dark"] .app {
+  --mc-paper: #1a2149;
+  --mc-paper-2: #141a3a;
+  --mc-ink: #e3efff;
+  --mc-ink-soft: #b4c7ea;
+  --mc-line: rgb(185 220 255 / 0.24);
+  --mc-accent: #6fe3c4;
+  --mc-accent-ink: #0b1430;
+  --mc-ring: #ff8b6e;
+  --bg: #0d1230;
+  --bg-2: #101639;
+  --surface: #182046;
+  --surface-2: #1e2752;
+  --ink-3: #93a6cc;
+  --line: rgb(185 220 255 / 0.12);
+  --line-strong: rgb(185 220 255 / 0.26);
+}
+
+.stage {
+  position: relative;
+  height: calc(100dvh - var(--shell-bar-h, 72px));
+  min-height: 540px;
+  overflow: hidden;
+  background: var(--bg-2);
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Behind the menus the self-playing marsh is softened so the panels read first. */
+.veil {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(270deg, color-mix(in srgb, var(--bg) 80%, transparent) 0%, color-mix(in srgb, var(--bg) 45%, transparent) 40%, transparent 62%);
+  pointer-events: none;
+}

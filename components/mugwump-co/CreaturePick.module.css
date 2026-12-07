@@ -1,0 +1,143 @@
+.pick {
+  top: 50%;
+  right: 50%;
+  transform: translate(50%, -50%);
+  max-height: calc(100% - 32px);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 10px 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 12px 14px 16px;
+  border-radius: 10px;
+  border: 1.5px solid var(--mc-ink);
+  background: var(--mc-paper-2);
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--line-strong);
+  transition: transform 0.12s ease;
+}
+
+button.card:hover {
+  transform: translateY(-2px);
+  border-color: var(--mc-accent);
+}
+
+button.card:focus-visible {
+  outline: 3px solid var(--mc-accent);
+  outline-offset: 3px;
+}
+
+.coming {
+  cursor: default;
+  border-style: dashed;
+  opacity: 0.75;
+  box-shadow: none;
+}
+
+.name {
+  font-size: 26px;
+  text-transform: capitalize;
+}
+
+.line {
+  font-family: var(--mc-hand), cursive;
+  font-size: 20px;
+  line-height: 1.15;
+  color: var(--mc-ink-soft);
+}
+
+.meta {
+  font-family: var(--mc-caps), Georgia, serif;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  color: var(--mc-ink-soft);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+}
+
+.option {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.option legend {
+  width: 100%;
+  margin-bottom: 6px;
+  font-family: var(--mc-caps), Georgia, serif;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  color: var(--mc-ink-soft);
+}
+
+.option label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--mc-line);
+  cursor: pointer;
+  font-size: 17px;
+}
+
+.option label[data-checked="true"] {
+  border-color: var(--mc-accent);
+  background: color-mix(in srgb, var(--mc-accent) 16%, transparent);
+}
+
+.option label:has(input:focus-visible) {
+  outline: 3px solid var(--mc-accent);
+  outline-offset: 2px;
+}
+
+.option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.option small {
+  font-family: var(--mc-hand), cursive;
+  font-size: 17px;
+  color: var(--mc-ink-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .pick {
+    top: 12px;
+    right: 12px;
+    transform: none;
+  }
+  .cards {
+    grid-template-columns: 1fr;
+  }
+}

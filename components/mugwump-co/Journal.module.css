@@ -1,0 +1,309 @@
+/* The Field Journal: a cloth-bound book with two pages, ribbons along the top edge, a folio and its own close button. */
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: color-mix(in srgb, var(--bg) 55%, rgb(20 12 4 / 0.45));
+  backdrop-filter: blur(2px);
+}
+
+:root[data-theme="dark"] .backdrop {
+  background: rgb(2 4 16 / 0.6);
+}
+
+.book {
+  --cloth: #2e5446;
+  --page: #f7efdc;
+  --page-shade: #e3d3ad;
+  position: relative;
+  width: min(1180px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 54px 22px 18px;
+  border-radius: 16px;
+  background:
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.08) 0 1px, transparent 1px 4px),
+    var(--cloth);
+  box-shadow: 0 30px 70px -30px rgb(30 18 6 / 0.8);
+  color: #33291f;
+  font-family: var(--mc-plate), Georgia, serif;
+}
+
+:root[data-theme="dark"] .book {
+  --cloth: #1f2a5c;
+  --page: #1a2149;
+  --page-shade: #0e1433;
+  color: #e3efff;
+}
+
+.ribbons {
+  position: absolute;
+  top: 0;
+  left: 40px;
+  display: flex;
+  gap: 8px;
+}
+
+.ribbon {
+  min-height: 44px;
+  padding: 14px 16px 8px;
+  border: 0;
+  border-radius: 0 0 6px 6px;
+  background: color-mix(in srgb, var(--page) 70%, var(--cloth));
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+  cursor: pointer;
+}
+
+.ribbon[aria-current="page"] {
+  background: #b83a2e;
+  color: #fff7ea;
+  padding-top: 18px;
+}
+
+:root[data-theme="dark"] .ribbon[aria-current="page"] {
+  background: #ff7a6b;
+  color: #1a0d0a;
+}
+
+.ribbon:focus-visible,
+.turn:focus-visible,
+.close:focus-visible {
+  outline: 3px solid var(--mc-accent);
+  outline-offset: 2px;
+}
+
+.spread {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: min(560px, 62vh);
+  background: var(--page);
+  border-radius: 4px;
+  box-shadow:
+    -3px 3px 0 var(--page-shade),
+    3px 3px 0 var(--page-shade),
+    -6px 6px 0 var(--page);
+}
+
+.left,
+.right {
+  padding: 34px 44px 30px;
+}
+
+.left {
+  background: linear-gradient(270deg, rgb(80 55 20 / 0.18), transparent 16%);
+}
+
+.right {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  background: linear-gradient(90deg, rgb(80 55 20 / 0.18), transparent 16%);
+}
+
+:root[data-theme="dark"] .left {
+  background: linear-gradient(270deg, rgb(0 0 0 / 0.45), transparent 16%);
+}
+
+:root[data-theme="dark"] .right {
+  background: linear-gradient(90deg, rgb(0 0 0 / 0.45), transparent 16%);
+}
+
+.plate {
+  margin: 0;
+  font-family: var(--mc-caps), Georgia, serif;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  opacity: 0.75;
+}
+
+.name {
+  margin: 8px 0 0;
+  font-size: clamp(36px, 3.6vw, 54px);
+  font-weight: 400;
+  line-height: 1;
+}
+
+.latin {
+  margin: 4px 0 0;
+  font-style: italic;
+  font-size: 19px;
+  opacity: 0.8;
+}
+
+.rule {
+  margin: 14px 0 12px;
+  border: 0;
+  border-top: 1.5px solid currentColor;
+  opacity: 0.3;
+}
+
+.note {
+  margin: 0 0 10px;
+  font-family: var(--mc-hand), cursive;
+  font-size: 23px;
+  line-height: 1.18;
+}
+
+.note strong {
+  font-family: var(--mc-caps), Georgia, serif;
+  font-weight: 400;
+  font-size: 16px;
+  letter-spacing: 0.05em;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 20px;
+  margin: 16px 0 0;
+}
+
+.stats div {
+  border-bottom: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  padding-bottom: 4px;
+}
+
+.stats dt {
+  font-family: var(--mc-caps), Georgia, serif;
+  font-size: 14px;
+  letter-spacing: 0.05em;
+  opacity: 0.75;
+}
+
+.stats dd {
+  margin: 0;
+  font-family: var(--mc-hand), cursive;
+  font-size: 26px;
+}
+
+.fig {
+  justify-self: start;
+  margin: 0;
+  font-size: 30px;
+}
+
+.sketch {
+  margin-top: 12px;
+  max-width: 100%;
+  height: auto !important;
+}
+
+.caption {
+  margin: 10px 0 0;
+  font-family: var(--mc-hand), cursive;
+  font-size: 22px;
+  text-align: center;
+  opacity: 0.85;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 18px;
+}
+
+.table th,
+.table td {
+  padding: 6px 4px;
+  text-align: right;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.table th:first-child {
+  text-align: left;
+}
+
+.table thead th {
+  font-family: var(--mc-caps), Georgia, serif;
+  font-weight: 400;
+  font-size: 14px;
+  opacity: 0.75;
+}
+
+.table tbody th {
+  font-weight: 400;
+}
+
+.table td {
+  font-family: var(--mc-hand), cursive;
+  font-size: 24px;
+}
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  color: #f4ead2;
+}
+
+:root[data-theme="dark"] .foot {
+  color: #e3efff;
+}
+
+.turn,
+.close {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  background: rgb(255 255 255 / 0.08);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.turn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.close {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.close kbd {
+  font: inherit;
+  font-size: 12px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1px solid rgb(255 255 255 / 0.4);
+}
+
+.folio {
+  font-family: var(--mc-hand), cursive;
+  font-size: 20px;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 860px) {
+  .spread {
+    grid-template-columns: 1fr;
+  }
+  .left,
+  .right {
+    padding: 22px;
+  }
+  .ribbons {
+    left: 12px;
+    flex-wrap: wrap;
+  }
+}
