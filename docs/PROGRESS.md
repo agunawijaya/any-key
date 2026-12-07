@@ -14,10 +14,10 @@ This file is excluded from formatters (`.prettierignore`) so parallel sessions d
 | Over / Short | `over-short` | Playable | 6 of 6 | 20 (5 common, 12 rare, 3 legendary) | Daily Barrage, numbered from 2026-10-10 | 07b over-short (2026-10-11) |
 | Ten Turns in the Pit | `ten-turns` | Playable | 6 of 6 | 18 (6 common, 9 rare, 3 legendary) | Daily Pit, numbered from 2026-10-10 | 10d ten-turns Lifeline (2026-12-05) |
 | Sol y Sombra | `sol-y-sombra` | Playable | 6 of 6 | 8 (3 common, 4 rare, 1 legendary; 1 secret) | None yet (the Daily in 11c) | 11a sol-y-sombra (2026-10-10) |
-| Dart Dare | `dart-dare` | Playable | 6 of 6 | 13 (5 common, 6 rare, 2 legendary; 1 secret) | Daily Dare, numbered from 2026-12-07 | 04a dart-dare (2026-12-07) |
+| Dart Dare | `dart-dare` | Playable | 6 of 6 | 13 (5 common, 6 rare, 2 legendary; 1 secret) | Daily Dare, numbered from 2026-12-07 | 04b dart-dare venues (2026-12-07) |
 | Flipwire | `flipwire` | Playable | 6 of 6 | 17 (6 common, 8 rare, 3 legendary; 1 secret) | Daily Wiring, numbered from 2026-12-07 | 08a–08c flipwire (2026-12-07) |
-| Mugwump & Co. | `mugwump-co` | Playable | 6 of 6 | 10 (3 common, 6 rare, 1 legendary; 1 secret) | None yet (the Daily Hunt in 06b) | 06a mugwump-co (2026-12-07) |
-| The Great Remainder | `great-remainder` | Playable | 6 of 6 | 8 (4 common, 3 rare, 1 legendary; 1 secret) | Daily Riddle, numbered from 2026-12-07 | 05a great-remainder (2026-12-07) |
+| Mugwump & Co. | `mugwump-co` | Playable | 6 of 6 | 18 (5 common, 10 rare, 3 legendary; 2 secret) | Daily Hunt, numbered from 2026-12-07 | 06b mugwump-co safari (2026-12-07) |
+| The Great Remainder | `great-remainder` | Playable | 6 of 6 | 14 (6 common, 7 rare, 1 legendary; 2 secret) | Daily Riddle, numbered from 2026-12-07 | 05b great-remainder acts (2026-12-07) |
 
 ## Polish candidates
 
@@ -174,7 +174,10 @@ prompts. Items it did fix are not listed.
 ### Dart Dare
 
 - The kit's `players` field allows only "1" and "1–2"; Dart Dare seats eight in a party (kit candidate: "1–8").
-- The 1978 rec room and the space station venues are prompt 04b; 1978 mode sits at the festival until then.
+- Venues are picked from the pause menu through the game's own dialog; the kit candidate Flipwire names below (a
+  game's own controls in the shell's in-play Settings sheet) would let the venue sit there instead.
+- The 1978 Rec Room's and the Space Station's sounds have not been listened to by anyone yet.
+- The e2e spec ran against the shared dev server for 04b (another session's server was using the production build).
 - The board is drawn planar-affine; a true projective board would only matter at steeper camera angles.
 - The 1975 DEC printing that catalogues name as the program's first appearance has not been seen.
 
@@ -188,27 +191,39 @@ prompts. Items it did fix are not listed.
 ### Mugwump & Co.
 
 - Only the Naturalist's Field Guide world exists; Dusk Pond and Glow Forest (06c) show as "soon" in Settings.
-- Snark, the two new creatures, Mixed Safari, the Daily Hunt and the 1970s mode are prompt 06b; the Snark has a
-  waiting page in the journal and a "coming soon" card.
-- The e2e suite ran against the shared dev server: a production build on port 3216 would have replaced `.next`
-  under another session's running `next start`.
-- Owner question: RTB BASIC's `RND` with a negative argument (does Snark always hide in the same place?); no manual
-  found. See `docs/mugwump-co/NOTES.md`.
+- The e2e suite and the shots ran against the shared dev server: a production build on port 3216 would have
+  replaced `.next` under other sessions.
+- Where the 1977 snark hid is unverified (Extended Cassette BASIC's `RND` with a negative argument); the owner chose
+  not to emulate the Sol-20, so the 1970s Snark hides anew each game. See `docs/mugwump-co/NOTES.md`.
+- The Hall's demo is still a Mugwump hunt; it could show a safari.
+- On a safari, `Tab` on the map picks tools, so keyboard users leave the map with `Esc`.
 - Kit candidates: `scratchLayer`/`stamp` (reusable offscreen canvases), `inkLine` and `wash` (hand-drawn strokes and
-  watercolour), the candidate-set solver pattern, and `typing.ts` (typing a grid square by its numbers).
+  watercolour), the candidate-set solver pattern, `typing.ts` (typing a grid square by its numbers), a 1970s
+  terminal state machine with Microsoft BASIC's `RND` and `INPUT` (`msbasic.ts`; Over / Short has its own copy),
+  and a medal note for par-based results.
 
 ### The Great Remainder
 
-- Acts 2 to 6 (Mind Cards, The Undo Machine, 21 Cards, Always 1089, Doomsday) are "In rehearsal" pages in the book
-  until prompts 05b and 05c; Speed Apprentice and Perform are 05b.
+- Acts 5 and 6 (Always 1089, Doomsday) are "In rehearsal" pages in the book until prompt 05c. Acts 2–4, Speed
+  Apprentice and Perform arrived in 05b.
 - All three magicians (Madame Vesper, The Old Professor, Kit Marigold) stay, as a player setting: the owner's choice
   at the hero checkpoint, against the brief's "one variant, not a setting".
-- The e2e suite ran against the shared dev server through a relay on port 3215: a production build would have
-  replaced `.next` under other sessions' running servers.
+- 05b's e2e suite and shots ran on a production build (`next build`, then `next start` on 3215 and 3211); only the
+  shared dev server was running at the time, and it serves from `.next/dev`.
+- 05b's frame rate: 60 fps (longest frame 17 ms) for the Mind Cards reveal, the Undo Machine's climb and the 21-card
+  deal and finale in headless Chromium on the production build; with headless ANGLE D3D11 flags every scene, 05a's
+  idle menu included, runs slower (34–50 fps), so a real-browser check on the owner's machine is worth doing.
+- The Undo Machine's host character from `CHIEF.BAS` is removed entirely; its arithmetic and quirks stay.
+- ADR 0031 extends the act interface (quick questions for Speed Apprentice); check its number against other
+  sessions' new ADRs at commit time.
+- Perform has the dials, the six cards and the 21 cards; no Liar's Gear or Undo Machine apparatus yet.
 - The flight's gold dust is still light against the matinee's pale sunburst; the bow pose reads a little like a
   shrug; Kit's quiff can read as a bun from the back row.
-- Owner question: the 1978 date is the brief's; no dated printing of the listing was seen.
+- Owner question: the 1978 date is the brief's; no dated printing of either listing was seen. Whether `CHIEF.BAS`
+  ever had a line 500 in another printing is open.
 - Kit candidates: `mod`/`rebuild`/`weightsFor` (`lib/great-remainder/arithmetic.ts`), `useAfter` and `usePoseTween`
   (`components/great-remainder/theatre/motion.ts`), `useEscBack` for game-menu pages (`components/great-remainder/hooks.ts`),
   and a way for a game to add its own controls to the shell's Settings sheet (the hint, entry and pacing settings
-  live in Records and settings instead).
+  live in Records and settings instead). From 05b: exact fractions with decimal reading and printing
+  (`Fraction`, `readFraction`, `show` in `lib/great-remainder/undo.ts`), a timed-round clock that pauses with the
+  shell (`SpeedApprentice.tsx`), and catching Esc while a text box has the focus (the shell leaves typing alone).

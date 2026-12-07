@@ -62,7 +62,7 @@ Every game works the same way (`docs/NAVIGATION.md`):
 | **Sol y Sombra** (`/sol-y-sombra`) | `BULLFGHT.BAS` (Bull), Creative Computing, 1978 | Playable |
 | **Dart Dare** (`/dart-dare`) | `BULLSEYE.BAS` (Bullseye), David H. Ahl / Creative Computing, 1978 | Playable |
 | **Flipwire** (`/flipwire`) | `FLIPFLOP.BAS` (Flipflop), Michael Cass / Creative Computing, 1978 | Playable |
-| **The Great Remainder** (`/great-remainder`) | `NICOMA.BAS` (Nicoma), Creative Computing, 1978 | Playable |
+| **The Great Remainder** (`/great-remainder`) | `NICOMA.BAS` (Nicoma) and `CHIEF.BAS` (Act 3's arithmetic), Creative Computing, 1978 | Playable |
 | **Mugwump & Co.** (`/mugwump-co`) | `MUGWUMP.BAS` (Mugwump), Bob Albrecht / People's Computer Company, 1973, with Hurkle and Snark | Playable |
 
 ### Bop Box
@@ -201,10 +201,13 @@ day and by night. 1970s mode plays the original formula for formula. The docs ar
 Think of a number. Any number. A stage magician on a lithograph-poster stage asks for its remainders by 3, 5 and 7,
 and after a drum roll the number flies out of the brass dials in a gold-dusted arc and lands on a card in the
 magician's hand. Then the curtain opens on a cabinet of meshing gears that do the trick, and the magician teaches you
-to do it yourself. Two acts of the book of tricks are on stage (Boomerang and the Liar's Gear, where two spare gears
-catch any single lie); five more are in rehearsal. Pick Madame Vesper, The Old Professor or Kit Marigold, duel the
-magician for a hidden number up to 1,000, solve a remainder riddle every day, or meet the 1978 program on a
-teletype, fake thinking and all. The docs are in `docs/great-remainder/`.
+to do it yourself. Five acts of the book of tricks are on stage: Boomerang; Mind Cards, where six cards flare gold
+and a brass lock springs open on your number in binary; The Undo Machine, whose liquid runs uphill through valves
+that turn into their own opposites; 21 Cards, a deck of curiosities dealt onto velvet banners; and the Liar's Gear,
+where two spare gears catch any single lie. Two more are in rehearsal. Pick Madame Vesper, The Old Professor or Kit
+Marigold, race the clock in Speed Apprentice, perform for a real audience with a crib only you can see, duel the
+magician for a hidden number up to 1,000, solve a remainder riddle every day, or meet the 1978 programs on a
+teletype and a printer, fake thinking, missing line and all. The docs are in `docs/great-remainder/`.
 
 ### Mugwump & Co.
 
