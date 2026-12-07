@@ -1,5 +1,6 @@
 import type { Cell } from "@/lib/mugwump-co/grid";
 import type { ProbeMark, Scene } from "../world";
+import { artFor } from "./art";
 import { drawFireflies, drawPebble, drawPebbleFlight, drawRippleRing, drawSplash, type RippleRing } from "./effects";
 import type { FieldPage } from "./FieldPage";
 import { arc, inkLine, type Pt } from "./ink";
@@ -25,8 +26,11 @@ const arrivesAt = (reach: number, d: number) => -Math.log(1 - Math.min(0.999, d 
 /** Seconds from the toss until every ring has stopped and been labelled. */
 export const PEBBLE_SETTLE = FLIGHT + arrivesAt(1.2, 1) + 0.8;
 
-function ringsOf(page: FieldPage, probe: ProbeMark, since: number, faded: boolean, reduced: boolean): RippleRing[] {
-  const { layout, palette } = page;
+/** A mugwump's ink: one colour each in a hunt; on a safari, the mugwump's own. */
+const ringColour = (page: FieldPage, scene: Scene | null, individual: number) => (scene?.members ? artFor("mugwump")!.ink(page.palette) : page.palette.rings[individual % page.palette.rings.length]);
+
+function ringsOf(page: FieldPage, probe: ProbeMark, since: number, faded: boolean, reduced: boolean, scene: Scene | null): RippleRing[] {
+  const { layout } = page;
   const centre = cellCentre(layout, probe.at.x, probe.at.y);
   const reach = reachOf(probe);
   return probe.marks
@@ -38,7 +42,7 @@ function ringsOf(page: FieldPage, probe: ProbeMark, since: number, faded: boolea
       return {
         centre,
         radius,
-        colour: palette.rings[m.individual % palette.rings.length],
+        colour: ringColour(page, scene, m.individual),
         settled,
         label: m.text,
         labelAngle: labelAngle(page, centre, d * layout.cell, LABEL_ANGLES[(m.individual + (faded ? 2 : 0)) % LABEL_ANGLES.length]),
@@ -65,13 +69,13 @@ function labelAngle(page: FieldPage, centre: Pt, radius: number, preferred: numb
 }
 
 /** Older tosses: a pebble where each fell, its number, and very quiet rings. Drawn once into the settled layer. */
-export function drawOldPebble(ctx: CanvasRenderingContext2D, page: FieldPage, probe: ProbeMark, quiet: boolean) {
+export function drawOldPebble(ctx: CanvasRenderingContext2D, page: FieldPage, probe: ProbeMark, quiet: boolean, scene: Scene) {
   const { layout, palette, fonts } = page;
   const u = layout.unit;
   const at = cellCentre(layout, probe.at.x, probe.at.y);
   ctx.save();
   if (quiet) ctx.globalAlpha = 0.32;
-  ringsOf(page, probe, 99, true, false).forEach((ring) => drawRippleRing(ctx, quiet ? { ...ring, label: null } : ring, palette, u, fonts.hand));
+  ringsOf(page, probe, 99, true, false, scene).forEach((ring) => drawRippleRing(ctx, quiet ? { ...ring, label: null } : ring, palette, u, fonts.hand));
   ctx.restore();
   drawPebble(ctx, at, palette, u, 0.85);
   ctx.save();
@@ -94,7 +98,7 @@ export function drawLivePebble(ctx: CanvasRenderingContext2D, page: FieldPage, p
     drawPebbleFlight(ctx, from, target, clamp01(t / FLIGHT), palette, u);
     return;
   }
-  ringsOf(page, probe, since, false, scene.reduced).forEach((ring) => drawRippleRing(ctx, ring, palette, u, fonts.hand));
+  ringsOf(page, probe, since, false, scene.reduced, scene).forEach((ring) => drawRippleRing(ctx, ring, palette, u, fonts.hand));
   drawPebble(ctx, target, palette, u, 0.9);
   if (!scene.reduced) {
     drawSplash(ctx, target, since, palette, layout.cell * (10 / layout.size) ** 0.5, u);
@@ -118,27 +122,33 @@ function lapping(ctx: CanvasRenderingContext2D, page: FieldPage, at: Pt, since: 
 }
 
 /**
- * Fireflies over the cells each mugwump could still be in, once the rings
- * have narrowed it to a handful. They set off when that mugwump's ring stops.
+ * The assist: lights over the squares a creature could still be in, once
+ * the clues have narrowed it to a handful. After a pebble, a mugwump's set
+ * off when its ring stops; after any other tool, when the effect has
+ * settled. Each creature's lights are in its own ink.
  */
-export function drawCandidateFlies(ctx: CanvasRenderingContext2D, page: FieldPage, scene: Scene, latest: ProbeMark | undefined) {
-  if (!scene.assist || !latest || latest.tool !== "pebble") return;
+export function drawCandidateFlies(ctx: CanvasRenderingContext2D, page: FieldPage, scene: Scene, latest: ProbeMark | undefined, settle: number) {
+  if (!scene.assist || !latest) return;
   const { layout, palette } = page;
   const u = layout.unit;
-  const reach = reachOf(latest);
+  const reach = latest.tool === "pebble" ? reachOf(latest) : 1;
   const origin = cellCentre(layout, latest.at.x, latest.at.y);
   scene.candidates.forEach((cells, i) => {
+    const kind = scene.members?.[i] ?? scene.creature;
+    // The hurkle's ground is shown by the vane's fade in a hunt; the lights are for everyone else.
+    if (kind === "hurkle" && !scene.members) return;
     if (scene.finds.some((f) => f.individual === i) || cells.length === 0 || cells.length > 12) return;
     const mark = latest.marks[i];
-    const d = mark?.kind === "clue" ? (mark.value as number) : 0;
-    const start = latest.time + (scene.reduced ? 0 : FLIGHT + arrivesAt(reach, d));
-    const age = scene.reduced ? 2 : scene.now - start;
+    const d = mark?.kind === "clue" && latest.tool === "pebble" ? (mark.value as number) : 0;
+    const delay = latest.tool === "pebble" ? FLIGHT + arrivesAt(reach, d) : settle * 0.7;
+    const age = scene.reduced ? 2 : scene.now - latest.time - delay;
     const few = cells.length <= 4;
+    const colour = kind === "mugwump" ? ringColour(page, scene, i) : (artFor(kind)?.ink(palette) ?? palette.firefly);
     cells.forEach((cell: Cell, k) => {
       const home = cellCentre(layout, cell.x, cell.y);
       drawFireflies(
         ctx,
-        { home, age, count: few ? 6 : 3, seed: 40 + i * 37 + k, spread: Math.min(layout.cell * 0.36, 32 * u), origin: { x: (home.x + origin.x) / 2, y: (home.y + origin.y) / 2 }, colour: palette.rings[i % palette.rings.length] },
+        { home, age, count: few ? 6 : 3, seed: 40 + i * 37 + k, spread: Math.min(layout.cell * 0.36, 32 * u), origin: { x: (home.x + origin.x) / 2, y: (home.y + origin.y) / 2 }, colour },
         palette,
         u,
       );

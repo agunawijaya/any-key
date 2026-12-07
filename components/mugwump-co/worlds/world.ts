@@ -13,8 +13,8 @@ import type { WorldChoice } from "@/lib/mugwump-co/progress";
 
 export type WorldId = WorldChoice;
 
-/** What one use of the tool said about one individual. */
-export type ClueMark = { individual: number; kind: "clue" | "found" | "gone"; value: unknown; text: string };
+/** What one use of a tool said about one individual: a clue, a find, nothing (found before), or, in a safari, silence from another creature's tool. */
+export type ClueMark = { individual: number; kind: "clue" | "found" | "gone" | "silent"; value: unknown; text: string };
 
 /** One use of the tool, as the world draws it. */
 export type ProbeMark = {
@@ -48,7 +48,25 @@ export type Margin = {
   hints: string;
   /** The square being typed by keyboard, as far as it goes ("3, _"), or "" when nothing is typed. */
   typed: string;
+  /** For a hunt measured against a par (the snark): the par. */
+  par?: number;
+  /** In a safari: the knapsack, the creatures and the actions so far. */
+  safari?: SafariMargin;
 };
+
+/** One row of the safari's notes: a tool, the creature it speaks for, and what it has said. */
+export type SafariRow = {
+  tool: ToolId;
+  creature: CreatureId;
+  individual: number;
+  selected: boolean;
+  /** Its latest clue in words, "found at (3, 4)", or "" before it has said anything. */
+  clue: string;
+  /** Squares it could still be in, or null when found. */
+  left: number | null;
+};
+
+export type SafariMargin = { rows: SafariRow[]; used: number; budget: number; par: number; log: ToolId[] };
 
 export type Scene = {
   creature: CreatureId;
@@ -60,6 +78,10 @@ export type Scene = {
   coordinates: boolean;
   /** How many hide. */
   individuals: number;
+  /** In a safari, each individual's kind; absent in a hunt, where every one is `creature`. */
+  members?: CreatureId[];
+  /** A lantern being set down but not yet lit: where, and how far its ring reaches. */
+  plan?: { at: Cell; reach: number } | null;
   probes: ProbeMark[];
   /** Where each individual could still be, from the clues alone (a found one: where it was found). */
   candidates: Cell[][];
@@ -75,7 +97,7 @@ export type Scene = {
   /** The field notes beside the map; null leaves the margin bare (the menus cover it). */
   margin: Margin | null;
   /** A find being drawn into the journal, over the map. */
-  sketch: { individual: number; at: Cell; time: number; caption: string; note: string } | null;
+  sketch: { individual: number; creature: CreatureId; at: Cell; time: number; caption: string; note: string } | null;
   /** Calm the map down: the results card or a sheet is on top. */
   dimmed: boolean;
   /** "map" draws the hunting ground alone, filling the canvas (the Hall's card); "page" leaves room for the margin. */
@@ -87,6 +109,8 @@ export type WorldView = {
   setNight(night: boolean): void;
   /** The cell under a point in CSS pixels, or null off the map. */
   cellAt(x: number, y: number): Cell | null;
+  /** A square's centre and side in CSS pixels, for dragging a lantern's ring out from it. */
+  centreOf(cell: Cell): { x: number; y: number; side: number };
   paint(scene: Scene): void;
   /** Seconds after a probe until its effect has settled; a second press skips to here. */
   settleTime(tool: ToolId): number;

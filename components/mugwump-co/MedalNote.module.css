@@ -1,0 +1,53 @@
+/* A medal on the results card: gold, silver and bronze in both appearances, with the ink of the page round them. */
+
+.note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 0;
+  font-size: 16px;
+}
+
+.medal {
+  width: 34px;
+  height: 34px;
+  flex: none;
+}
+
+.ribbon {
+  fill: color-mix(in srgb, var(--mc-accent) 75%, transparent);
+}
+
+.disc {
+  stroke: var(--mc-ink);
+  stroke-width: 1.2;
+  fill: var(--medal, #d9a520);
+}
+
+.flame {
+  fill: color-mix(in srgb, var(--mc-ink) 75%, transparent);
+}
+
+.note[data-medal="gold"] {
+  --medal: #d9a520;
+}
+
+.note[data-medal="silver"] {
+  --medal: #b3bac6;
+}
+
+.note[data-medal="bronze"] {
+  --medal: #b8733d;
+}
+
+:global([data-theme="dark"]) .note[data-medal="gold"] {
+  --medal: #ffd66b;
+}
+
+:global([data-theme="dark"]) .note[data-medal="silver"] {
+  --medal: #dfe6f5;
+}
+
+:global([data-theme="dark"]) .note[data-medal="bronze"] {
+  --medal: #e8a070;
+}

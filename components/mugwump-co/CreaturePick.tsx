@@ -2,7 +2,6 @@
 
 import { useHydrated } from "@/components/kit/hooks";
 import { CREATURES } from "@/lib/mugwump-co/creatures";
-import { journalEntry } from "@/lib/mugwump-co/journal";
 import { huntKey, recordOf, updateProgress, type Progress, type Settings } from "@/lib/mugwump-co/progress";
 import { GRID_SIZES } from "@/lib/mugwump-co/sizes";
 import { CreatureSketch } from "./CreatureSketch";
@@ -17,7 +16,14 @@ import styles from "./CreaturePick.module.css";
 
 type Props = { progress: Progress; onPick: (setup: HuntSetup) => void; onBack: () => void };
 
-const COMING = [{ id: "snark", name: "Snark", line: "A ring of lantern light: inside, outside or on it?" }];
+/** What each hunt is about, in a few words for its card. */
+const LINES: Record<string, string> = {
+  mugwump: "Toss pebbles and read the ripples",
+  hurkle: "Plant the vane and follow it",
+  snark: "Draw rings of lantern light",
+  muffle: "Warmer, or colder than before?",
+  rootle: "Count the thumps, mind the diamond",
+};
 
 export function CreaturePick({ progress, onPick, onBack }: Props) {
   const hydrated = useHydrated();
@@ -34,35 +40,25 @@ export function CreaturePick({ progress, onPick, onBack }: Props) {
       </h2>
       <ul className={styles.cards}>
         {CREATURES.map((creature, i) => {
-          const entry = journalEntry(creature.id);
           const record = recordOf(progress, huntKey(creature.id, size, shy));
           const count = creature.count(size);
+          const tries = creature.tries(size);
           return (
             <li key={creature.id}>
               <button type="button" className={styles.card} onClick={() => onPick({ creature: creature.id, size, shy })} data-autofocus={i === 0 ? true : undefined}>
-                <CreatureSketch creature={creature.id} width={220} height={150} label={`A sketch of the ${creature.name.toLowerCase()}`} />
+                <CreatureSketch creature={creature.id} width={170} height={116} label={`A sketch of the ${creature.name.toLowerCase()}`} />
                 <span className={styles.name}>
                   {count > 1 ? `${count} ${creature.plural}` : `1 ${creature.name.toLowerCase()}`}
                 </span>
-                <span className={styles.line}>{entry?.method}</span>
+                <span className={styles.line}>{LINES[creature.id]}</span>
                 <span className={styles.meta}>
-                  {creature.tries(size)} tries · {size} by {size}
+                  {Number.isFinite(tries) ? `${tries} tries` : `no limit, par ${creature.par?.(size)}`} · {size}×{size}
                   {hydrated && record.bestTries ? ` · best ${record.bestTries}` : ""}
                 </span>
               </button>
             </li>
           );
         })}
-        {COMING.map((c) => (
-          <li key={c.id}>
-            <div className={`${styles.card} ${styles.coming}`} aria-disabled="true">
-              <CreatureSketch creature={c.id} width={220} height={150} label="A blank page: not yet drawn" />
-              <span className={styles.name}>{c.name}</span>
-              <span className={styles.line}>{c.line}</span>
-              <span className={styles.meta}>Coming soon</span>
-            </div>
-          </li>
-        ))}
       </ul>
 
       <div className={styles.options}>

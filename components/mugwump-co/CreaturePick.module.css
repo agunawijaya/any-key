@@ -7,7 +7,7 @@
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px;
   margin: 10px 0 18px;
   padding: 0;
@@ -123,6 +123,25 @@ button.card:focus-visible {
   font-family: var(--mc-hand), cursive;
   font-size: 17px;
   color: var(--mc-ink-soft);
+}
+
+/* Five to a row: a little smaller, so every line stays inside its card. */
+.pick .cards .name {
+  font-size: 22px;
+}
+
+.pick .cards .line {
+  font-size: 18px;
+}
+
+.pick .cards .card {
+  padding: 10px 10px 14px;
+}
+
+@media (max-width: 1100px) {
+  .cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

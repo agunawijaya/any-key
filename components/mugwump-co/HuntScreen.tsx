@@ -1,28 +1,32 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { usePlayScreen, useShell } from "@/components/kit/shell-context";
 import { Results } from "@/components/kit/Results";
 import { recordHunt, recordUse } from "@/lib/mugwump-co/awards";
+import { maxRadius } from "@/lib/mugwump-co/creatures/snark";
 import { applyTool, createHunt, creatureOf, foundCount, triesLeft, type Hunt } from "@/lib/mugwump-co/hunt";
 import { mugwumpCoManifest } from "@/lib/mugwump-co/manifest";
 import { huntKey, recordOf, updateProgress, useProgress, type Settings } from "@/lib/mugwump-co/progress";
 import type { Cell } from "@/lib/mugwump-co/grid";
+import { medalFor } from "@/lib/mugwump-co/safari";
 import { CreatureSketch } from "./CreatureSketch";
-import { huntFacts, sceneOf } from "./scene";
-import type { HuntSound } from "./sound";
-import { backspace, EMPTY_ENTRY, enteredCell, entryText, isTyping, nextNumber, typeDigit, type Entry } from "./typing";
+import { MedalNote } from "./MedalNote";
+import { huntFacts } from "./scene";
+import { toolSound, chirpOf, type HuntSound } from "./sound";
+import { useFieldPlay } from "./useFieldPlay";
+import { useMapInput } from "./useMapInput";
 import type { Painter } from "./useWorldCanvas";
-import type { Scene, WorldView } from "./worlds/world";
+import type { WorldView } from "./worlds/world";
 import styles from "./HuntScreen.module.css";
 
 /*
  * One hunt on the map. The hunt itself is pure data from the engine; this
- * screen keeps the scene clock (it runs at the chosen animation speed and
- * stops while paused), turns clicks, arrows and typed digits into uses of
- * the tool, opens the journal over the map for every find, and ends with the
- * shared results card. Every clue reaches the margin and the screen reader
- * the moment the tool is used; a second press skips the animation.
+ * screen turns clicks, drags, arrows and typed digits into uses of the tool
+ * (see useMapInput), keeps the clock and the journal pages (useFieldPlay),
+ * and ends with the shared results card. Every clue reaches the margin and
+ * the screen reader the moment the tool is used; a second press skips the
+ * animation. The snark has no limit on tries, only a par and its medals.
  */
 
 export type HuntSetup = { creature: string; size: number; shy: boolean };
@@ -33,6 +37,7 @@ type Props = {
   reduced: boolean;
   setPainter: (painter: Painter | null) => void;
   cellAt: (x: number, y: number) => Cell | null;
+  centreOf: (cell: Cell) => { x: number; y: number; side: number } | null;
   view: () => WorldView | null;
   sound: HuntSound;
   /** The journal is open over the hunt: the clock stops and keys are the journal's. */
@@ -42,212 +47,91 @@ type Props = {
   onAgain: () => void;
 };
 
-const SPEED: Record<Settings["speed"], number> = { relaxed: 0.75, normal: 1, brisk: 1.6 };
+const TOOL_NAMES: Record<string, string> = { pebble: "pebble", vane: "weathervane", lantern: "lantern", thermometer: "thermometer", steps: "footsteps" };
 
-type Sketch = NonNullable<Scene["sketch"]>;
-
-export function HuntScreen({ setup, settings, reduced, setPainter, cellAt, view, sound, covered, onJournal, onMenu, onAgain }: Props) {
+export function HuntScreen({ setup, settings, reduced, setPainter, cellAt, centreOf, view, sound, covered, onJournal, onMenu, onAgain }: Props) {
   const shell = useShell();
   const progress = useProgress();
   const [hunt, setHunt] = useState<Hunt>(() => createHunt({ ...setup, seed: `${Date.now()}-${Math.random()}` }));
-  const [times, setTimes] = useState<number[]>([]);
   const [paused, setPaused] = useState(false);
-  const [entry, setEntry] = useState<Entry>(EMPTY_ENTRY);
-  const [cursor, setCursor] = useState<Cell | null>(null);
-  const [sketch, setSketch] = useState<Sketch | null>(null);
-  /** Finds waiting for their journal page; the map takes no new tries until they have been shown. */
-  const [pending, setPending] = useState(0);
-  const [over, setOver] = useState<{ unlocked: string[]; seconds: number } | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const mapRef = useRef<HTMLDivElement>(null);
   const creature = creatureOf(hunt);
-  const facts = useMemo(() => huntFacts(hunt, times), [hunt, times]);
-
-  // What the painter reads every frame, kept in a ref so the loop never waits for React.
-  const live = useRef({ clock: 0, hover: null as Cell | null, held: false, seconds: 0, unlocked: [] as string[], queue: [] as Sketch[] });
-  const stopped = paused || covered || shell.tab !== "play";
-  const frame = useRef({ facts, settings, reduced, cursor, entry, sketch, stopped, over: !!over, lost: hunt.status === "lost" });
-  useLayoutEffect(() => {
-    frame.current = { facts, settings, reduced, cursor, entry, sketch, stopped, over: !!over, lost: hunt.status === "lost" };
-  });
-
-  // With less motion the effects are quick fades, so a second press has little to skip.
-  const settle = useCallback(() => (reduced ? 0.6 : (view()?.settleTime(creature.tool) ?? 3)), [view, creature.tool, reduced]);
-
-  /* ---------- The frame ---------- */
-
-  useEffect(() => {
-    setPainter((dt) => {
-      const f = frame.current;
-      const state = live.current;
-      if (!f.stopped) {
-        state.clock += dt * SPEED[f.settings.speed];
-        if (f.facts.probes.length && !f.over) state.seconds += dt;
-      }
-      const assist = f.settings.assist === "on" || (f.settings.assist === "request" && state.held);
-      return sceneOf(f.facts, {
-        now: state.clock,
-        reduced: f.reduced,
-        coordinates: f.settings.coordinates,
-        assist,
-        cursor: enteredCell(f.entry) ?? f.cursor,
-        hover: state.hover,
-        typed: entryText(f.entry),
-        sketch: f.sketch,
-        dimmed: f.over,
-        reveal: f.lost,
-      });
-    });
-    return () => setPainter(null);
-  }, [setPainter]);
-
-  /* ---------- Finds, sketches and the end ---------- */
+  const lantern = creature.tool === "lantern";
+  const hidden = covered || shell.tab !== "play";
+  const factsOf = useCallback((times: number[]) => huntFacts(hunt, times), [hunt]);
 
   const finish = useCallback(
-    (final: Hunt) => {
-      const seconds = live.current.seconds;
-      const unlocked = updateProgress((p) => recordHunt(p, { creature: final.config.creature, size: final.config.size, shy: final.config.shy, won: final.status === "won", used: final.readings.length, seconds }));
-      setOver({ unlocked: [...live.current.unlocked, ...unlocked], seconds });
-    },
-    [],
+    (seconds: number) => updateProgress((p) => recordHunt(p, { creature: hunt.config.creature, size: hunt.config.size, shy: hunt.config.shy, won: hunt.status === "won", used: hunt.readings.length, seconds })),
+    [hunt],
   );
 
-  // Sketches play one after another; when the last is done and the hunt is over, the results come up.
-  useEffect(() => {
-    if (sketch || over || stopped) return;
-    const next = live.current.queue[0];
-    const wait = (next ? next.time : 0) - live.current.clock;
-    if (next) {
-      const id = window.setTimeout(() => {
-        live.current.queue.shift();
-        setPending(live.current.queue.length);
-        setSketch({ ...next, time: live.current.clock });
-        sound.play("scratch");
-      }, Math.max(0, (wait * 1000) / SPEED[settings.speed]));
-      return () => window.clearTimeout(id);
-    }
-    if (hunt.status === "on") return;
-    const id = window.setTimeout(() => finish(hunt), hunt.status === "lost" ? 1800 : 400);
-    return () => window.clearTimeout(id);
-  }, [sketch, over, stopped, hunt, times, finish, sound, settings.speed]);
+  // The input needs the play's skip and the play needs the input's cursor, so each reaches the other through refs, set after every render.
+  const skipRef = useRef<() => boolean>(() => false);
+  const actRef = useRef<(cell: Cell, reach?: number) => void>(() => {});
+  const holdRef = useRef<(held: boolean) => void>(() => {});
+  const pointRef = useRef<(cell: Cell | null) => void>(() => {});
+  const input = useMapInput({
+    size: setup.size,
+    lantern,
+    maxReach: maxRadius(setup.size),
+    enabled: !hidden && !paused,
+    act: (cell, reach) => actRef.current(cell, reach),
+    skip: () => skipRef.current(),
+    onJournal,
+    assistOnRequest: settings.assist === "request",
+    setHeld: (held) => holdRef.current(held),
+    setHover: (cell) => pointRef.current(cell),
+    cellAt,
+    centreOf,
+  });
 
-  // A sketch closes itself when it has been drawn and admired.
-  useEffect(() => {
-    if (!sketch || stopped) return;
-    const sketchTime = view()?.sketchTime ?? 5;
-    const left = sketchTime - (live.current.clock - sketch.time);
-    const id = window.setTimeout(() => setSketch(null), Math.max(0, (left * 1000) / SPEED[settings.speed]));
-    return () => window.clearTimeout(id);
-  }, [sketch, stopped, view, settings.speed]);
-
-  /* ---------- Using the tool ---------- */
-
-  const skip = useCallback(() => {
-    if (sketch) {
-      setSketch(null);
-      return true;
-    }
-    const last = times.length - 1;
-    if (last >= 0 && (pending > 0 || live.current.clock - times[last] < settle())) {
-      const shift = Math.max(settle() - (live.current.clock - times[last]), ...live.current.queue.map((q) => q.time - live.current.clock), 0);
-      setTimes(times.map((t, i) => (i === last ? t - shift : t)));
-      live.current.queue = live.current.queue.map((s) => ({ ...s, time: s.time - shift }));
-      return true;
-    }
-    return false;
-  }, [sketch, times, settle, pending]);
-
-  const probeAt = useCallback(
-    (cell: Cell) => {
-      if (over || hunt.status !== "on") return;
-      if (skip()) return;
-      const next = applyTool(hunt, { at: cell });
-      const reading = next.readings[next.readings.length - 1];
-      const now = live.current.clock;
-      setHunt(next);
-      setTimes([...times, now]);
-      setEntry(EMPTY_ENTRY);
-      sound.play(creature.tool === "vane" ? "creak" : "plop");
-      if (reading.rustle) window.setTimeout(() => sound.play("rustle"), 1600);
-      const first = hunt.readings.length === 0;
-      live.current.unlocked.push(...updateProgress((p) => recordUse(p, { creature: creature.id, foundNow: reading.found.length, first })));
-      if (reading.found.length) {
-        window.setTimeout(() => sound.play(creature.id === "hurkle" ? "chirp-hurkle" : "chirp-mugwump"), 900);
-        const where = `(${cell.x}, ${cell.y})`;
-        const solo = creature.count(next.config.size) === 1;
-        const caption = solo ? `As first seen, at square ${where}, with try ${next.readings.length}.` : `No. ${reading.found.map((i) => i + 1).join(" and ")}, as first seen at square ${where}.`;
-        const word = creature.tool === "pebble" ? "pebble" : "try";
-        const note = reading.found.length > 1 ? "Two in one hole! They didn't seem to mind sharing." : next.status === "won" ? `Found with ${word} ${next.readings.length}, and that's every one of them.` : `Found with ${word} ${next.readings.length}.`;
-        live.current.queue.push({ individual: reading.found[0], at: cell, time: now + 1.7, caption, note });
-        setPending(live.current.queue.length);
-      }
-      setAnnouncement(describeReading(next, creature.name));
-    },
-    [over, hunt, skip, times, sound, creature],
-  );
-
-  /* ---------- Keys ---------- */
-
-  useEffect(() => {
-    if (covered || over || paused) return;
-    function onKey(event: KeyboardEvent) {
-      if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const size = hunt.config.size;
-      const key = event.key;
-      const claim = () => event.preventDefault();
-      if (key.startsWith("Arrow")) {
-        claim();
-        setEntry(EMPTY_ENTRY);
-        setCursor((c) => {
-          const from = c ?? { x: Math.floor(size / 2), y: Math.floor(size / 2) };
-          if (!c) return from;
-          const dx = key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0;
-          const dy = key === "ArrowUp" ? 1 : key === "ArrowDown" ? -1 : 0;
-          return { x: Math.max(0, Math.min(size - 1, from.x + dx)), y: Math.max(0, Math.min(size - 1, from.y + dy)) };
-        });
-      } else if (/^[0-9]$/.test(key)) {
-        claim();
-        setEntry((e) => typeDigit(e, key, size));
-      } else if ((key === "," || key === " ") && isTyping(entry) && !entry.onY) {
-        claim();
-        setEntry(nextNumber);
-      } else if (key === "Backspace" && isTyping(entry)) {
-        claim();
-        setEntry(backspace);
-      } else if (key === "Enter") {
-        if (event.repeat) return;
-        claim();
-        const typed = enteredCell(entry);
-        if (typed) probeAt(typed);
-        else if (cursor) probeAt(cursor);
-        else setCursor({ x: Math.floor(size / 2), y: Math.floor(size / 2) });
-      } else if (key === " ") {
-        claim();
-        skip();
-      } else if (key === "j" || key === "J") {
-        claim();
-        onJournal();
-      } else if ((key === "f" || key === "F") && settings.assist === "request") {
-        claim();
-        live.current.held = true;
-      }
-    }
-    function onKeyUp(event: KeyboardEvent) {
-      if (event.key === "f" || event.key === "F") live.current.held = false;
-    }
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("keyup", onKeyUp);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("keyup", onKeyUp);
-    };
-  }, [covered, over, paused, hunt.config.size, entry, cursor, probeAt, skip, onJournal, settings.assist]);
+  const play = useFieldPlay({
+    factsOf,
+    settings,
+    reduced,
+    setPainter,
+    view,
+    sound,
+    covered: hidden,
+    paused,
+    on: hunt.status === "on",
+    lost: hunt.status === "lost",
+    cursor: input.cursor,
+    entry: input.entry,
+    plan: input.plan,
+    tool: creature.tool,
+    finish,
+  });
+  const facts = play.facts;
+  const act = (cell: Cell, reach?: number) => {
+    if (play.over || hunt.status !== "on") return;
+    const next = applyTool(hunt, { at: cell, reach });
+    const reading = next.readings[next.readings.length - 1];
+    setHunt(next);
+    sound.play(toolSound(creature.tool));
+    if (reading.rustle) window.setTimeout(() => sound.play("rustle"), 1600);
+    const first = hunt.readings.length === 0;
+    const clue = reading.seen[0]?.kind === "clue" ? reading.seen[0].clue : undefined;
+    const unlocked = updateProgress((p) => recordUse(p, { creature: creature.id, found: reading.found.map(() => creature.id), first, clue }));
+    const finds = reading.found.length ? [findPage(next, reading.found, cell)] : [];
+    if (finds.length) window.setTimeout(() => sound.play(chirpOf(creature.id)), 900);
+    // Same event as setHunt, so the new reading and its time arrive in one render.
+    play.used(finds, unlocked);
+    setAnnouncement(describeReading(next, creature.name));
+  };
+  useLayoutEffect(() => {
+    actRef.current = act;
+    skipRef.current = play.skip;
+    holdRef.current = play.hold;
+    pointRef.current = play.point;
+  });
 
   /* ---------- The shell ---------- */
 
   const started = hunt.readings.length > 0;
   usePlayScreen({
-    screen: over ? "results" : "play",
+    screen: play.over ? "results" : "play",
     paused,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
@@ -262,29 +146,13 @@ export function HuntScreen({ setup, settings, reduced, setPainter, cellAt, view,
 
   // Keyboard play starts on the map; it gets focus back when the journal or the pause menu closes.
   useEffect(() => {
-    if (!covered && !paused && !over) mapRef.current?.focus({ preventScroll: true });
-  }, [covered, paused, over]);
-
-  /* ---------- Pointer ---------- */
-
-  const onPointerMove = (event: React.PointerEvent) => {
-    live.current.hover = cellAt(event.clientX, event.clientY);
-  };
-  const onPointerLeave = () => {
-    live.current.hover = null;
-  };
-  const onClick = (event: React.MouseEvent) => {
-    const cell = cellAt(event.clientX, event.clientY);
-    if (sketch) {
-      setSketch(null);
-      return;
-    }
-    if (cell) probeAt(cell);
-    else skip();
-  };
+    if (!covered && !paused && !play.over) mapRef.current?.focus({ preventScroll: true });
+  }, [covered, paused, play.over]);
 
   const record = recordOf(progress, huntKey(setup.creature, setup.size, setup.shy));
   const left = triesLeft(hunt);
+  const par = creature.par?.(setup.size);
+  const medal = par !== undefined ? medalFor(hunt.status === "won", hunt.readings.length, par) : null;
 
   return (
     <>
@@ -292,13 +160,12 @@ export function HuntScreen({ setup, settings, reduced, setPainter, cellAt, view,
         className={styles.map}
         role="application"
         tabIndex={0}
-        aria-label={`${creature.name} hunt on a ${setup.size} by ${setup.size} grid. Arrow keys move, digits type a square, Enter uses the ${creature.tool === "vane" ? "weathervane" : "pebble"}.`}
+        aria-label={`${creature.name} hunt on a ${setup.size} by ${setup.size} grid. Arrow keys move, digits type a square, Enter uses the ${TOOL_NAMES[creature.tool]}.${lantern ? " [ and ] size the lantern's ring." : ""}`}
         aria-describedby="mc-status"
-        onPointerMove={onPointerMove}
-        onPointerLeave={onPointerLeave}
-        onClick={onClick}
+        {...input.handlers}
         ref={mapRef}
-        data-phase={sketch || pending ? "sketch" : over ? "over" : "hunt"}
+        data-phase={play.busy ? "sketch" : play.over ? "over" : "hunt"}
+        data-ring={lantern ? input.ring : undefined}
       />
       <div className={styles.tray}>
         <button type="button" className={styles.trayButton} onClick={onJournal}>
@@ -308,25 +175,25 @@ export function HuntScreen({ setup, settings, reduced, setPainter, cellAt, view,
           <button
             type="button"
             className={styles.trayButton}
-            onPointerDown={() => (live.current.held = true)}
-            onPointerUp={() => (live.current.held = false)}
-            onPointerLeave={() => (live.current.held = false)}
+            onPointerDown={() => play.hold(true)}
+            onPointerUp={() => play.hold(false)}
+            onPointerLeave={() => play.hold(false)}
           >
             Fireflies <kbd>hold F</kbd>
           </button>
         )}
       </div>
       <p id="mc-status" className={styles.srOnly} role="status" aria-live="polite">
-        {announcement || `${left} ${left === 1 ? "try" : "tries"} left. ${foundCount(hunt)} of ${hunt.hidden.length} found.`}
+        {announcement || statusLine(hunt, left, par, lantern ? input.ring : null)}
       </p>
       <ol className={styles.srOnly} aria-label="Field log">
         {facts.probes.map((p) => (
           <li key={p.number}>
-            {`Try ${p.number}, square ${p.at.x}, ${p.at.y}: ${p.marks.filter((m) => m.kind !== "gone").map((m) => (hunt.hidden.length > 1 ? `${creature.name} ${m.individual + 1} ${m.text}` : m.text)).join("; ")}`}
+            {`Try ${p.number}, square ${p.at.x}, ${p.at.y}${p.reach !== undefined ? `, ring ${p.reach}` : ""}: ${p.marks.filter((m) => m.kind !== "gone").map((m) => (hunt.hidden.length > 1 ? `${creature.name} ${m.individual + 1} ${m.text}` : m.text)).join("; ")}`}
           </li>
         ))}
       </ol>
-      {over && !covered && (
+      {play.over && !covered && (
         <Results
           title={hunt.status === "won" ? winTitle(hunt) : lossTitle(hunt)}
           tone={hunt.status === "won" ? "win" : "loss"}
@@ -335,7 +202,7 @@ export function HuntScreen({ setup, settings, reduced, setPainter, cellAt, view,
           playAgainLabel="Hunt again"
           onPlayAgain={onAgain}
           onMenu={onMenu}
-          unlocked={{ gameId: mugwumpCoManifest.id, ids: over.unlocked }}
+          unlocked={{ gameId: mugwumpCoManifest.id, ids: play.over.unlocked }}
           extras={[{ label: "Field Journal", onSelect: onJournal }]}
         >
           <dl className={styles.stats}>
@@ -347,19 +214,18 @@ export function HuntScreen({ setup, settings, reduced, setPainter, cellAt, view,
             </div>
             <div>
               <dt>Tries</dt>
-              <dd>
-                {hunt.readings.length} of {hunt.tries}
-              </dd>
+              <dd>{Number.isFinite(hunt.tries) ? `${hunt.readings.length} of ${hunt.tries}` : `${hunt.readings.length} (par ${par})`}</dd>
             </div>
             <div>
               <dt>Time</dt>
-              <dd>{clockText(over.seconds)}</dd>
+              <dd>{clockText(play.over.seconds)}</dd>
             </div>
             <div>
               <dt>Fewest tries</dt>
               <dd>{record.bestTries ?? "–"}</dd>
             </div>
           </dl>
+          {par !== undefined && <MedalNote medal={medal} par={par} used={hunt.readings.length} />}
           {hunt.status === "lost" && <p className={styles.tip}>{lossTip(hunt)}</p>}
         </Results>
       )}
@@ -367,20 +233,41 @@ export function HuntScreen({ setup, settings, reduced, setPainter, cellAt, view,
   );
 }
 
+/** The journal page for a find: what it says under the sketch. */
+function findPage(hunt: Hunt, found: number[], cell: Cell) {
+  const creature = creatureOf(hunt);
+  const where = `(${cell.x}, ${cell.y})`;
+  const tries = hunt.readings.length;
+  const solo = creature.count(hunt.config.size) === 1;
+  const caption = solo ? `As first seen, at square ${where}, with try ${tries}.` : `No. ${found.map((i) => i + 1).join(" and ")}, as first seen at square ${where}.`;
+  const word = creature.tool === "pebble" ? "pebble" : "try";
+  const note = found.length > 1 ? "Two in one hole! They didn't seem to mind sharing." : hunt.status === "won" ? `Found with ${word} ${tries}, and that's every one of them.` : `Found with ${word} ${tries}.`;
+  return { individual: found[0], creature: creature.id, at: cell, caption, note };
+}
+
+function statusLine(hunt: Hunt, left: number, par: number | undefined, ring: number | null): string {
+  const found = `${foundCount(hunt)} of ${hunt.hidden.length} found.`;
+  const ringNote = ring === null ? "" : ` Lantern ring ${ring}.`;
+  if (!Number.isFinite(left)) return `Try ${hunt.readings.length + 1}, par ${par}. ${found}${ringNote}`;
+  return `${left} ${left === 1 ? "try" : "tries"} left. ${found}${ringNote}`;
+}
+
 function describeReading(hunt: Hunt, name: string): string {
   const reading = hunt.readings[hunt.readings.length - 1];
+  const creature = creatureOf(hunt);
   const many = hunt.hidden.length > 1;
   const parts = reading.seen
     .map((seen, i) => {
       const who = many ? `${name} ${i + 1}` : `The ${name.toLowerCase()}`;
       if (seen.kind === "found") return `${who}: found!`;
-      if (seen.kind === "clue") return `${who}: ${creatureOf(hunt).describe(seen.clue)}${typeof seen.clue === "number" ? " away" : ""}`;
+      if (seen.kind === "clue") return `${who}: ${creature.describe(seen.clue)}${creature.tool === "pebble" ? " away" : ""}`;
       return null;
     })
     .filter(Boolean);
   const left = triesLeft(hunt);
-  const tail = hunt.status === "won" ? "All found!" : hunt.status === "lost" ? "No tries left." : `${left} ${left === 1 ? "try" : "tries"} left.`;
-  return `Square ${reading.probe.at.x}, ${reading.probe.at.y}. ${parts.join(". ")}. ${reading.rustle ? "Something rustled: shy ones may have moved. " : ""}${tail}`;
+  const tail = hunt.status === "won" ? "All found!" : hunt.status === "lost" ? "No tries left." : Number.isFinite(left) ? `${left} ${left === 1 ? "try" : "tries"} left.` : `Try ${hunt.readings.length + 1} next.`;
+  const ring = reading.probe.reach !== undefined ? `, ring ${reading.probe.reach}` : "";
+  return `Square ${reading.probe.at.x}, ${reading.probe.at.y}${ring}. ${parts.join(". ")}. ${reading.rustle ? "Something rustled: shy ones may have moved. " : ""}${tail}`;
 }
 
 function winTitle(hunt: Hunt): string {
@@ -395,9 +282,11 @@ function lossTitle(hunt: Hunt): string {
 }
 
 function lossTip(hunt: Hunt): string {
-  if (hunt.config.creature === "hurkle" && !hunt.config.shy)
-    return "There is always a way in five: plant the vane in the middle of the ground that's left, every time, and each reading halves it both ways.";
-  if (hunt.config.creature === "mugwump") return "Rings of one colour cross in at most two places. Toss your next pebble where it tells those two apart.";
+  const { creature, shy } = hunt.config;
+  if (creature === "hurkle" && !shy) return "There is always a way in five: plant the vane in the middle of the ground that's left, every time, and each reading halves it both ways.";
+  if (creature === "mugwump") return "Rings of one colour cross in at most two places. Toss your next pebble where it tells those two apart.";
+  if (creature === "muffle" && !shy) return "There is always a way within the tries: stand so the dashed line cuts the ground that's left in two, and every reading halves it.";
+  if (creature === "rootle" && !shy) return "Two stamps in two corners always pin the rootle down: their diamonds cross in a single square.";
   return "The circles on the map show where they were. Better luck in the next marsh.";
 }
 

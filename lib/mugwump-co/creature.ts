@@ -5,8 +5,9 @@ import type { Cell } from "./grid";
  * The creature layer. Each creature is one module behind this interface: how
  * many hide and how, which tool hunts it, what that tool says, and when a
  * use of the tool finds it. The hunt, the solver and the checks only ever
- * talk to this interface, so a new creature (Snark's lantern, the warmer /
- * colder one, the step-counting one) plugs in without touching them.
+ * talk to this interface, so a new creature (the snark's lantern, the
+ * muffle's thermometer, the rootle's footsteps) plugs in without touching
+ * them.
  *
  * Drawing a creature belongs to the worlds, and its journal entry to
  * `journal.ts`; neither changes what a clue says.
@@ -28,8 +29,10 @@ export type Creature<Clue = unknown> = {
   tool: ToolId;
   /** How many hide on a grid of this size. */
   count(size: number): number;
-  /** How many uses of the tool a hunt on this grid allows. */
+  /** How many uses of the tool a hunt on this grid allows: Infinity for a creature hunted against a par instead. */
   tries(size: number): number;
+  /** For a creature with no limit on tries: the par a hunt is measured against, for its medals. */
+  par?(size: number): number;
   /** Where they hide. Several may share a cell if the creature allows it. */
   hide(rng: Rng, size: number): Cell[];
   /** What the tool says about one hidden individual. `previous` is the probe before this one, for clues that compare. */

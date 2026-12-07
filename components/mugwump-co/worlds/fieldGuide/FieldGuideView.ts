@@ -1,6 +1,7 @@
 import { FIELD_FONTS } from "../../fonts";
+import type { CreatureId } from "@/lib/mugwump-co/creature";
 import type { Cell } from "@/lib/mugwump-co/grid";
-import type { Scene, World, WorldView } from "../world";
+import type { ProbeMark, Scene, World, WorldView } from "../world";
 import { artFor } from "./art";
 import { drawCreature } from "./creatures";
 import { FieldPage } from "./FieldPage";
@@ -10,16 +11,32 @@ import { cellCentre, toPage, toScenery } from "./layout";
 import { drawMargin, pouchPebble } from "./margin";
 import { inPond } from "./marsh";
 import { drawCandidateFlies, drawLivePebble, drawOldPebble, FLIGHT, PEBBLE_SETTLE } from "./pebble";
+import { drawLanternPlan, drawLiveLantern, drawOldLantern, LANTERN_SETTLE } from "./lanternTool";
+import { drawLiveSteps, drawOldSteps, STEPS_SETTLE } from "./stepsTool";
+import { drawCampTent, drawLiveThermometer, drawOldThermometer, THERMOMETER_SETTLE, WALK } from "./thermometerTool";
 import { drawLiveVane, drawOldVane, PLANT, VANE_SETTLE } from "./vane";
 
 /*
  * The Naturalist's Field Guide world: the hunt drawn as a living page of an
  * explorer's sketchbook. Each frame copies the page backdrop, then a layer
  * of everything that has settled (old pebbles and rings, old vanes and the
- * faded ground), cached until the next use of the tool, then the live
- * effect, the finds, the cursor, the margin and, over it all, the journal
- * when a find is being drawn.
+ * faded ground, spent lanterns, frost, diamonds of footprints), cached until
+ * the next use of a tool, then the live effect, the finds, the cursor, the
+ * margin and, over it all, the journal when a find is being drawn. On a
+ * safari several creatures share the map, so nothing is shaded or faded:
+ * each tool's marks are drawn in its own creature's ink.
  */
+
+const SETTLE: Record<string, number> = { pebble: PEBBLE_SETTLE, vane: VANE_SETTLE, lantern: LANTERN_SETTLE, thermometer: THERMOMETER_SETTLE, steps: STEPS_SETTLE };
+
+/** When a find shows, after the tool that found it: once the pebble has landed, the vane is in, the walk is done. */
+const ARRIVAL: Record<string, number> = { pebble: FLIGHT + 0.15, vane: PLANT + 0.4, lantern: 0.3, thermometer: WALK + 0.2, steps: 0.2 };
+
+/** The kind of creature an individual is. */
+export const kindOf = (scene: Scene, individual: number): CreatureId => scene.members?.[individual] ?? scene.creature;
+
+/** The individual the vane speaks for: the hurkle. */
+const hurkleOf = (scene: Scene) => (scene.members ? Math.max(0, scene.members.indexOf("hurkle")) : 0);
 
 type Settled = { key: string; layer: CanvasRenderingContext2D | null };
 
@@ -34,22 +51,30 @@ function createView(ctx: CanvasRenderingContext2D): WorldView {
     paintSettled(scene);
     ctx.save();
     clipToMap();
-    const from = scene.margin ? pouchPebble(page, scene.margin.tries, latest?.number ?? 1) : { x: page.layout.mapX + page.layout.mapSide * 1.2, y: page.layout.mapY + page.layout.mapSide * 0.3 };
-    if (latest?.tool === "pebble") drawLivePebble(ctx, page, latest, scene, from);
-    if (latest?.tool === "vane") drawLiveVane(ctx, page, latest, scene, scene.candidatesBefore[0] ?? [], scene.candidates[0] ?? []);
-    drawCandidateFlies(ctx, page, scene, latest);
+    const from = scene.margin && !scene.members ? pouchPebble(page, scene.margin.tries, latest?.number ?? 1) : { x: page.layout.mapX + page.layout.mapSide * 1.2, y: page.layout.mapY + page.layout.mapSide * 0.3 };
+    if (latest) drawLive(latest, scene, from);
+    drawCandidateFlies(ctx, page, scene, latest, SETTLE[latest?.tool ?? ""] ?? 2);
     ctx.restore();
+    if (scene.plan) drawLanternPlan(ctx, page, scene.plan, scene.now);
     scene.reveal.forEach((cell, k) => drawReveal(scene, cell, k));
-    // A find shows once the pebble has landed or the vane is in.
-    const arrival = scene.reduced ? 0 : scene.tool === "pebble" ? FLIGHT + 0.15 : PLANT + 0.4;
     scene.finds.forEach((find) => {
-      const age = scene.now - find.time - arrival;
+      const tool = scene.probes.find((p) => p.marks[find.individual]?.kind === "found")?.tool ?? scene.tool;
+      const age = scene.now - find.time - (scene.reduced ? 0 : (ARRIVAL[tool] ?? 0.3));
       if (age > 0) drawFind(scene, find.at, age, find.individual);
     });
     if (!scene.sketch && !scene.dimmed) drawCursor(scene);
     if (scene.margin) drawMargin(page, scene, scene.margin);
     if (scene.dimmed) page.dim(page.palette.night ? 0.35 : 0.22);
     drawFindMoment(page, scene);
+  }
+
+  function drawLive(latest: ProbeMark, scene: Scene, from: { x: number; y: number }) {
+    const hurkle = hurkleOf(scene);
+    if (latest.tool === "pebble") drawLivePebble(ctx, page, latest, scene, from);
+    if (latest.tool === "vane") drawLiveVane(ctx, page, latest, scene, scene.candidatesBefore[hurkle] ?? [], scene.candidates[hurkle] ?? []);
+    if (latest.tool === "lantern") drawLiveLantern(ctx, page, latest, scene);
+    if (latest.tool === "thermometer") drawLiveThermometer(ctx, page, latest, scene);
+    if (latest.tool === "steps") drawLiveSteps(ctx, page, latest, scene);
   }
 
   function clipToMap() {
@@ -63,7 +88,8 @@ function createView(ctx: CanvasRenderingContext2D): WorldView {
   /** Everything before the latest probe, drawn once per probe into a cached layer. */
   function paintSettled(scene: Scene) {
     const older = scene.probes.slice(0, -1);
-    const key = `${ctx.canvas.width}x${ctx.canvas.height}:${page.palette.night}:${scene.size}:${scene.tool}:${older.length}:${scene.reduced}`;
+    const camp = scene.tool === "thermometer" || !!scene.members?.includes("muffle");
+    const key = `${ctx.canvas.width}x${ctx.canvas.height}:${page.palette.night}:${scene.size}:${scene.tool}:${scene.members?.join() ?? ""}:${older.length}:${scene.reduced}`;
     if (settled.key !== key || !settled.layer) {
       const layer = scratchLayer("settled", ctx);
       layer.save();
@@ -73,19 +99,24 @@ function createView(ctx: CanvasRenderingContext2D): WorldView {
       layer.rect(layout.mapX - pad, layout.mapY - pad, layout.mapSide + pad * 2, layout.mapSide + pad * 2);
       layer.clip();
       older.forEach((probe, k) => {
-        if (probe.tool === "pebble") drawOldPebble(layer, page, probe, k < older.length - 1);
-        if (probe.tool === "vane") drawOldVane(layer, page, probe);
+        const quiet = scene.members ? older.slice(k + 1).some((p) => p.tool === probe.tool) : k < older.length - 1;
+        if (probe.tool === "pebble") drawOldPebble(layer, page, probe, quiet, scene);
+        if (probe.tool === "vane") drawOldVane(layer, page, probe, hurkleOf(scene));
+        if (probe.tool === "lantern") drawOldLantern(layer, page, probe, scene);
+        if (probe.tool === "thermometer") drawOldThermometer(layer, page, probe, scene);
+        if (probe.tool === "steps") drawOldSteps(layer, page, probe, scene);
       });
       layer.restore();
+      if (camp) drawCampTent(layer, page);
       settled.key = key;
       settled.layer = layer;
     }
-    if (older.length) stamp(ctx, settled.layer);
+    if (older.length || camp) stamp(ctx, settled.layer);
   }
 
   /** A found creature, popping up where it was found. */
   function drawFind(scene: Scene, at: Cell, age: number, individual: number) {
-    const art = artFor(scene.creature);
+    const art = artFor(kindOf(scene, individual));
     if (!art) return;
     const { layout, palette } = page;
     const scale = (layout.mapSide / 10) * 0.0062 * art.mapScale * Math.sqrt(10 / scene.size);
@@ -95,9 +126,9 @@ function createView(ctx: CanvasRenderingContext2D): WorldView {
     // Two found in one hole sit side by side.
     const twin = scene.finds.filter((f) => f.at.x === at.x && f.at.y === at.y);
     const shift = twin.length > 1 ? (twin.findIndex((f) => f.individual === individual) - (twin.length - 1) / 2) * 40 * scale : 0;
-    if (!wet) drawBurrow(p.x + shift, p.y + 22 * scale, scale);
+    if (!wet && art.burrow) drawBurrow(p.x + shift, p.y + 22 * scale, scale);
     const sink = (1 - rise) * 70 * scale;
-    drawCreature(ctx, art.drawing, art.colours(palette), palette, {
+    drawCreature(ctx, art.found ?? art.drawing, art.colours(palette), palette, {
       x: p.x + shift,
       y: p.y + (art.peeks ? 22 * scale : 18 * scale) + sink,
       scale,
@@ -118,7 +149,8 @@ function createView(ctx: CanvasRenderingContext2D): WorldView {
 
   /** After a lost hunt: where an unfound one was, faint, with a dashed ring round it. */
   function drawReveal(scene: Scene, cell: Cell, k: number) {
-    const art = artFor(scene.creature);
+    const unfound = scene.members ? scene.members.filter((_, i) => !scene.finds.some((f) => f.individual === i)) : [];
+    const art = artFor(unfound[k] ?? scene.creature);
     const { layout, palette } = page;
     const u = layout.unit;
     const p = cellCentre(layout, cell.x, cell.y);
@@ -195,8 +227,12 @@ function createView(ctx: CanvasRenderingContext2D): WorldView {
       if (gx < 0 || gy < 0 || gx >= layout.size || gy >= layout.size) return null;
       return { x: gx, y: gy };
     },
+    centreOf(cell) {
+      const p = cellCentre(page.layout, cell.x, cell.y);
+      return { x: p.x, y: p.y, side: page.layout.cell };
+    },
     paint,
-    settleTime: (tool) => (tool === "vane" ? VANE_SETTLE : PEBBLE_SETTLE),
+    settleTime: (tool) => SETTLE[tool] ?? PEBBLE_SETTLE,
     sketchTime: SKETCH_TIME,
   };
 }

@@ -1,0 +1,25 @@
+/* The four sizes of safari, as cards with the creatures they might bring. */
+
+.levels {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.party {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-height: 84px;
+  align-content: center;
+}
+
+@media (max-width: 1100px) {
+  .levels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .levels {
+    grid-template-columns: 1fr;
+  }
+}

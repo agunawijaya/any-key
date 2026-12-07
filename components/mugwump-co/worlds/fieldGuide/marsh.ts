@@ -64,6 +64,12 @@ function smoothLine(points: Pt[], segments = 10): Pt[] {
   return out;
 }
 
+/** The pond and the stream as outlines on the page, for effects that treat water differently from land. */
+export function waterOutlines(layout: PageLayout): Pt[][] {
+  const { left, right } = streamBanks(layout);
+  return [pondOutline(layout, 0.06), [...left, ...right.slice().reverse()]];
+}
+
 function streamBanks(layout: PageLayout): { left: Pt[]; right: Pt[] } {
   const centre = smoothLine(STREAM.map((p) => page(layout, p)), 14);
   const left: Pt[] = [];

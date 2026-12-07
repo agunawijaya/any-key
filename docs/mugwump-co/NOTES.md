@@ -1,7 +1,7 @@
 # Mugwump & Co.: notes
 
 The lab book: what we checked in the three 1970s hide-and-seek programs, what their quirks do, and the
-simulations behind our rules. The numbers are reproduced and locked by `scripts/check-mugwump-co.ts`
+simulations behind our rules, for the original creatures and for the two we added. The numbers are reproduced and locked by `scripts/check-mugwump-co.ts`
 (`npm run check:mugwump-co`).
 
 Our copies are three plain-text listings kept outside the repo: `mugwump.bas` (56 numbered lines), `hurkle.bas`
@@ -30,8 +30,11 @@ Our copies are three plain-text listings kept outside the repo: `mugwump.bas` (5
    out is to break the program.
 10. **No `RANDOMIZE`.** The program never seeds its random numbers. In Microsoft BASIC, `RND(1)` then gives the
     same sequence every time the program is loaded, so the first hunt after loading always hides the four
-    mugwumps in the same places (later hunts differ, because the sequence moves on). Other dialects seed
-    differently; see Open questions.
+    mugwumps in the same places: (1, 7), (6, 0), (8, 4) and (7, 4), run unmodified in PC-BASIC 2.0.8 (a GW-BASIC
+    interpreter) on 7 December 2026. Later hunts differ, because the sequence moves on.
+11. **What `INPUT M,N` accepts** (GW-BASIC, checked in PC-BASIC): exactly two fields split at a comma, each trimmed,
+    an empty field counting as 0 (`,7` is 0, 7). One number alone, three numbers, an empty line, `3 4` or letters
+    are refused and the question asked again ("Redo from start"). Exponents work: `1e1,2` is 10, 2.
 
 ### Hurkle
 
@@ -47,29 +50,46 @@ Our copies are three plain-text listings kept outside the repo: `mugwump.bas` (5
    given. So there are eight answers, and each axis is answered on its own.
 7. **It never stops.** After a find or after five misses (the hiding place is shown), line 470 jumps back to
    line 285 and a new hurkle hides at once.
-8. **No `RANDOMIZE`**, with the same consequence as in Mugwump.
+8. **No `RANDOMIZE`**, with the same consequence as in Mugwump: freshly loaded, the hurkle is at (1, 6) (PC-BASIC).
+9. **The direction is one word.** "GO", then NORTH or SOUTH, then EAST or WEST, printed run together.
 
 ### Snark
 
 1. **Source.** The opening remarks (lines 10 to 130) name the file `SNARK.ECB`, last changed on 1 August 1977 by
    "R.E.H.", from People's Computer Company, Menlo Park, California, adapted to RTB BASIC by Lee A. Richards.
-2. **Dialect.** Line 100 clears the screen with a control string and positions the cursor with a `CURSOR`
-   statement, and the `INPUT (1,100)` form on lines 200, 940 and 1010 is not Microsoft BASIC. This is a
-   machine-specific dialect.
-3. **`RANDOMIZE` is commented out** (line 140).
+2. **Dialect: Processor Technology Extended Cassette BASIC** for the Sol-20. `.ECB` is that BASIC's file name; the
+   sol20.org collection of ECB programs lists this `SNARK.ECB`, and other programs in it mention a translation "to
+   and back from UNIVAC RTB". RTB is UNIVAC's Real-Time BASIC, a timesharing BASIC on the 1100 mainframes. So the
+   path was PCC's program, Lee A. Richards's RTB version, then this ECB file. "R.E.H." is probably the collection's
+   contributor, Ralph Hopkins, but no source says so.
+   Sources: <https://sol20.org/ecb_programs.html>; Processor Technology, *Extended Cassette BASIC User's Manual*
+   (Part No. 727018, 1977) <https://sol20.org/manuals/extcassbasic.pdf>, read 7 December 2026.
+3. **The screen statements are ECB's** (the manual): `&K` in a string is control-K, which clears the screen
+   (p. 5-9, 5-32); `CURSOR 5,1` moves the cursor to line 5, character 1 of the 16 by 64 screen (p. 5-32).
+4. **`INPUT (1,100)` takes one character and waits ten seconds** (the manual, p. 5-28: `INPUT (#chars, t)`, "the
+   user has t tenths of a second to respond"; t = 0 waits for ever). So the rules question (line 200) and the
+   "more" pauses (line 1010) take one key within ten seconds, and "play again" (line 940, `INPUT (1,0)`) waits for
+   ever. Left unanswered, the rules question gets nothing, which is neither N nor Y: line 210 clears the screen,
+   line 230 asks again. Whether a one-character answer needs RETURN is not said; our terminal answers on the key.
+5. **`RANDOMIZE` is commented out** (line 140).
 4. **Rules** are optional (lines 190 to 240) and come with an empty 10 by 10 grid of dots, numbered 0 to 9 on both
    axes (lines 300 to 340).
-5. **Hiding** (lines 530 and 540): x is `INT(10*RND(-3))` and y is `INT(10*RND(-2))`: random calls with
-   **negative arguments**.
-6. **The guess** is a grid point and a radius. Coordinates must be whole numbers (lines 620 to 670), but their range
+6. **Hiding** (lines 530 and 540): x is `INT(10*RND(-3))` and y is `INT(10*RND(-2))`: random calls with
+   **negative arguments**. The ECB manual (p. 5-5) says `RND(-1)` "returns the first entry, and resets the table
+   pointer to the first entry"; it does not describe other negative arguments. A reconstruction of the interpreter
+   (`BASIC8080.txt`, label `RAN00`, in <https://github.com/sheepdoll/PTExtendedBasicArduino>) reloads the first
+   seed for any negative argument, which would give x = y and the same square in every game. **Not verified**: it
+   would take the real interpreter, and we chose not to run one (see Open questions). For comparison, GW-BASIC
+   gives `RND(-3)` = 0.90086 and `RND(-2)` = 0.65086, the square (9, 6), every time (PC-BASIC, 7 December 2026).
+7. **The guess** is a grid point and a radius. Coordinates must be whole numbers (lines 620 to 670), but their range
    is not checked. The radius must be a whole number, zero or more (lines 700 to 760); a bad one is asked for again.
-7. **The clue** (lines 680 and 790 to 860) compares the squared distance with the squared radius: the snark is
+8. **The clue** (lines 680 and 790 to 860) compares the squared distance with the squared radius: the snark is
    inside, outside or on the circle. Comparing squares keeps "on" exact.
-8. **Radius 0 is a guess** (lines 770 and 780): on the snark's cell it wins; anywhere else it falls through to the
+9. **Radius 0 is a guess** (lines 770 and 780): on the snark's cell it wins; anywhere else it falls through to the
    comparison and says "outside".
-9. **No limit on guesses.** A counter starts at 1 and goes up after every miss, so the winning message counts the
+10. **No limit on guesses.** A counter starts at 1 and goes up after every miss, so the winning message counts the
    winning guess too (lines 580, 870 and 910).
-10. **Playing again** jumps back to line 530 and hides the snark with the same two calls.
+11. **Playing again** jumps back to line 530 and hides the snark with the same two calls.
 
 ### The family
 
@@ -94,10 +114,12 @@ Our copies are three plain-text listings kept outside the repo: `mugwump.bas` (5
 | **Two in one hole** | Mugwumps are placed independently, so two share a cell about 6% of the time and one guess finds both. | Mugwump 1000 to 1050, 310 to 400 | Kept, with its own journal note and keycap |
 | **No bounds check** | All three accept guesses off the grid; Mugwump and Hurkle also accept fractions. Distances and directions are still given. | Mugwump 300, Hurkle 330, Snark 610 | Not possible: you can only choose a cell on the map |
 | **No `RANDOMIZE`** | In Microsoft BASIC, Mugwump and Hurkle hide in the same places in the first hunt after every load. | Mugwump, Hurkle | Every hunt is freshly seeded |
-| **Negative random arguments** | Snark hides with `RND(-3)` and `RND(-2)`. In Microsoft BASIC a negative argument reseeds the generator from that number, so the result is the same every time: the snark would hide in the same place in every game, replays included. | Snark 530, 540 | Not kept; 06b decides what the 1970s mode shows |
-| **Endless hunts** | Mugwump and Hurkle start a new hunt as soon as one ends; neither has a way out. | Mugwump 630, Hurkle 470 | Our results screen offers Play again, Game menu and Back to the Hall |
-| **Radius 0 says "outside"** | A zero-radius guess on the wrong cell is reported as outside the circle, which is true but a little odd. | Snark 770 to 840 | For 06b |
-| **"On the circle"** | The snark can only be on a whole-number circle when its distance is a whole number, so "on" is rare and very informative. | Snark 790 to 860 | For 06b |
+| **Negative random arguments** | Snark hides with `RND(-3)` and `RND(-2)`. In ECB a negative argument probably resets the table, which would hide the snark on one diagonal square in every game; not verified. | Snark 530, 540 | Hunts are freshly seeded; the 1970s Snark hides somewhere new each game and claims nothing |
+| **Endless hunts** | Mugwump and Hurkle start a new hunt as soon as one ends; neither has a way out. | Mugwump 630, Hurkle 470 | Our results screen offers Play again, Game menu and Back to the Hall; the 1970s terminals stay endless, with Esc |
+| **Ten-second questions** | Snark's one-key questions answer themselves with nothing after ten seconds; the rules question then clears the screen and asks again. | Snark 200 to 240, 1010 | Kept in the 1970s Snark only |
+| **Radius 0 says "outside"** | A zero-radius guess on the wrong cell is reported as outside the circle, which is true but a little odd. | Snark 770 to 840 | Kept: the Snark Hunt's margin says "not here", the 1970s terminal says outside |
+| **"On the circle"** | The snark can only be on a whole-number circle when its distance is a whole number, so "on" is rare and very informative. | Snark 790 to 860 | Kept, with its own glittering ring, aside and keycap |
+| **The count includes the find** | K starts at 1 and goes up after each miss, so the winning message counts the winning guess too. Refused entries don't count. | Snark 580, 870, 910 | Kept |
 
 ## Simulations
 
@@ -136,6 +158,68 @@ What this says:
 - **Snark** needs about six guesses from a careful hunter (circles of the right size halve the ground quickly);
   guessing cells blindly takes 46 on average.
 
+## The newcomers
+
+The muffle and the rootle are ours. Each was designed so a careful reasoner always finds it within its tries, and
+the check proves it by running the careful bot against every hiding cell on every grid (`fromEveryCell`).
+
+| Hunt | Tries | Careful: mean, worst (every cell) | Spare |
+|---|---|---|---|
+| Rootle 10×10 | 5 | 2.80, 3 | 2 |
+| Rootle 15×15 | 5 | 2.87, 3 | 2 |
+| Rootle 20×20 | 6 | 2.90, 3 | 3 |
+| Muffle 10×10 | 10 | 5.29, 8 | 2 |
+| Muffle 15×15 | 12 | 6.44, 9 | 3 |
+| Muffle 20×20 | 13 | 7.17, 10 | 3 |
+| Snark 10×10 | par 7 | 5.55, 7 (all 100 cells) | par = worst |
+| Snark 15×15 | par 8 | 6.55, 8 (33 cells sampled) | par = worst |
+| Snark 20×20 | par 9 | 7.64, 9 (22 cells sampled) | par = worst |
+
+- **Rootle.** Step counts are taxicab distances, so the squares a count allows make a diamond. Two stamps in two
+  corners always meet in a single square (their diamonds are straight lines crossing once), so three tries always
+  suffice on any grid. It is the gentle one, the lesson being the diamond.
+- **Muffle.** Each reading compares two places, so it cuts the ground along the line halfway between them: about one
+  halving a try. The first reading compares with camp at (0, 0), so it is never wasted. A careful hunter needs
+  eight on the classic grid at worst; ten are allowed.
+- **Snark.** The careful bot always makes par from every cell on the classic grid; gold is par, silver par + 3,
+  bronze any find. Random poking with radius 0 takes 46 guesses on average (see the table above).
+
+## Mixed Safari
+
+The careful safari bot (`bestAction` in `lib/mugwump-co/safari.ts`) weighs every tool on every square (every ring
+for the lantern) by the work it would leave: for each creature, one try to collect it plus the halvings still
+needed, at the number of halvings a try of its own tool is worth. A layout is dealt only if this bot wins it with
+at least two actions to spare (`createSafari` sets aside a layout that fails and tries the next seed in line), so
+every safari can be won by careful play. A **hopeful** player reads every clue but plays by hunch: each action goes
+to the creature with the fewest squares left, on one of those squares at random, with that creature's own tool.
+
+| Level | Creatures | Budget | Par | Careful mean (dealt layouts) | Careful worst | Hopeful wins |
+|---|---|---|---|---|---|---|
+| Stroll | 2 | 12 | 7 | 6.03 | 10 | 86.5% |
+| Marsh walk | 3 | 16 | 9 | 8.50 | 13 | 75.0% |
+| Wetlands | 4 | 20 | 11 | 10.75 | 15 | 75.0% |
+| The whole guide | 5 | 24 | 13 | 13.15 | 18 | 79.2% |
+
+96 safaris per level with the default `--n`. Undealt (before the filter), over 200 layouts per level, the careful
+bot needed on average 6.6, 8.9, 11.0 and 13.2 actions. Sharing one map pays: hunted one at a time, the five kinds
+together cost a careful hunter about 20 tries; on one map about 13, because every action rules a square out for
+every creature and any tool finds whatever it lands on.
+
+**Daily Hunt.** A Wetlands safari seeded by the local date. The check deals a year of them from the epoch
+(7 December 2026, Daily Hunt #1): every one is won by the careful bot with two or more actions to spare (worst 15
+of 20), all 366 layouts differ, and the share text has the designed shape.
+
+## The 1970s terminals
+
+`lib/mugwump-co/terminal.ts` plays each program as a pure state machine, with Microsoft BASIC's random numbers and
+single-precision arithmetic for Mugwump and Hurkle (`msbasic.ts`). The golden test feeds the same lines to the
+terminal and to the unmodified programs in PC-BASIC 2.0.8 and compares what happened, as kinds and numbers
+(`tests/fixtures/mugwump-co-1970s.json`): 91 events for Mugwump (cut-short distances, finds, the all-found count,
+the reveal, refused inputs, fractions, negatives and squares off the grid) and 12 for Hurkle. Both match. The Snark
+terminal is checked step by step against its listing: the unanswered rules question clears and asks again,
+fractional points and bad radii are refused without counting, a 3-4-5 circle says "on", radius 0 on the wrong
+point says "outside", and the count includes the finding guess.
+
 ## Regression checks
 
 `scripts/check-mugwump-co.ts` fails when:
@@ -149,13 +233,28 @@ What this says:
   hiding cell, or a bigger grid allows fewer than its worst case plus one;
 - the careful bot fails to find every mugwump on any grid, or needs more than the tries minus two;
 - random poking finds all four mugwumps in more than 1% of hunts;
-- the 1973 Mugwump's careful mean leaves 4.8 to 6 tries, or the careful Snark hunter ever needs more than 8.
+- the 1973 Mugwump's careful mean leaves 4.8 to 6 tries, or the careful Snark hunter ever needs more than 8;
+- any lantern answer, step count or thermometer reading disagrees with the distances, or the first reading is not
+  compared with camp;
+- the careful bot fails to find a rootle or a muffle from any hiding cell with two tries to spare, or misses the
+  snark's par from any cell it is run from;
+- a dealt safari has the wrong creatures, the careful bot needs more than its budget minus two, the solver loses a
+  creature's true square, a level's par is more than 1.2 from the bot's average, or a hopeful player wins fewer than
+  55% of safaris;
+- a Daily Hunt in the year from the epoch is misnumbered, repeats, can't be won with two actions to spare, or its
+  share text changes shape;
+- the Mugwump or Hurkle terminal differs from the PC-BASIC runs, a fresh Mugwump hides its first four differently,
+  or the Snark terminal strays from its listing.
 
 ## Open questions
 
-- **RTB BASIC's `RND` with a negative argument.** In Microsoft BASIC it reseeds and returns the same number every
-  time, which would hide the snark in one fixed place. We found no manual for the RTB BASIC that Snark was adapted
-  to, so we don't know whether it behaved that way. A scanned RTB BASIC manual would settle it.
-- **What the `.ECB` file name stands for**, and which machine the cursor statement belonged to.
+- **Where the 1977 snark hides.** Extended Cassette BASIC's manual covers `RND(-1)` only; the reconstruction says
+  every negative argument resets the table, which would put the snark on one diagonal square in every game. Running
+  the real ECB interpreter (in a Sol-20 emulator) would settle it and tell which square. The owner chose not to
+  pursue it (7 December 2026), so the game makes no claim.
+- **What UNIVAC RTB's `RND` does with a negative argument**, for the RTB version the file came from. No RTB manual
+  was found; bitsavers has only the separate UBASIC manual.
+- **Whether ECB's one-character `INPUT` needs RETURN.** Our terminal answers on the key.
+- **Who "R.E.H." is.** Probably Ralph Hopkins, who contributed the sol20.org ECB collection; not confirmed.
 - **Hurkle's and Snark's first appearances** in the PCC newsletter. Our sources credit Hurkle to Bob Albrecht
   without giving an issue; Snark's original author is not named in the file, only its adapter.

@@ -11,7 +11,8 @@ export type Entry = { x: string; y: string; onY: boolean };
 
 export const EMPTY_ENTRY: Entry = { x: "", y: "", onY: false };
 
-const fits = (digits: string, size: number) => digits.length <= 2 && Number(digits) < size;
+/** A number still on the grid, and no zero in front of another digit ("0" then "5" is the square 0, 5, never 05). */
+const fits = (digits: string, size: number) => digits.length <= 2 && Number(digits) < size && !(digits.length === 2 && digits[0] === "0");
 
 export function typeDigit(entry: Entry, digit: string, size: number): Entry {
   if (!entry.onY) {

@@ -1,0 +1,570 @@
+{
+  "about": "MUGWUMP.BAS and HURKLE.BAS run unmodified in PC-BASIC 2.0.8, a GW-BASIC interpreter, on 2026-12-07, with these lines typed at their prompts. Only what happened is kept, as kinds and numbers: none of the programs' words.",
+  "mugwump": {
+    "inputs": [
+      "5,5",
+      "0,0",
+      "3 4",
+      "",
+      "x",
+      "1,2,3",
+      "2.5,3",
+      "-1,-1",
+      "12,4",
+      ",7",
+      "1,7",
+      "6,0",
+      "8,4",
+      "7,4",
+      "0,9",
+      "9,0",
+      "1,1",
+      "8,8",
+      "4.5,4.5",
+      "1e1,2",
+      "6,6",
+      " 2 , 7 ",
+      "3,3",
+      "7,1",
+      "5,5",
+      "4,4"
+    ],
+    "events": [
+      {
+        "kind": "distance",
+        "mugwump": 1,
+        "value": 4.4
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 5
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 3.1
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 2.2
+      },
+      {
+        "kind": "distance",
+        "mugwump": 1,
+        "value": 7
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 6
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 8.9
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 8
+      },
+      {
+        "kind": "redo"
+      },
+      {
+        "kind": "redo"
+      },
+      {
+        "kind": "redo"
+      },
+      {
+        "kind": "redo"
+      },
+      {
+        "kind": "distance",
+        "mugwump": 1,
+        "value": 4.2
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 4.6
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 5.5
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 4.6
+      },
+      {
+        "kind": "distance",
+        "mugwump": 1,
+        "value": 8.2
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 7
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 10.2
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 9.4
+      },
+      {
+        "kind": "distance",
+        "mugwump": 1,
+        "value": 11.4
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 7.2
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 4
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 5
+      },
+      {
+        "kind": "distance",
+        "mugwump": 1,
+        "value": 1
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 9.2
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 8.5
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 7.6
+      },
+      {
+        "kind": "found",
+        "who": 1,
+        "turn": 7
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 8.6
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 7.6
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 6.7
+      },
+      {
+        "kind": "found",
+        "who": 2,
+        "turn": 8
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 4.4
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 4.1
+      },
+      {
+        "kind": "found",
+        "who": 3,
+        "turn": 9
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 1
+      },
+      {
+        "kind": "found",
+        "who": 4,
+        "turn": 10
+      },
+      {
+        "kind": "all",
+        "turns": 10
+      },
+      {
+        "kind": "distance",
+        "mugwump": 1,
+        "value": 1
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 10.8
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 7
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 5
+      },
+      {
+        "kind": "distance",
+        "mugwump": 1,
+        "value": 12
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 3
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 9.2
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 9.8
+      },
+      {
+        "kind": "distance",
+        "mugwump": 1,
+        "value": 8
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 8.2
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 10
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 8.9
+      },
+      {
+        "kind": "distance",
+        "mugwump": 1,
+        "value": 7
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 5
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 1.4
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 3.1
+      },
+      {
+        "kind": "distance",
+        "mugwump": 1,
+        "value": 5.7
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 4.7
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 5.1
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 4.5
+      },
+      {
+        "kind": "distance",
+        "mugwump": 1,
+        "value": 11.4
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 1.4
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 7.6
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 8.6
+      },
+      {
+        "kind": "distance",
+        "mugwump": 1,
+        "value": 5.8
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 4.2
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 3.1
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 3.1
+      },
+      {
+        "kind": "distance",
+        "mugwump": 1,
+        "value": 2.2
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 8
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 5.3
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 3.6
+      },
+      {
+        "kind": "distance",
+        "mugwump": 1,
+        "value": 6.3
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 6
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 7.2
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 6.3
+      },
+      {
+        "kind": "distance",
+        "mugwump": 1,
+        "value": 10
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 2.8
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 8
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 8.2
+      },
+      {
+        "kind": "reveal",
+        "who": 1,
+        "at": {
+          "x": 1,
+          "y": 9
+        }
+      },
+      {
+        "kind": "reveal",
+        "who": 2,
+        "at": {
+          "x": 9,
+          "y": 3
+        }
+      },
+      {
+        "kind": "reveal",
+        "who": 3,
+        "at": {
+          "x": 7,
+          "y": 9
+        }
+      },
+      {
+        "kind": "reveal",
+        "who": 4,
+        "at": {
+          "x": 5,
+          "y": 9
+        }
+      },
+      {
+        "kind": "distance",
+        "mugwump": 1,
+        "value": 2
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 1
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 1.4
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 2.8
+      },
+      {
+        "kind": "distance",
+        "mugwump": 1,
+        "value": 3.1
+      },
+      {
+        "kind": "distance",
+        "mugwump": 2,
+        "value": 2.2
+      },
+      {
+        "kind": "distance",
+        "mugwump": 3,
+        "value": 2
+      },
+      {
+        "kind": "distance",
+        "mugwump": 4,
+        "value": 3.1
+      }
+    ]
+  },
+  "hurkle": {
+    "inputs": [
+      "4,4",
+      "2.5,7",
+      "4 4",
+      "1,6",
+      "0,0",
+      "9,9",
+      "-3,12",
+      "0,9",
+      "9,0",
+      "5,5",
+      "5,6"
+    ],
+    "events": [
+      {
+        "kind": "direction",
+        "ns": "N",
+        "ew": "W"
+      },
+      {
+        "kind": "direction",
+        "ns": "S",
+        "ew": "W"
+      },
+      {
+        "kind": "redo"
+      },
+      {
+        "kind": "found",
+        "who": 1,
+        "turn": 3
+      },
+      {
+        "kind": "direction",
+        "ns": "N",
+        "ew": "E"
+      },
+      {
+        "kind": "direction",
+        "ns": "S",
+        "ew": "W"
+      },
+      {
+        "kind": "direction",
+        "ns": "S",
+        "ew": "E"
+      },
+      {
+        "kind": "direction",
+        "ns": "S",
+        "ew": "E"
+      },
+      {
+        "kind": "direction",
+        "ns": "N",
+        "ew": "W"
+      },
+      {
+        "kind": "missed",
+        "at": {
+          "x": 8,
+          "y": 7
+        }
+      },
+      {
+        "kind": "direction",
+        "ns": "S",
+        "ew": "E"
+      },
+      {
+        "kind": "direction",
+        "ns": "S",
+        "ew": "E"
+      }
+    ]
+  }
+}

@@ -24,8 +24,8 @@ export function drawFindMoment(page: FieldPage, scene: Scene) {
   const { ctx, layout, palette } = page;
   const u = layout.unit;
   const t = scene.now - sketch.time;
-  const art = artFor(scene.creature);
-  const entry = journalEntry(scene.creature);
+  const art = artFor(sketch.creature);
+  const entry = journalEntry(sketch.creature);
   if (!art || !entry) return;
   const open = scene.reduced ? clamp01(t / 0.4) : clamp01(t / 0.35);
   page.dim((palette.night ? 0.45 : 0.3) * open);

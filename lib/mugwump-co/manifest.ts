@@ -11,7 +11,8 @@ export const mugwumpCoManifest: GameManifest = {
   sessionMinutes: [2, 10],
   tagline: "Something's hiding. Several somethings.",
   blurb:
-    "Toss a pebble and read the ripples, follow the weathervane, draw a ring of lantern light. Track down shy creatures from the earliest days of computer games, then fill a naturalist's journal with every one you find.",
+    "Toss a pebble and read the ripples, follow the weathervane, draw a ring of lantern light, warm to a sleeping muffle and count a rootle's thumps. Hunt them one by one or all at once, then fill a naturalist's journal with every one you find.",
+  daily: { epoch: "2026-12-07" },
   inspiredBy: { originalTitle: "Mugwump", file: "MUGWUMP.BAS", author: "Bob Albrecht", publisher: "People's Computer Company / Creative Computing", year: 1973 },
   palette: ["#2f7d6b", "#1d2a4f", "#f1e4c6"],
   accent: "#2f7d6b",
@@ -19,18 +20,20 @@ export const mugwumpCoManifest: GameManifest = {
   emblem:
     "M6.2 3.4c1.6-.4 3 1 3.5 3.1.8-.2 1.5-.3 2.3-.3s1.5.1 2.3.3c.5-2.1 1.9-3.5 3.5-3.1 1.8.5 2.1 3.1.8 5.4 1 1.1 1.6 2.4 1.7 3.8H3.7c.1-1.4.7-2.7 1.7-3.8-1.3-2.3-1-4.9.8-5.4zM9.5 10.2a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm5 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zM2 15.2h20v1.6H2zm3 3.4h14v1.5H5z",
   stats: [
-    { value: "3", label: "senses" },
+    { value: "5", label: "creatures" },
+    { value: "5", label: "tools" },
     { value: "10×10", label: "classic grid" },
-    { value: "4", label: "mugwumps" },
   ],
-  modes: ["Mugwump Hunt", "Hurkle Hunt", "Shy variant", "Big Marsh", "Field Journal"],
+  modes: ["Five hunts", "Mixed Safari", "Daily Hunt", "1970s mode", "Shy variant", "Big Marsh", "Field Journal"],
   moonsName: "creatures",
-  moons: ["Mugwump", "Hurkle", "Snark (coming)", "Two newcomers (coming)"],
+  moons: ["Mugwump", "Hurkle", "Snark", "Muffle", "Rootle"],
   trivia: [
     "Mugwump grew out of Hide and Seek, written by Bud Valenti's students at Project SOLO in Pittsburgh; Bob Albrecht of People's Computer Company turned it into Mugwump in 1973.",
     "The 1973 Mugwump cut its distances short instead of rounding: a mugwump 4.47 away was reported as 4.4.",
     "The four mugwumps were hidden independently, so two could share a hole and be found with a single guess.",
     "With the hurkle's compass clues, four guesses always suffice on a 10 by 10 grid: the original's five tries leave one to spare.",
+    "Neither Mugwump nor Hurkle seeded its random numbers: loaded into Microsoft BASIC, the first four mugwumps always hid at (1, 7), (6, 0), (8, 4) and (7, 4).",
+    "The 1977 Snark asked its questions with a ten-second timer: leave the first one unanswered and the screen cleared and asked again.",
     "Gregory Yob wrote Hunt the Wumpus in 1973 because he was tired of hide-and-seek games on grids like Hurkle and Mugwump.",
   ],
   achievements: [
@@ -44,5 +47,13 @@ export const mugwumpCoManifest: GameManifest = {
     { id: "shy-but-found", title: "Shy but Found", hint: "Win a hunt with shy creatures", tier: "rare" },
     { id: "field-notes", title: "Field Notes", hint: "Complete a creature's sketch in the Field Journal", tier: "legendary" },
     { id: "first-plop", title: "Beginner's Plop", hint: "Lucky from the very start", tier: "rare", secret: true },
+    { id: "on-the-ring", title: "On the Ring", hint: "Draw a lantern ring that passes right through the snark", tier: "rare" },
+    { id: "lantern-in-three", title: "Lantern in Three", hint: "Find the snark on the classic grid within three tries", tier: "legendary" },
+    { id: "warmer", title: "Warmer!", hint: "Find the muffle", tier: "common" },
+    { id: "diamond-mind", title: "Diamond Mind", hint: "Find the rootle on the classic grid within three tries", tier: "rare" },
+    { id: "mixed-bag", title: "Mixed Bag", hint: "Find every creature in a Mixed Safari or a Daily Hunt", tier: "common" },
+    { id: "efficient-naturalist", title: "Efficient Naturalist", hint: "Earn a gold medal in a safari of four creatures or more", tier: "legendary" },
+    { id: "seventies-seeker", title: "1970s Seeker", hint: "Find a creature on each of the three 1970s terminals", tier: "rare" },
+    { id: "same-old-marsh", title: "Same Old Marsh", hint: "Some marshes never change", tier: "rare", secret: true },
   ],
 };

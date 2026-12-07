@@ -4,6 +4,9 @@ import type { CreatureId } from "./creature";
  * The Field Journal's pages: one per creature, written as a naturalist's
  * field notes. A creature's sketch fills in as more of them are found and is
  * complete after `sketchAfter` finds. The words are ours.
+ *
+ * `ready` stays on every entry so a world or a creature still being drawn
+ * can keep a blank page in the book.
  */
 
 export type JournalEntry = {
@@ -55,12 +58,43 @@ export const JOURNAL: JournalEntry[] = [
     creature: "snark",
     plate: "Plate III",
     name: "The Snark",
-    latin: "Not yet described",
-    habitat: "Somewhere dark, where a lantern would help.",
-    notes: ["This page is waiting. Something has been seen at the edge of the lantern light, but nobody has drawn it yet."],
-    method: "Coming soon: a ring of lantern light.",
+    latin: "Lucifuga sinuosa, the lamp-shy",
+    habitat: "Under roots and stones, wherever the shadows are deepest.",
+    notes: [
+      "Long, low and slinky, with a dark mask across its eyes. It lies so flat in the shadows that you could step over it twice.",
+      "It cannot abide a lantern. Light one nearby and it screws its eyes shut and keeps very still, which is how you can tell where it is not.",
+    ],
+    method: "Set the lantern down and draw out its ring: the light shows whether the snark is inside, outside or right on the edge.",
     sketchAfter: 5,
-    ready: false,
+    ready: true,
+  },
+  {
+    creature: "muffle",
+    plate: "Plate IV",
+    name: "The Muffle",
+    latin: "Somnifera tepida, the warm sleeper",
+    habitat: "A nest of dry grass, wherever it happened to feel sleepy.",
+    notes: [
+      "A round ginger bundle of fur, curled up inside its own striped tail. It sleeps nearly all day and keeps the grass round it warm.",
+      "Dew never settles near a muffle. Carry a thermometer: the nearer you come, the warmer it reads.",
+    ],
+    method: "Read the thermometer: it says whether this spot is warmer or colder than the last place you stood.",
+    sketchAfter: 5,
+    ready: true,
+  },
+  {
+    creature: "rootle",
+    plate: "Plate V",
+    name: "The Rootle",
+    latin: "Fossor rectilineus, the straight digger",
+    habitat: "Tunnels under the meadow that run north and south, east and west, and never on the slant.",
+    notes: [
+      "Velvet-coated and spade-handed, with a pink star of a nose that never stops twitching.",
+      "Stamp on the ground and it thumps back once for every step of tunnel between you. Steps never cut a corner, so everywhere that far away makes a diamond, not a ring.",
+    ],
+    method: "Stamp and count the thumps: steps along the tunnels, never across the corners.",
+    sketchAfter: 5,
+    ready: true,
   },
 ];
 

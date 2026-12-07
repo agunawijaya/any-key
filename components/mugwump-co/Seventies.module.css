@@ -1,0 +1,240 @@
+/*
+ * The 1970s terminals. Mugwump: a roll of teletype paper, dark ink, a faint
+ * tractor-feed edge. Hurkle: a green phosphor screen. Snark: a small white
+ * screen, 64 columns wide, as on a 1977 home computer. Each keeps its look in
+ * both appearances (the machines did not have a dark mode); the frame round
+ * them follows the page.
+ */
+
+.cards {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.card {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--mc-line);
+  background: color-mix(in srgb, var(--mc-paper) 94%, transparent);
+  color: var(--mc-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card:hover {
+  border-color: var(--mc-ink-soft);
+}
+
+.card:focus-visible {
+  outline: 3px solid var(--mc-accent);
+  outline-offset: 3px;
+}
+
+.badge {
+  display: block;
+  padding: 18px 12px;
+  border-radius: 8px;
+  font-size: 30px;
+  letter-spacing: 0.2em;
+  text-align: center;
+}
+
+.card[data-program="mugwump"] .badge {
+  background: repeating-linear-gradient(0deg, #f4efdf 0 22px, #ebe4cc 22px 23px);
+  color: #2b2620;
+  border: 1px solid #c9bea0;
+}
+
+.card[data-program="hurkle"] .badge {
+  background: radial-gradient(ellipse at center, #0f2a17 0%, #06140b 100%);
+  color: #6dff8f;
+  text-shadow: 0 0 6px rgb(109 255 143 / 0.7);
+}
+
+.card[data-program="snark"] .badge {
+  background: #0b0b0b;
+  color: #f2f2f2;
+  text-shadow: 0 0 4px rgb(255 255 255 / 0.5);
+}
+
+.name {
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.machine {
+  font-size: 13px;
+  color: var(--mc-ink-soft);
+}
+
+.blurb {
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+/* ---------- A terminal ---------- */
+
+.wrap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 12px;
+  padding: clamp(14px, 3vh, 32px) clamp(14px, 4vw, 64px);
+  background: var(--mc-paper-2);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+
+.back {
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--mc-line);
+  background: var(--mc-paper);
+  color: var(--mc-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.back:focus-visible {
+  outline: 3px solid var(--mc-accent);
+  outline-offset: 2px;
+}
+
+.note {
+  margin: 0;
+  max-width: 70ch;
+  font-size: 15px;
+  color: var(--mc-ink-soft);
+}
+
+/* Each screen is as wide as its machine's line, centred on the desk. */
+.screen {
+  position: relative;
+  justify-self: center;
+  width: min(100%, var(--columns, 80ch));
+  min-height: 0;
+  border-radius: 18px;
+  padding: clamp(14px, 3vh, 34px) clamp(16px, 3vw, 42px);
+  overflow: hidden;
+  cursor: text;
+}
+
+.scroll {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.row,
+.prompt {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.prompt {
+  display: block;
+}
+
+.input {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+  caret-color: transparent;
+  text-transform: uppercase;
+}
+
+.cursor {
+  animation: blink 1.1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor {
+    animation: none;
+  }
+}
+
+:global([data-motion="reduce"]) .cursor {
+  animation: none;
+}
+
+/* Mugwump: teletype paper, ink pressed by the type head. */
+.wrap[data-program="mugwump"] .screen {
+  --columns: 82ch;
+  background:
+    radial-gradient(circle at 10px 50%, #d8cfb4 0 4px, transparent 5px) 0 0 / 20px 34px repeat-y,
+    radial-gradient(circle at calc(100% - 10px) 50%, #d8cfb4 0 4px, transparent 5px) 0 0 / 100% 34px repeat-y,
+    repeating-linear-gradient(0deg, #f6f1e2 0 33px, #eee6cf 33px 34px);
+  color: #25211b;
+  font-size: clamp(16px, 1.6vw, 21px);
+  line-height: 34px;
+  box-shadow:
+    inset 0 0 0 1px #c9bea0,
+    0 10px 30px rgb(40 30 10 / 0.25);
+}
+
+.wrap[data-program="mugwump"] .scroll {
+  padding: 0 26px;
+}
+
+.wrap[data-program="mugwump"] .input {
+  caret-color: #25211b;
+}
+
+/* Hurkle: green phosphor. */
+.wrap[data-program="hurkle"] .screen {
+  --columns: 76ch;
+  background: radial-gradient(ellipse at center, #0f2a17 0%, #071a0d 70%, #030b06 100%);
+  color: #7dff9b;
+  font-size: clamp(20px, 2vw, 28px);
+  line-height: 1.2;
+  text-shadow: 0 0 6px rgb(109 255 143 / 0.55);
+  box-shadow:
+    inset 0 0 60px rgb(0 0 0 / 0.65),
+    0 0 0 10px #22261f,
+    0 12px 34px rgb(0 0 0 / 0.4);
+}
+
+/* Snark: a small white-on-black screen, 64 columns. */
+.wrap[data-program="snark"] .screen {
+  --columns: 70ch;
+  background: #050505;
+  color: #f4f4f4;
+  font-size: clamp(18px, 1.9vw, 26px);
+  line-height: 1.15;
+  text-shadow: 0 0 4px rgb(255 255 255 / 0.45);
+  box-shadow:
+    inset 0 0 40px rgb(0 0 0 / 0.8),
+    0 0 0 12px #2b2b30,
+    0 12px 34px rgb(0 0 0 / 0.4);
+}
+
+.wrap[data-program="snark"] .scroll {
+  max-width: 64ch;
+}

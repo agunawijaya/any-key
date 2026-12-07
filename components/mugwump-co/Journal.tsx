@@ -4,21 +4,21 @@ import { useEffect, useRef, useState } from "react";
 import { useHydrated, useModalFocus } from "@/components/kit/hooks";
 import { CREATURES } from "@/lib/mugwump-co/creatures";
 import { JOURNAL, sketchShare, type JournalEntry } from "@/lib/mugwump-co/journal";
-import { creatureRecord, huntKey, recordOf, type Progress } from "@/lib/mugwump-co/progress";
-import { GRID_SIZES } from "@/lib/mugwump-co/sizes";
+import { creatureRecord, huntKey, recordOf, safariRecord, type Progress } from "@/lib/mugwump-co/progress";
+import { SAFARI_LEVELS } from "@/lib/mugwump-co/safari";
 import { CreatureSketch } from "./CreatureSketch";
 import styles from "./Journal.module.css";
 
 /*
  * The Field Journal: the game's collection, the same book in every world.
  * One spread per creature (field notes on the left, its sketch on the right,
- * filling in with every find), and one for the hunts. Ribbons along the edge
+ * filling in with every find), and one for the hunts and safaris. Ribbons along the edge
  * pick the page; arrows turn them; Esc closes the book.
  */
 
 type Page = { id: string; tab: string; entry?: JournalEntry };
 
-const PAGES: Page[] = [...JOURNAL.map((entry) => ({ id: entry.creature, tab: entry.ready ? entry.name.replace("The ", "") : `${entry.name.replace("The ", "")}?`, entry })), { id: "hunts", tab: "The hunts" }];
+const PAGES: Page[] = [...JOURNAL.map((entry) => ({ id: entry.creature, tab: entry.ready ? entry.name.replace("The ", "") : `${entry.name.replace("The ", "")}?`, entry })), { id: "hunts", tab: "Hunts & safaris" }];
 
 export function Journal({ progress, onClose }: { progress: Progress; onClose: () => void }) {
   const [page, setPage] = useState(0);
@@ -151,42 +151,74 @@ function CreatureSpread({ entry, progress }: { entry: JournalEntry; progress: Pr
 
 function HuntsSpread({ progress }: { progress: Progress }) {
   const hydrated = useHydrated();
+  const dailies = hydrated ? Object.values(progress.daily) : [];
   return (
     <div className={styles.spread}>
-      {CREATURES.map((creature, i) => (
-        <section key={creature.id} className={i === 0 ? styles.left : styles.right}>
-          <p className={styles.plate}>The hunts</p>
-          <h3 className={styles.name}>The {creature.name} Hunt</h3>
-          <p className={styles.latin}>
-            {creature.count(10) > 1 ? `${creature.count(10)} ${creature.plural}` : `One ${creature.name.toLowerCase()}`}, {creature.tries(10)} tries on the classic grid
-          </p>
-          <hr className={styles.rule} />
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th scope="col">Grid</th>
-                <th scope="col">Won</th>
-                <th scope="col">Best</th>
-              </tr>
-            </thead>
-            <tbody>
-              {GRID_SIZES.map((g) => {
-                const r = hydrated ? recordOf(progress, huntKey(creature.id, g.size, false)) : null;
-                const s = hydrated ? recordOf(progress, huntKey(creature.id, g.size, true)) : null;
-                return (
-                  <tr key={g.size}>
-                    <th scope="row">{g.name}</th>
-                    <td>
-                      {(r?.won ?? 0) + (s?.won ?? 0)} of {(r?.played ?? 0) + (s?.played ?? 0)}
-                    </td>
-                    <td>{r?.bestTries ?? s?.bestTries ?? "–"}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </section>
-      ))}
+      <section className={styles.left}>
+        <p className={styles.plate}>The hunts</p>
+        <h3 className={styles.name}>One kind at a time</h3>
+        <p className={styles.latin}>Won of played, and fewest tries, on the classic grid</p>
+        <hr className={styles.rule} />
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th scope="col">Creature</th>
+              <th scope="col">Won</th>
+              <th scope="col">Best</th>
+            </tr>
+          </thead>
+          <tbody>
+            {CREATURES.map((creature) => {
+              const r = hydrated ? recordOf(progress, huntKey(creature.id, 10, false)) : null;
+              return (
+                <tr key={creature.id}>
+                  <th scope="row">{creature.name}</th>
+                  <td>
+                    {r?.won ?? 0} of {r?.played ?? 0}
+                  </td>
+                  <td>{r?.bestTries ?? "–"}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </section>
+      <section className={styles.right}>
+        <p className={styles.plate}>The safaris</p>
+        <h3 className={styles.name}>All together</h3>
+        <p className={styles.latin}>Medals against par, and the Daily Hunts</p>
+        <hr className={styles.rule} />
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th scope="col">Safari</th>
+              <th scope="col">Won</th>
+              <th scope="col">Gold</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SAFARI_LEVELS.map((level) => {
+              const r = hydrated ? safariRecord(progress, level.id) : null;
+              return (
+                <tr key={level.id}>
+                  <th scope="row">{level.name}</th>
+                  <td>
+                    {r?.won ?? 0} of {r?.played ?? 0}
+                  </td>
+                  <td>{r?.medals.gold ?? 0}</td>
+                </tr>
+              );
+            })}
+            <tr>
+              <th scope="row">Daily Hunts</th>
+              <td>
+                {dailies.filter((d) => d.won).length} of {dailies.length}
+              </td>
+              <td>{dailies.filter((d) => d.medal === "gold").length}</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
     </div>
   );
 }

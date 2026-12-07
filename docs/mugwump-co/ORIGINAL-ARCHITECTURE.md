@@ -2,15 +2,17 @@
 
 Three short BASIC programs from the People's Computer Company family, each hiding something on a 10 by 10 grid and
 answering guesses with a different kind of clue. Mugwump and Hurkle are the versions printed in *BASIC Computer
-Games* (1978), in Microsoft-style BASIC; Snark is a 1977 adaptation for RTB BASIC. Everything below comes from
-reading the listings; details and line-by-line evidence are in [NOTES.md](NOTES.md).
+Games* (1978), in Microsoft-style BASIC; Snark is a 1977 listing for Processor Technology's Extended Cassette BASIC
+on the Sol-20, adapted from a version for UNIVAC's Real-Time BASIC. Everything below comes from reading the
+listings, running Mugwump and Hurkle unmodified in a GW-BASIC interpreter, and the Extended Cassette BASIC manual;
+details and line-by-line evidence are in [NOTES.md](NOTES.md).
 
 ## At a glance
 
 | | Mugwump | Hurkle | Snark |
 |---|---|---|---|
 | Numbered lines | 56 | 51 | 97 |
-| Dialect | Microsoft-style BASIC | Microsoft-style BASIC | RTB BASIC (screen control, `INPUT (1,100)`) |
+| Dialect | Microsoft-style BASIC | Microsoft-style BASIC | Extended Cassette BASIC (screen control, `CURSOR`, `INPUT (1,100)`) |
 | Hidden | 4 mugwumps | 1 hurkle | 1 snark |
 | Guesses | 10 | 5 (a variable) | Unlimited |
 | A guess is | x, y | x, y | x, y, then a radius |
@@ -106,26 +108,28 @@ flowchart TD
 | Lines | What they do |
 |---|---|
 | 10 to 180 | Remarks (the source and the adaptation), screen clearing, a banner |
-| 190 to 510 | Rules on request: an empty grid of dots and how to guess |
+| 190 to 510 | Rules on request (one key, ten seconds to answer): an empty grid of dots and how to guess |
 | 530, 540 | Hide the snark with `RND(-3)` and `RND(-2)` |
 | 580 to 670 | Ask for a point; whole numbers only |
 | 680 to 760 | Ask for a radius; a whole number, zero or more |
 | 770 to 860 | Radius 0 on the snark wins; otherwise inside, outside or on, by comparing squares |
 | 870, 880 | Count the guess and ask again |
 | 900 to 980 | Won: the count, then play again? |
-| 990 to 1030 | A "ready to see more" pause used by the rules |
+| 990 to 1030 | A "ready to see more" pause used by the rules: one key, ten seconds |
 
 ### Control flow
 
 ```mermaid
 flowchart TD
-  Start["Rules?"] -->|"yes"| Rules["Grid and rules"]
-  Start -->|"no"| Hide
+  Start["Rules? (one key, 10 s)"] -->|"Y"| Rules["Clear the screen, grid and rules"]
+  Start -->|"N"| Hide
+  Start -->|"anything else, or nothing in 10 s"| Nag["Clear the screen, ask again"]
+  Nag --> Start
   Rules --> Hide["Hide at X, Y (negative RND arguments)"]
   Hide --> Point["Ask for a point A, B (whole numbers)"]
   Point --> Radius["Ask for a radius R (whole, 0 or more)"]
   Radius --> Guess{"R = 0 and on the snark?"}
-  Guess -->|"yes"| Win["Caught in K guesses"]
+  Guess -->|"yes"| Win["Found in K guesses"]
   Guess -->|"no"| Compare{"D² against R²"}
   Compare -->|"less"| Inside["Inside"]
   Compare -->|"more"| Outside["Outside"]
@@ -143,25 +147,32 @@ flowchart TD
 
 - **Exact circles.** Comparing the squared distance with the squared radius keeps "on the circle" exact, with no
   square root.
-- **A fixed hiding place?** In Microsoft BASIC a negative argument to `RND` reseeds it, so `RND(-3)` gives the same
-  number every time and the snark would always hide in one place. Whether RTB BASIC did the same is an open question
-  in [NOTES.md](NOTES.md).
+- **Timed one-key answers.** `INPUT (1,100)` takes one character and waits a hundred tenths of a second (the
+  Extended Cassette BASIC manual). Leave the rules question and the screen clears and asks again, every ten seconds.
+- **A fixed hiding place?** In Extended Cassette BASIC, `RND(-1)` goes back to the first entry of its table, and a
+  reconstruction of the interpreter suggests any negative argument does the same, which would hide the snark on the
+  same diagonal square in every game. It has not been verified on the real interpreter; see [NOTES.md](NOTES.md).
+  (In GW-BASIC, for comparison, the two lines give the square (9, 6) every time.)
 
 ## Quirks and bugs
 
 - Mugwump cuts distances short instead of rounding.
 - None of the three checks that guesses are on the grid; Mugwump and Hurkle also take fractions.
-- Mugwump and Hurkle never call `RANDOMIZE`, so in Microsoft BASIC the first hunt after loading is always the same.
+- Mugwump and Hurkle never call `RANDOMIZE`, so in Microsoft BASIC the first hunt after loading is always the same:
+  mugwumps at (1, 7), (6, 0), (8, 4) and (7, 4), the hurkle at (1, 6) (checked in PC-BASIC).
 - Mugwump and Hurkle never stop.
 
 ## Playing the original
 
 Mugwump and Hurkle run in any Microsoft-compatible BASIC (GW-BASIC, PC-BASIC, or a modern interpreter); type `RUN`,
-then two numbers separated by a comma at each prompt, and break out with Ctrl+C. Snark needs its screen-control lines
-(100 and 210) removed and its `INPUT (1,100)` statements turned into plain `INPUT` before it runs elsewhere.
+then two numbers separated by a comma at each prompt, and break out with Ctrl+C. Snark was written for Processor
+Technology's Extended Cassette BASIC on the Sol-20; elsewhere it needs its screen-control lines (100 and 210)
+removed and its `INPUT (1,100)` statements turned into plain `INPUT`. Or play all three in the game's 1970s mode.
 
 ## Sources
 
 - The three listings (kept outside the repo).
+- Processor Technology, *Extended Cassette BASIC User's Manual*, 1977: <https://sol20.org/manuals/extcassbasic.pdf>
+- PC-BASIC 2.0.8, a GW-BASIC interpreter: <https://github.com/robhagemans/pcbasic>
 - David H. Ahl (ed.), *BASIC Computer Games*, Workman Publishing, 1978.
 - "Mugwump (video game)", Wikipedia: <https://en.wikipedia.org/wiki/Mugwump_(video_game)>

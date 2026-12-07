@@ -39,14 +39,15 @@ export function keepRect(layout: PageLayout, cells: Cell[]): Rect {
 const mapRect = (layout: PageLayout): Rect => ({ x: layout.mapX, y: layout.mapY, w: layout.mapSide, h: layout.mapSide });
 
 /** A vane from an earlier try, left standing small with its number. */
-export function drawOldVane(ctx: CanvasRenderingContext2D, page: FieldPage, probe: ProbeMark) {
+export function drawOldVane(ctx: CanvasRenderingContext2D, page: FieldPage, probe: ProbeMark, hurkle = 0) {
   const { layout, palette, fonts } = page;
   const u = layout.unit;
   const scale = layout.mapSide / 10;
   const p = cellCentre(layout, probe.at.x, probe.at.y);
   const top = { x: p.x, y: p.y - scale * 0.55 };
   inkLine(ctx, [p, top], { color: palette.ink, width: 2 * u, wobble: 0.3, seed: 860 + probe.number });
-  const points = probe.marks[0]?.kind === "clue" ? (probe.marks[0].value as Compass | null) : null;
+  const mark = probe.marks[hurkle];
+  const points = mark?.kind === "clue" ? (mark.value as Compass | null) : null;
   if (points) {
     const heading = compassAngle(points);
     const d = { x: Math.cos(heading) * scale * 0.32, y: -Math.sin(heading) * scale * 0.32 * 0.42 };
@@ -68,16 +69,19 @@ export function drawLiveVane(ctx: CanvasRenderingContext2D, page: FieldPage, pro
   const scale = layout.mapSide / 10;
   const t = scene.now - probe.time;
   const tau = scene.reduced ? 3 : t - PLANT;
-  const mark = probe.marks[0];
+  const mark = probe.marks[scene.members ? Math.max(0, scene.members.indexOf("hurkle")) : 0];
   const points = mark?.kind === "clue" ? (mark.value as Compass | null) : null;
   const base = cellCentre(layout, probe.at.x, probe.at.y);
   const fade = scene.reduced ? clamp01(t / 0.5) : clamp01((tau - 1.1) / 1.4);
 
   // The fade runs even for the try that finds it: the ground closes in on the hurkle's square.
+  // A safari's map is shared, so there the vane only points; the hurkle's ground is outlined, not faded.
   const keepBefore = keepRect(layout, before);
   const keep = keepRect(layout, after);
-  drawFade(ctx, mapRect(layout), keepBefore, fade > 0 ? keep : keepBefore, base, fade, palette, u);
-  drawKeepOutline(ctx, keepBefore, palette, u, palette.inkSoft, 0.5 * (1 - fade));
+  if (!scene.members) {
+    drawFade(ctx, mapRect(layout), keepBefore, fade > 0 ? keep : keepBefore, base, fade, palette, u);
+    drawKeepOutline(ctx, keepBefore, palette, u, palette.inkSoft, 0.5 * (1 - fade));
+  }
   if (points) drawKeepOutline(ctx, keep, palette, u, palette.accent, scene.reduced ? fade : easeOut((fade - 0.3) / 0.6) * 0.9);
   // The try that finds it: the hurkle pops up where the vane would go, and the vane is not needed.
   if (mark?.kind === "found") return;

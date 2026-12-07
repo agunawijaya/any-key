@@ -7,6 +7,8 @@ import { bloomShape, drawJournal, drawPen } from "../worlds/fieldGuide/journal";
 import { cellCentre, toPage, type PageLayout } from "../worlds/fieldGuide/layout";
 import { inPond } from "../worlds/fieldGuide/marsh";
 import { pebblePouch, rule, swatch, tick, write, type Writer } from "../worlds/fieldGuide/notes";
+import { clipToMap, keyHints, runningHead, writerOf } from "./pageBits";
+import { SAFARI_SHOTS } from "./safariShots";
 
 /*
  * The three hero frames, each a little scene on a timeline: (a) a pebble's
@@ -20,31 +22,6 @@ export type HeroShot = { still: number; loop: number; paint(page: FieldPage, t: 
 
 const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
 const easeOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
-
-/* ---------- Shared bits of the margin ---------- */
-
-function writerOf(page: FieldPage): Writer {
-  return { ctx: page.ctx, palette: page.palette, u: page.layout.unit };
-}
-
-function runningHead(w: Writer, page: FieldPage, label: string) {
-  const { notesX, notesY, notesWidth } = page.layout;
-  write(w, `Mugwump & Co.  ·  ${label}`, notesX, notesY + 18 * w.u, { font: page.fonts.caps, size: 24, colour: w.palette.inkSoft });
-  rule(w, notesX, notesY + 34 * w.u, notesWidth, 801, 0.8);
-}
-
-function keyHints(w: Writer, page: FieldPage, hints: string) {
-  const { notesX, mapY, mapSide, notesWidth } = page.layout;
-  rule(w, notesX, mapY + mapSide - 46 * w.u, notesWidth, 802, 0.5);
-  write(w, hints, notesX, mapY + mapSide - 14 * w.u, { font: page.fonts.hand, size: 25, colour: w.palette.inkSoft, width: notesWidth });
-}
-
-function clipToMap(ctx: CanvasRenderingContext2D, layout: PageLayout) {
-  const pad = 9 * layout.unit;
-  ctx.beginPath();
-  ctx.rect(layout.mapX - pad, layout.mapY - pad, layout.mapSide + pad * 2, layout.mapSide + pad * 2);
-  ctx.clip();
-}
 
 /* ---------- (a) The ripple ---------- */
 
@@ -416,4 +393,4 @@ function journalText(page: FieldPage, w: Writer, area: { x: number; y: number; w
   }
 }
 
-export const HERO_SHOTS: Record<string, HeroShot> = { ripple: rippleShot, vane: vaneShot, journal: journalShot };
+export const HERO_SHOTS: Record<string, HeroShot> = { ripple: rippleShot, vane: vaneShot, journal: journalShot, ...SAFARI_SHOTS };

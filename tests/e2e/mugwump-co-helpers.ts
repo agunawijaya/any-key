@@ -38,14 +38,14 @@ export async function squarePoint(page: Page, x: number, y: number, size = 10) {
 }
 
 /** Starts a hunt from the game menu by mouse. */
-export async function startHunt(page: Page, creature: "mugwump" | "hurkle") {
+export async function startHunt(page: Page, creature: "mugwump" | "hurkle" | "snark" | "muffle" | "rootle") {
   await page.getByRole("button", { name: /Go hunting/ }).click();
-  await page.getByRole("button", { name: creature === "mugwump" ? /4 mugwumps/i : /1 hurkle/i }).click();
+  await page.getByRole("button", { name: creature === "mugwump" ? /4 mugwumps/i : new RegExp(`1 ${creature}`, "i") }).click();
   await expect(map(page)).toBeVisible();
 }
 
 /** Waits until a find's journal page has closed (pressing Space to close it) and the map takes the tool again. */
-async function settle(page: Page) {
+export async function settle(page: Page) {
   for (let i = 0; i < 40; i++) {
     const phase = await map(page).getAttribute("data-phase");
     if (phase === "over") return;
@@ -118,4 +118,110 @@ export async function findMugwumps(page: Page, tryAt: Use) {
     probe = next[0];
   }
   return 11;
+}
+
+/* ---------- The newcomers, found by reading the screen reader's words ---------- */
+
+type Square = { x: number; y: number };
+const SQUARES: Square[] = Array.from({ length: 100 }, (_, i) => ({ x: i % 10, y: Math.floor(i / 10) }));
+const d2 = (a: Square, b: Square) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+
+/** The probe that leaves the fewest squares in the worst case, among `probes`, given what each would say. */
+function splitBest<P>(probes: P[], left: Square[], say: (probe: P, at: Square) => string, on: (probe: P) => Square): P {
+  let best = probes[0];
+  let worst = Infinity;
+  for (const probe of probes) {
+    const groups = new Map<string, number>();
+    for (const at of left) {
+      const key = on(probe).x === at.x && on(probe).y === at.y ? "found" : say(probe, at);
+      groups.set(key, (groups.get(key) ?? 0) + 1);
+    }
+    const most = Math.max(...[...groups.entries()].filter(([k]) => k !== "found").map(([, n]) => n), 0);
+    if (most < worst) {
+      worst = most;
+      best = probe;
+    }
+  }
+  return best;
+}
+
+/**
+ * Waits for the status to change after a use. If an effect was still
+ * playing, the first press only skipped it (the second-press rule), so the
+ * use is made once more.
+ */
+async function readAfter(page: Page, before: string, again: () => Promise<void>) {
+  try {
+    await expect.poll(() => status(page), { timeout: 2500 }).not.toBe(before);
+  } catch {
+    await again();
+    await expect.poll(() => status(page)).not.toBe(before);
+  }
+  return status(page);
+}
+
+/** Sets the lantern's ring with [ and ], reading its size off the map. */
+async function setRing(page: Page, reach: number) {
+  for (let k = 0; k < 20; k++) {
+    const now = Number(await map(page).getAttribute("data-ring"));
+    if (now === reach) return;
+    await page.keyboard.press(now < reach ? "]" : "[");
+  }
+}
+
+/** Finds the snark by keyboard: a square typed, a ring set, Enter. */
+export async function findSnark(page: Page) {
+  let left = SQUARES.slice();
+  const lanterns = SQUARES.flatMap((at) => Array.from({ length: 13 }, (_, r) => ({ at, reach: r + 1 })));
+  for (let k = 0; k < 20; k++) {
+    const probe = left.length === 1 ? { at: left[0], reach: 0 } : splitBest(lanterns, left, (p, at) => (d2(p.at, at) < p.reach ** 2 ? "inside" : d2(p.at, at) > p.reach ** 2 ? "outside" : "on"), (p) => (p.reach === 0 ? p.at : { x: -9, y: -9 }));
+    const before = await status(page);
+    await page.keyboard.press(String(probe.at.x));
+    await page.keyboard.press(String(probe.at.y));
+    await setRing(page, probe.reach);
+    await page.keyboard.press("Enter");
+    const said = await readAfter(page, before, () => page.keyboard.press("Enter"));
+    if (/found!/.test(said)) return k + 1;
+    const answer = /inside/.test(said) ? "inside" : /outside/.test(said) ? "outside" : "on";
+    left = left.filter((at) => !(probe.reach === 0 && at.x === probe.at.x && at.y === probe.at.y) && (d2(probe.at, at) < probe.reach ** 2 ? "inside" : d2(probe.at, at) > probe.reach ** 2 ? "outside" : "on") === answer);
+    await settle(page);
+  }
+  return 99;
+}
+
+/** Finds the muffle: each reading compares with the last stop (camp, at first). */
+export async function findMuffle(page: Page, tryAt: Use) {
+  let left = SQUARES.slice();
+  let last: Square = { x: 0, y: 0 };
+  const warmth = (here: Square, before: Square, at: Square) => (d2(here, at) < d2(before, at) ? "warmer" : d2(here, at) > d2(before, at) ? "colder" : "same");
+  for (let k = 0; k < 12; k++) {
+    const probe = left.length === 1 ? left[0] : splitBest(SQUARES, left, (p, at) => warmth(p, last, at), (p) => p);
+    const before = await status(page);
+    await tryAt(probe.x, probe.y);
+    const said = await readAfter(page, before, () => tryAt(probe.x, probe.y));
+    if (/found!/.test(said)) return k + 1;
+    const answer = /warmer/.test(said) ? "warmer" : /colder/.test(said) ? "colder" : "same";
+    const from = last;
+    left = left.filter((at) => !(at.x === probe.x && at.y === probe.y) && warmth(probe, from, at) === answer);
+    last = probe;
+    await settle(page);
+  }
+  return 99;
+}
+
+/** Finds the rootle from the steps counted. */
+export async function findRootle(page: Page, tryAt: Use) {
+  let left = SQUARES.slice();
+  const steps = (a: Square, b: Square) => Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+  for (let k = 0; k < 6; k++) {
+    const probe = left.length === 1 ? left[0] : splitBest(SQUARES, left, (p, at) => String(steps(p, at)), (p) => p);
+    const before = await status(page);
+    await tryAt(probe.x, probe.y);
+    const said = await readAfter(page, before, () => tryAt(probe.x, probe.y));
+    if (/found!/.test(said)) return k + 1;
+    const n = Number(/(\d+) steps?/.exec(said)?.[1]);
+    left = left.filter((at) => !(at.x === probe.x && at.y === probe.y) && steps(probe, at) === n);
+    await settle(page);
+  }
+  return 99;
 }
