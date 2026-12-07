@@ -16,6 +16,9 @@ import { backspace, EMPTY_ENTRY, enteredCell, isTyping, nextNumber, typeDigit, t
  * [ and ] (or - and +) size the ring and Enter lights it.
  */
 
+/** A square on the screen: its centre and side, and how many squares away from it a point lies on the ground. */
+export type SquareOnScreen = { x: number; y: number; side: number; reachTo: (clientX: number, clientY: number) => number };
+
 type Args = {
   size: number;
   /** Whether the current tool is the lantern. */
@@ -33,7 +36,7 @@ type Args = {
   setHeld: (held: boolean) => void;
   setHover: (cell: Cell | null) => void;
   cellAt: (x: number, y: number) => Cell | null;
-  centreOf: (cell: Cell) => { x: number; y: number; side: number } | null;
+  centreOf: (cell: Cell) => SquareOnScreen | null;
   /** A screen's own keys (the safari's Tab), offered first; return true to claim the key. */
   extraKey?: (event: KeyboardEvent) => boolean;
 };
@@ -148,7 +151,7 @@ export function useMapInput({ size, lantern, maxReach, enabled, act, skip, onJou
     if (!centre) return;
     if (Math.hypot(event.clientX - d.from.x, event.clientY - d.from.y) > 6) d.moved = true;
     if (!d.moved) return;
-    const reach = Math.round(Math.hypot(event.clientX - centre.x, event.clientY - centre.y) / centre.side);
+    const reach = Math.round(centre.reachTo(event.clientX, event.clientY));
     setRing(Math.max(0, Math.min(maxReach, reach)));
   };
 

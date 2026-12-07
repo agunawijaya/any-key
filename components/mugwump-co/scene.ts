@@ -14,12 +14,13 @@ import type { ClueMark, FindMark, Margin, ProbeMark, SafariRow, Scene } from "./
  * after a lost hunt.
  */
 
+/** A hunt's words. `{place}` in a title becomes the world's own word for where the hunt is: marsh, pond, forest. */
 export type HuntCopy = { head: string; title: string; lede: string; triesWord: [string, string]; tip: { title: string; text: string }; hints: string };
 
 const COPY: Record<string, HuntCopy> = {
   mugwump: {
     head: "The Mugwump Hunt",
-    title: "Four in the marsh",
+    title: "Four in the {place}",
     lede: "Toss a pebble, then read the ripples.",
     triesWord: ["pebble", "pebbles"],
     tip: { title: "Field tip", text: "Each colour is one mugwump. Two rings of one colour cross in at most two places, and the mugwump is in one of them." },
@@ -60,6 +61,9 @@ const COPY: Record<string, HuntCopy> = {
 };
 
 export const copyFor = (creature: string): HuntCopy => COPY[creature] ?? COPY.mugwump;
+
+/** Puts the world's place into a title. */
+export const placed = (text: string, place: string) => text.replace("{place}", place);
 
 /** Candidate cells for every individual, after the first `readings` readings. */
 export function candidatesAfter(hunt: Hunt, creature: AnyCreature, readings: number): Cell[][] {
@@ -135,7 +139,7 @@ export type HuntFacts = Pick<Scene, "creature" | "tool" | "size" | "individuals"
   margin: Omit<Margin, "typed">;
 };
 
-export function huntFacts(hunt: Hunt, times: number[]): HuntFacts {
+export function huntFacts(hunt: Hunt, times: number[], place = "marsh"): HuntFacts {
   const creature = creatureOf(hunt);
   const copy = copyFor(creature.id);
   const n = hunt.readings.length;
@@ -152,7 +156,7 @@ export function huntFacts(hunt: Hunt, times: number[]): HuntFacts {
     foundBy: hunt.foundBy,
     margin: {
       head: copy.head,
-      title: copy.title,
+      title: placed(copy.title, place),
       lede: hunt.config.shy ? `${copy.lede} Shy: they may slip a square every third try.` : copy.lede,
       used: n,
       tries: hunt.tries,
@@ -166,10 +170,10 @@ export function huntFacts(hunt: Hunt, times: number[]): HuntFacts {
 
 /* ---------- Mixed Safari ---------- */
 
-const SAFARI_TITLES = ["", "One in the marsh", "Two in the marsh", "Three in the marsh", "Four in the marsh", "All five in the marsh"];
+const SAFARI_TITLES = ["", "One in the {place}", "Two in the {place}", "Three in the {place}", "Four in the {place}", "All five in the {place}"];
 
 /** What a safari has shown so far, as a world draws it: every action with its tool, each creature's ground, the knapsack's rows. */
-export function safariFacts(safari: Safari, times: number[], selected: ToolId, head: string): HuntFacts {
+export function safariFacts(safari: Safari, times: number[], selected: ToolId, head: string, place = "marsh"): HuntFacts {
   const { members } = safari.config;
   const n = safari.readings.length;
   const before = n ? safari.readings.slice(0, n - 1) : [];
@@ -205,7 +209,7 @@ export function safariFacts(safari: Safari, times: number[], selected: ToolId, h
     foundBy: safari.foundBy,
     margin: {
       head,
-      title: SAFARI_TITLES[members.length] ?? level.name,
+      title: placed(SAFARI_TITLES[members.length] ?? level.name, place),
       lede: "Each try, choose a tool. Each tool hears only its own creature.",
       used: n,
       tries: safari.config.budget,

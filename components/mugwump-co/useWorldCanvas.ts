@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { worldById } from "./worlds";
+import type { SquareOnScreen } from "./useMapInput";
 import type { Scene, WorldId, WorldView } from "./worlds/world";
 
 /*
@@ -108,14 +109,17 @@ export function useWorldCanvas(worldId: WorldId, running: boolean) {
     return view.cellAt(clientX - box.left, clientY - box.top);
   }, []);
 
-  /** A square's centre on the screen, and its side, in the current view. */
-  const centreOf = useCallback((cell: { x: number; y: number }) => {
+  /** A square's centre on the screen and its side, in the current view, and how far from it a point lies on the ground. */
+  const centreOf = useCallback((cell: { x: number; y: number }): SquareOnScreen | null => {
     const canvas = canvasRef.current;
     const view = viewRef.current;
     if (!canvas || !view) return null;
     const box = canvas.getBoundingClientRect();
     const c = view.centreOf(cell);
-    return { x: c.x + box.left, y: c.y + box.top, side: c.side };
+    const centre = { x: c.x + box.left, y: c.y + box.top };
+    // A world seen at a slant measures along its ground; a flat one in its squares on the screen.
+    const reachTo = (clientX: number, clientY: number) => view.reachFrom?.(cell, clientX - box.left, clientY - box.top) ?? Math.hypot(clientX - centre.x, clientY - centre.y) / c.side;
+    return { ...centre, side: c.side, reachTo };
   }, []);
 
   const timing = useCallback(() => viewRef.current, []);

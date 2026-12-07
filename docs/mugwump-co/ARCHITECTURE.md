@@ -39,9 +39,13 @@ the 1970s terminals, which play the three original programs as pure state machin
 | `components/mugwump-co/CreatureSketch.tsx`, `ToolIcon.tsx`, `MedalNote.tsx` | A creature or a tool in ink and wash; the medal on a results card |
 | `components/mugwump-co/sound.ts` | Every sound |
 | `components/mugwump-co/worlds/world.ts` | The `World` interface and the `Scene` |
-| `components/mugwump-co/worlds/index.ts` | The worlds, in Settings order |
+| `components/mugwump-co/worlds/index.ts` | The worlds, in Settings order: the Field Guide, the Dusk Pond, the Glow Forest |
 | `components/mugwump-co/worlds/fieldGuide/` | The Naturalist's Field Guide (below) |
-| `components/mugwump-co/lab/`, `app/mugwump-co/lab/` | The hero frames, painted live (not indexed) |
+| `components/mugwump-co/worlds/duskPond/` | The Dusk Pond (below) |
+| `components/mugwump-co/worlds/glowForest/` | The Glow Forest (below) |
+| `components/mugwump-co/worlds/panel/` | The notes card the newer worlds hang beside the map, and its found entry |
+| `components/mugwump-co/worlds/shared/` | What the worlds share: the tools' timings (`motion.ts`), number tags and AA lettering (`tag.ts`), cached creature pictures (`sprite.ts`), softening without filters (`soft.ts`) |
+| `components/mugwump-co/lab/`, `app/mugwump-co/lab/` | The hero frames, painted live (not indexed); `?world=dusk-pond\|glow-forest&shot=` plays staged hunts through a newer world's view (`worldShots.ts`) |
 
 ```mermaid
 flowchart TD
@@ -154,7 +158,9 @@ the keycaps. Every line printed is ours.
 
 ### The world interface
 
-`worlds/world.ts` defines `World` (`id`, `name`, `blurb`, `ambience`, `create`) and `WorldView`:
+`worlds/world.ts` defines `World` (`id`, `name`, `blurb`, `place`, `ambience`, `create`) and `WorldView`. `place` is
+the world's word for where a hunt happens (marsh, pond, forest); `scene.ts` puts it into the titles that name a
+place ("Four in the pond") and nowhere else.
 
 | Member | What it does |
 |---|---|
@@ -162,6 +168,7 @@ the keycaps. Every line printed is ours.
 | `setNight(night)` | Switches between the light and the dark appearance |
 | `cellAt(x, y)` | The square under a point, for the mouse |
 | `centreOf(cell)` | A square's centre and side, for dragging the lantern's ring |
+| `reachFrom?(cell, x, y)` | Optional: how many squares from a square's centre a point lies, measured on the ground. A world seen at a slant gives it so a dragged ring reaches as far in every direction; flat worlds leave it out |
 | `paint(scene)` | Draws one frame |
 | `settleTime(tool)`, `sketchTime` | How long a tool's effect and a find's journal page last |
 
@@ -177,11 +184,18 @@ without its fade there.
 
 ### How to add a world
 
-1. Make `components/mugwump-co/worlds/<name>/` with a `World` export whose `create(ctx)` returns a `WorldView`.
+1. Make `components/mugwump-co/worlds/<name>/` with a `World` export (with its `place`) whose `create(ctx)`
+   returns a `WorldView`. Give it `reachFrom` if its squares aren't squares on the screen.
 2. Draw an effect for each tool (`pebble`, `vane`, `lantern`, `thermometer`, `steps`), each creature, the finds,
-   the cursor, a lantern being placed, the margin (hunts and safaris) and the find moment. Both appearances, and a
-   reduced-motion form of every movement.
-3. Replace its placeholder in `WORLDS` (`worlds/index.ts`) and give it an ambience in `sound.ts`.
+   the cursor, a lantern being placed, the notes (hunts and safaris) and the find moment. Take the tools' timings
+   from `shared/motion.ts`, so each tool takes as long as in the other worlds. Both appearances, and a
+   reduced-motion form of every movement. The notes can be the shared card: describe it with a `PanelTheme` and
+   call `drawNotes` (`worlds/panel/notes.ts`).
+3. Add it to `WORLDS` (`worlds/index.ts`), give it a bed in `sound.ts` (`BEDS`), a few staged frames in
+   `lab/worldShots.ts` and screens in `tests/shots/shots.spec.ts`.
+4. Keep the scenery cheap to paint without a graphics card: no canvas blur filters, soft parts on a `softSheet`
+   laid with `laySoft`, glows as double strokes or cached pictures. Run `npm run test`: the worlds test plays the
+   same hunt and safari for every place.
 
 ### The Naturalist's Field Guide
 
@@ -203,14 +217,72 @@ without its fade there.
 | `findMoment.ts`, `journal.ts` | The journal spread over the map, the pen, the sketch and the colour blooming in |
 | `FieldGuideView.ts` | The `WorldView`: backdrop, a cached layer of settled tries (and camp), the live effect, the lantern plan, finds, cursor, margin |
 
-Fonts are Caveat (the hand), IM Fell English and IM Fell English SC (the printed plate), self-hosted through
-`next/font` (`components/mugwump-co/fonts.ts`); the 1970s terminals use Courier Prime (the teletype) and VT323 (the
+### The notes card (Dusk Pond and Glow Forest)
+
+The newer worlds hang their notes on a frosted card instead of writing in a margin. `worlds/panel/notes.ts` sets the
+same information as the Field Guide's margin (the pouch, the distance table, readings, the warmth chart, the ground
+left, the aside, the quarry, a safari's knapsack and log) at the same heights, so the three worlds read alike. A
+world describes its card with a `PanelTheme` (`panel/theme.ts`): its fonts, ink, the card's colour, its tool icons,
+creature portraits and pouch tokens, and the tools' settle times. Any coloured word is passed through `readable`, so
+it reads at AA on the card. While a find is admired (`scene.sketch`), the card fades its notes out and shows the
+creature's journal entry instead: name, made-up Latin, a large portrait, the caption, the note, one habit and a
+row of small portraits for "2 of 4 found".
+
+### The Dusk Pond
+
+A wide pond at golden hour (or by moonlight), seen from a little above its south bank. The hunting ground lies on
+the water as a trapezoid: rows crowd together as they go away, like a photograph, but gently.
+
+| File | What it draws |
+|---|---|
+| `camera.ts` | The slant: ground points (scenery units, 0 to 10 each way) to the screen and back, square outlines, circles on the water, `cellUnder`. The 10 by 10 grid is seen at a real slant; the 15 and 20 grids flatter (`TILTS`), so the far squares stay at least 70% of the near ones and 28 px across at 1280 by 720 |
+| `palette.ts` | Golden hour and moonlight |
+| `sky.ts` | The sky, long clouds lit from below, the sun's rays or the stars, the sun or moon, two hazy hills and a treeline with lit tops |
+| `water.ts` | The water: the sky mirrored, the treeline's reflection broken by waves, brush strokes, the orb's path as glints, and a mask of the path (its own small sheet) so ripples can take their gold from it; `twinkle` makes some glints flare every frame |
+| `props.ts` | Lily pads (`footingAt` says where a foot finds a pad or the shallows), reeds and bulrushes, the jetty off the left of the ground, the near bank, the grid and its numbers (outlined), haze and vignette. Every shadow and reflection is drawn on one soft sheet first |
+| `pebble.ts` | The pebble: flight from the card's pouch, a crown of lit droplets, a train of ripples whose crests turn to gold where they cross the orb's path, one coloured ring per mugwump with its number on a tag (tags keep clear of each other), cork floats for old throws |
+| `vane.ts` | The weathervane: a jetty-style post driven into the square, a copper arrow over a fixed compass, a dashed wake with a head; in a hunt the ruled-out water in shade and the ground left outlined |
+| `lantern.ts` | The lantern on its own lily pad, a ring of warm light on the water (shade on the ruled-out side, a faint glow on the other; on "on", the squares the ring passes through glitter), and the plan with its knob and "ring 3" tag |
+| `thermometer.ts` | The wading stick with its scale and red, the wake from the last stop, the line of equal warmth, warm glow on the muffle's side and cool shade on the other, the word tag, camp on a raft |
+| `steps.ts` | The stamp's splash, the diamond's dashed sides, wet prints where there is footing and small step ripples on open water, the count tag |
+| `creatures.ts` | The Field Guide's creature drawings painted as soft colour with gold (or silver) rim light, cached as pictures with their reflections; `drawAtWaterline` sets a creature in the water, wading if it isn't a peeker |
+| `wildlife.ts` | Dragonflies (fireflies by night) wandering, and hovering over the squares the assist points at |
+| `marks.ts` | Tags, shade over the water, the ground-left outline, dashed lines along the water |
+| `icons.ts` | The tools for the card |
+| `DuskPondView.ts` | The `WorldView`: the painted scene (repainted only when the size, grid, appearance or fonts change), a cached layer of settled readings and a layer of their numbers, the live effect, the finds (a burst of gold rings, droplets and a pool of light while the entry shows), the cursor and the card |
+
+### The Glow Forest
+
+A forest floor seen from above: misty dawn, or a night where everything glows.
+
+| File | What it draws |
+|---|---|
+| `palette.ts` | Dawn and night |
+| `floor.ts` | The floor, painted once: earth, moss (and its glow by night), leaf litter (thinned on the hunting ground), roots with glowing veins, stumps, fallen logs with shelf fungi, ferns, stones, mushroom clusters, shafts of dawn light and dappled pools, mist, a soft out-of-focus edge round the ground, the grid and its numbers. Shadows go on one soft sheet first |
+| `lights.ts` | What moves every frame: fireflies and motes (cached pictures), mushrooms breathing light, the moss glowing on every square searched, slow mist; `dot` is a cached soft light used for the hundreds of small lights |
+| `pulse.ts` | The pebble as a seed of light: its flight, a pulse running out through the moss with specks catching it, one glowing ring per mugwump with its tag |
+| `pod.ts` | The weathervane as a glowing seed pod with one wing, whirling and settling; a trail of light with a chevron; shade over the ruled-out ground in a hunt |
+| `swarm.ts` | The lantern as a swarm of fireflies gathering in a knot and streaming out into a ring; shade over the ruled-out side and a lift of light over the other; resting swarms; the plan |
+| `fungus.ts` | The thermometer as a toadstool that glows warmer and brighter, or cooler and dimmer; a trail of lights from the last stop; the line of equal warmth; camp as a small tent |
+| `roots.ts` | The footsteps: a flash and rings, roots of light along the diamond's sides, a lit knot on every square of the count |
+| `wave.ts` | The find: the creature kindles, and a wave of light runs out through the forest; when everything is found it lifts all the shade behind it |
+| `shade.ts` | Shade and lift over parts of the floor, glowing dashed lines and chevrons, the ground-left frame, tags |
+| `creatures.ts` | The creatures in soft colour by day, outlined in their own light by night, lit from within when found |
+| `icons.ts` | The tools for the card |
+| `GlowForestView.ts` | The `WorldView`: the painted floor, drifting mist, searched moss and mushrooms, two cached settled layers (shade, which the find's wave can lift, and marks) and a layer of numbers, the live effect, the wave, the finds, the cursor and the card |
+
+Fonts are Caveat (the hand), IM Fell English and IM Fell English SC (the printed plate) for the Field Guide,
+Fraunces (the pond's titles), Tilt Neon (the forest's titles) and Quicksand (both newer worlds' lettering), all
+self-hosted through `next/font` (`components/mugwump-co/fonts.ts`); the 1970s terminals use Courier Prime (the teletype) and VT323 (the
 screens). The screens' colours are CSS tokens in `MugwumpCo.module.css`, set for both appearances.
 
 ## Sound
 
 `components/mugwump-co/sound.ts` synthesises everything with WebAudio through the kit's effects bus, so the master
-mute and volume apply: the marsh bed (air and water, frogs and birds by day, crickets by night), the pebble's whoosh
+mute and volume apply: a bed for each world (`BEDS`, chosen by the world's `ambience`: the marsh's air and water
+with frogs and birds by day and crickets by night; the pond's lapping water with a far bird and a dragonfly's whirr,
+frogs and an owl by night; the forest's wind in the leaves with birdsong and dripping dew, a low hum and soft glassy
+chimes by night), the pebble's whoosh
 and plop, the vane's creak, the lantern's hiss as it catches, the thermometer's glass tap and ticks, the boot's thud
 and the thumps coming back, the pencil scratch of a journal page, each creature's call (`chirpOf`), a rustle, a page
 turn and a terminal's key click. `toolSound(tool)` picks a tool's sound.
@@ -219,7 +291,9 @@ turn and a terminal's key click. `toolSound(tool)` picks a tool's sound.
 
 - **Manifest:** `lib/mugwump-co/manifest.ts`, with eighteen achievements and a daily epoch of 7 December 2026.
 - **Shell:** `usePlayScreen` reports the hunt, the safari or the terminal; pause items are "Start a new hunt" (or
-  safari) and "Field Journal", or "Load the program again" on a terminal; results use the kit's `Results` card.
+  safari), "Field Journal" and "Game settings" (the game's settings over the map, so the world can change mid-hunt;
+  Back or Esc returns to the hunt), or "Load the program again" on a terminal; results use the kit's `Results`
+  card. `<main data-world>` says which world is drawing, for the tests.
 - **Progress:** `anykey.mugwump-co.save`, version 1: settings, a record per creature, grid and variant, a record per
   safari level with its medals, the Daily Hunts by date (first result only, with its share text), the 1970s
   terminals with a find, finds per creature, tool uses and shared holes. Fields added after 06a are filled in by
@@ -236,12 +310,15 @@ turn and a terminal's key click. `toolSound(tool)` picks a tool's sound.
 | What | Where | Proves |
 |---|---|---|
 | Clues, solver, shy rule, balance, safaris, dailies, 1970s | `scripts/check-mugwump-co.ts` (`npm run check:mugwump-co`, about a minute) | Every cell pair's distance, direction, lantern answer and step count; thermometer readings; the solver never loses a creature; shy moves are legal; the Hurkle five-try claim; the careful bot from every hiding cell for the newcomers; every dealt safari and a year of dailies won with two actions to spare; the terminals against PC-BASIC runs (`tests/fixtures/mugwump-co-1970s.json`) |
-| End to end | `tests/e2e/mugwump-co.spec.ts` (`playwright.mugwump-co.config.ts`, port 3216) | Every hunt by mouse or keyboard alone, won by reading the screen-reader status; a safari's tools and budget; the Daily Hunt won by any-tool finds, kept and shared; the 1970s Snark and Mugwump terminals; the journal; settings after a reload; records; every way out |
-| Screens | `tests/shots/shots.spec.ts` (`npm run shots`) | The menu, the pick, every tool's effect, results, safari, daily, the 1970s terminals and the journal, light and dark, 1280 and 1920 |
+| The worlds | `tests/unit/mugwump-co-worlds.test.ts` (`npm run test`) | On the Dusk Pond every square is at least 28 px across at 1280 by 720, the far squares of the 15 and 20 grids at least 70% of the near ones, and a point anywhere inside a square (pond and forest, four screen sizes) lands on that square; a seeded hunt and a seeded Mixed Safari give every place the same clues, candidates, finds and medal, only the title differing |
+| End to end | `tests/e2e/mugwump-co.spec.ts` (`playwright.mugwump-co.config.ts`, port 3216) | Every hunt by mouse or keyboard alone, won by reading the screen-reader status; a safari's tools and budget; the Daily Hunt won by any-tool finds, kept and shared; the 1970s Snark and Mugwump terminals; the journal; settings after a reload; records; every way out; the world changed twice mid-hunt from the pause menu's Game settings with the hunt going on; the same Daily Hunt played in all three worlds with identical words and result; clicks on the slanted pond landing on the square under the pointer |
+| Screens | `tests/shots/shots.spec.ts` (`npm run shots`) | The menu, the pick, every tool's effect, results, safari, daily, the 1970s terminals and the journal; the pond's ripples, lantern and safari and the forest's pulse, lantern and safari; light and dark, 1280 and 1920 |
 
 ## Known limits
 
-- Only the Field Guide world exists; Dusk Pond and Glow Forest are listed as coming.
+- The Hall's card always shows the Field Guide; the newer worlds appear once chosen in the game.
+- On the 20 by 20 grid the Dusk Pond is seen nearly from above, so little of its sky shows.
+- The safari's tool tray (in the page, not the canvas) keeps the Field Guide's tool icons in every world.
 - The careful bots are greedy, not proven optimal; the Hurkle and Rootle claims are proven separately.
 - The demo hunt is always a Mugwump hunt.
 - On a safari, `Tab` on the map picks tools, so keyboard users leave the map with `Esc` and the pause menu.

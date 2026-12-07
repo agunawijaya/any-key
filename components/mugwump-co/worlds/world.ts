@@ -111,6 +111,8 @@ export type WorldView = {
   cellAt(x: number, y: number): Cell | null;
   /** A square's centre and side in CSS pixels, for dragging a lantern's ring out from it. */
   centreOf(cell: Cell): { x: number; y: number; side: number };
+  /** How many squares from a square's centre a point lies, measured on the ground; worlds seen at a slant need it, flat ones can leave it out. */
+  reachFrom?(cell: Cell, x: number, y: number): number;
   paint(scene: Scene): void;
   /** Seconds after a probe until its effect has settled; a second press skips to here. */
   settleTime(tool: ToolId): number;
@@ -122,6 +124,8 @@ export type World = {
   id: WorldId;
   name: string;
   blurb: string;
+  /** The world's word for where a hunt happens, in titles: "Four in the pond". */
+  place: string;
   /** The ambience the sound module plays for this world: a name it knows. */
   ambience: string;
   /** Null for a world that is still to come. */

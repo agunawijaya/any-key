@@ -1,10 +1,13 @@
 import type { Cell } from "@/lib/mugwump-co/grid";
+import { arrivesAt, FLIGHT, rippleReach, wavefront } from "../shared/motion";
 import type { ProbeMark, Scene } from "../world";
 import { artFor } from "./art";
 import { drawFireflies, drawPebble, drawPebbleFlight, drawRippleRing, drawSplash, type RippleRing } from "./effects";
 import type { FieldPage } from "./FieldPage";
 import { arc, inkLine, type Pt } from "./ink";
 import { cellCentre } from "./layout";
+
+export { FLIGHT, PEBBLE_SETTLE } from "../shared/motion";
 
 /*
  * The pebble, as the Field Guide draws it: it arcs in from the pouch in the
@@ -13,18 +16,10 @@ import { cellCentre } from "./layout";
  * real ripples; fireflies gather over the cells the rings leave possible.
  */
 
-export const FLIGHT = 0.75;
 const LABEL_ANGLES = [-2.3, 2.6, -0.6, 0.9, -1.6, 1.9];
 const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
 
-/** The ring's speed: it reaches 1/1.2 of its full spread, the farthest stop, about 2.2 seconds after the splash. */
-const EASE = 0.81;
-const reachOf = (probe: ProbeMark) => 1.2 * Math.max(1, ...probe.marks.filter((m) => m.kind === "clue").map((m) => m.value as number));
-const wavefront = (reach: number, since: number) => reach * (1 - Math.exp(-EASE * Math.max(0, since)));
-const arrivesAt = (reach: number, d: number) => -Math.log(1 - Math.min(0.999, d / reach)) / EASE;
-
-/** Seconds from the toss until every ring has stopped and been labelled. */
-export const PEBBLE_SETTLE = FLIGHT + arrivesAt(1.2, 1) + 0.8;
+const reachOf = rippleReach;
 
 /** A mugwump's ink: one colour each in a hunt; on a safari, the mugwump's own. */
 const ringColour = (page: FieldPage, scene: Scene | null, individual: number) => (scene?.members ? artFor("mugwump")!.ink(page.palette) : page.palette.rings[individual % page.palette.rings.length]);

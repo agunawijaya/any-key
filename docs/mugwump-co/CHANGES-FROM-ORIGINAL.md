@@ -47,7 +47,10 @@ around them. The muffle, the rootle, the safaris and the Daily Hunt are new.
 - **The Field Journal**: a page per creature with field notes in our words, a sketch that completes as you find more,
   and your records; a page for the hunts and safaris.
 - **The find**: the creature shows itself and is drawn into the journal.
-- **Worlds**: the Naturalist's Field Guide now, with a morning page and a night page; more worlds later.
+- **Worlds**: three looks for the same hunts, each with a day and a night: the Naturalist's Field Guide, the Dusk
+  Pond and the Glow Forest. Each draws every tool its own way (ripples on water or pulses of light through moss, a
+  vane on a post or a spinning seed pod, a lantern on a lily pad or a swarm of fireflies, a wading stick or a glowing
+  toadstool, wet prints or lit roots). The clues never change.
 - **Eighteen keycaps**, records per creature, grid, variant and safari, and sound.
 
 ## Left out

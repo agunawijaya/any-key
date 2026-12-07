@@ -1,12 +1,15 @@
 import { expect, test, type Page } from "@playwright/test";
 import { open, seed } from "./helpers";
 import { dailyHunt } from "../../lib/mugwump-co/daily";
+import { cellPoint, pondCamera } from "../../components/mugwump-co/worlds/duskPond/camera";
+import { layoutPage } from "../../components/mugwump-co/worlds/fieldGuide/layout";
 import { byKeys, byMouse, findHurkle, findMuffle, findMugwumps, findRootle, findSnark, map, quiet, results, ROUTE, SAVE_KEY, settle, startHunt, status, withSettings } from "./mugwump-co-helpers";
 
 /*
  * Mugwump & Co., end to end: every hunt by mouse or by keyboard alone, a
  * Mixed Safari, the Daily Hunt and its share text, the 1970s terminals, the
- * Field Journal, the settings, the records and every way out. The hunts are
+ * Field Journal, the settings, the records and every way out, and the three
+ * worlds: changed mid-hunt, and the same Daily Hunt played in each. The hunts are
  * won the way a player would: by reading what the screen reader is told.
  * Under reduced motion the effects are quick fades.
  */
@@ -307,5 +310,107 @@ test.describe("Mugwump & Co.: the newcomers, the safaris and the 1970s", () => {
       await journal.getByRole("button", { name, exact: true }).click();
       await expect(journal.getByRole("heading", { name: `The ${name}` })).toBeVisible();
     }
+  });
+});
+
+test.describe("Mugwump & Co.: the worlds", () => {
+  const WORLDS = [
+    { id: "field-guide", name: "Naturalist's Field Guide" },
+    { id: "dusk-pond", name: "Dusk Pond" },
+    { id: "glow-forest", name: "Glow Forest" },
+  ];
+
+  test("the world changes mid-hunt from the game settings, and the hunt goes on where it was", async ({ page }) => {
+    await seed(page, withSettings());
+    await open(page, ROUTE);
+    await startHunt(page, "hurkle");
+    const tryAt = byKeys(page);
+    await tryAt(4, 4);
+    await expect.poll(() => status(page)).toMatch(/^Square 4, 4\. .*4 tries left/);
+    for (const [k, world] of [WORLDS[1], WORLDS[2]].entries()) {
+      await page.keyboard.press("Escape");
+      await pauseMenu(page).getByRole("button", { name: "Game settings" }).click();
+      await choose(page, world.name);
+      await expect(page.locator("main")).toHaveAttribute("data-world", world.id);
+      // Back by the button the first time, by Esc the second.
+      if (k === 0) await page.getByRole("button", { name: "← Back to the hunt" }).click();
+      else await page.keyboard.press("Escape");
+      await expect(page.getByRole("button", { name: "← Back to the hunt" })).toBeHidden();
+      if (await pauseMenu(page).isVisible()) await pauseMenu(page).getByRole("button", { name: "Resume" }).click();
+      await expect(map(page)).toBeVisible();
+      await settle(page);
+      await tryAt(k === 0 ? 7 : 1, k === 0 ? 2 : 8);
+      await expect.poll(() => status(page)).toMatch(k === 0 ? /^Square 7, 2\. .*3 tries left|found!/ : /^Square 1, 8\. .*2 tries left|found!/);
+    }
+    const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}"), SAVE_KEY);
+    expect(saved.data.settings.world).toBe("glow-forest");
+  });
+
+  test("the same Daily Hunt in all three worlds: the same clues, the same result", async ({ browser }) => {
+    const today = dailyHunt(new Date());
+    const misses = [
+      { x: 5, y: 5 },
+      { x: 2, y: 7 },
+      { x: 8, y: 2 },
+      { x: 3, y: 1 },
+    ].filter((m) => !today.safari.hidden.some((h) => h.x === m.x && h.y === m.y));
+    const played: { world: string; said: string[]; result: string }[] = [];
+    for (const world of WORLDS) {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
+      const page = await context.newPage();
+      await seed(page, withSettings({ world: world.id }));
+      await open(page, ROUTE);
+      await page.getByRole("button", { name: new RegExp(`Daily Hunt #${today.number}`) }).click();
+      await expect(map(page)).toBeVisible();
+      await expect(page.locator("main")).toHaveAttribute("data-world", world.id);
+      const said: string[] = [];
+      // A few misses with a different tool each time, then every hiding place.
+      for (const [i, cell] of [...misses, ...today.safari.hidden].entries()) {
+        if ((await map(page).getAttribute("data-phase")) === "over") break;
+        if (i < misses.length && i > 0) await page.keyboard.press("Tab");
+        const before = await status(page);
+        await byKeys(page)(cell.x, cell.y);
+        await expect.poll(() => status(page)).not.toBe(before);
+        said.push(await status(page));
+        await settle(page);
+      }
+      await expect(results(page)).toBeVisible({ timeout: 30_000 });
+      const heading = (await results(page).getByRole("heading").first().textContent()) ?? "";
+      played.push({ world: world.id, said, result: heading });
+      await context.close();
+    }
+    expect(played[0].said.length).toBeGreaterThan(misses.length);
+    for (const other of played.slice(1)) {
+      expect(other.said, `${other.world} heard the same clues`).toEqual(played[0].said);
+      expect(other.result, `${other.world} ended the same way`).toBe(played[0].result);
+    }
+  });
+
+  test("on the Dusk Pond's slanted water a click lands on the square under the pointer", async ({ page }) => {
+    await seed(page, withSettings({ world: "dusk-pond" }));
+    await open(page, ROUTE);
+    await startHunt(page, "mugwump");
+    const box = (await page.locator("main canvas").first().boundingBox())!;
+    const cam = pondCamera(layoutPage(box.width, box.height, 10), 10, false);
+    for (const square of [
+      { x: 1, y: 0 },
+      { x: 5, y: 5 },
+      { x: 8, y: 9 },
+    ]) {
+      const p = cellPoint(cam, square);
+      const before = await status(page);
+      await page.mouse.click(box.x + p.x, box.y + p.y);
+      await expect.poll(() => status(page)).not.toBe(before);
+      expect(await status(page)).toMatch(new RegExp(`^Square ${square.x}, ${square.y}\.`));
+      await settle(page);
+    }
+  });
+
+  test("the Glow Forest in dark: the map and the notes are drawn", async ({ page }) => {
+    await seed(page, withSettings({ world: "glow-forest" }), "dark");
+    await open(page, ROUTE);
+    await startHunt(page, "snark");
+    await expect(page.locator("main canvas").first()).toHaveAttribute("data-ready", "1");
+    await expect(page.locator("main")).toHaveAttribute("data-world", "glow-forest");
   });
 });

@@ -220,6 +220,47 @@ terminal is checked step by step against its listing: the unanswered rules quest
 fractional points and bad radii are refused without counting, a 3-4-5 circle says "on", radius 0 on the wrong
 point says "outside", and the count includes the finding guess.
 
+## The worlds (06c)
+
+The Dusk Pond and the Glow Forest joined the Field Guide on 8 December 2026. Worlds only draw; these were checked:
+
+- **Same hunts, same words.** `tests/unit/mugwump-co-worlds.test.ts` plays a seeded Mugwump hunt and a seeded
+  Wetlands safari with each world's place and finds every probe's marks, the candidates, the finds, the knapsack and
+  the medal identical; only the title differs ("Four in the marsh", "… pond", "… forest"). The e2e suite plays the
+  day's Daily Hunt in all three worlds by keyboard (four misses with different tools, then every hiding place) and
+  finds every screen-reader line and the result identical.
+- **The pond's squares.** On the slanted water (the camera in `duskPond/camera.ts`), at 1280 by 720, the smallest
+  squares are:
+
+  | Grid | Nearest row (w × h) | Farthest row (w × h) | Far ÷ near, wide | Far ÷ near, tall |
+  |---|---|---|---|---|
+  | 10 × 10 | 62.0 × 49.6 px | 46.1 × 27.1 px | 0.74 | 0.55 (the classic slant, kept) |
+  | 15 × 15 | 41.7 × 40.9 px | 35.2 × 29.1 px | 0.84 | 0.71 |
+  | 20 × 20 | 32.1 × 35.3 px | 28.8 × 28.4 px | 0.90 | 0.81 |
+
+  At 1920 by 1080 they are 1.5 times as big. The forest's squares are the Field Guide's (57.6, 38.4 and 28.8 px at
+  1280 by 720). A point anywhere inside a square, on either world, at 1280×720, 1920×1080, 2560×1440 and 390×844,
+  lands on that square.
+- **Contrast (AA).** Map numbers sit in a solid outline of the opposite tone; tags have their own fill. Against what
+  is drawn right behind them: pond numbers 13.1:1 by day and 16.2:1 by night, forest numbers 10.6:1 and 17.4:1; the
+  lowest tag is 4.88:1 (the pond's green ring by day), the others 5.5:1 and up. Coloured words on the cards are
+  pushed to at least 4.6:1 against the card by `readable`. The forest by night: grid lines drawn twice (a dark
+  underline, then a light line at 42%), the ruled-out side under 74% shade and the open side lifted, so the two read
+  apart at a glance.
+- **Frame rate**, 1920 by 1080, headless Chromium on the development machine (RTX 4060) and without a graphics card
+  (SwiftShader):
+
+  | | GPU | No GPU |
+  |---|---|---|
+  | Menus, a hunt at rest, an effect playing (both worlds, day and night) | 60 fps | 60 fps |
+  | A find in the real game (Daily Hunt, both worlds, day and night) | 60 fps | 60 fps pond, 59–60 fps forest |
+  | Changing appearance mid-hunt (the scenery repainted): longest frame | 67–100 ms | about 200 ms |
+
+  The first painting of the pond took 8.3 s without a GPU before its blur filters were replaced by soft sheets
+  (`shared/soft.ts`); per-frame glows are double strokes and cached pictures, and the pond's gold is worked on a
+  sheet the size of the sun's path only.
+- **Sound beds** for the pond and the forest are synthesised like the marsh's; they still need listening to.
+
 ## Regression checks
 
 `scripts/check-mugwump-co.ts` fails when:

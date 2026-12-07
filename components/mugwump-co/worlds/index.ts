@@ -1,4 +1,6 @@
+import { duskPondWorld } from "./duskPond/DuskPondView";
 import { fieldGuideWorld } from "./fieldGuide/FieldGuideView";
+import { glowForestWorld } from "./glowForest/GlowForestView";
 import type { World, WorldId } from "./world";
 
 /*
@@ -6,11 +8,7 @@ import type { World, WorldId } from "./world";
  * here with a `World` export and one line in this list.
  */
 
-export const WORLDS: World[] = [
-  fieldGuideWorld,
-  { id: "dusk-pond", name: "Dusk Pond", blurb: "Coming soon.", ambience: "marsh", create: null },
-  { id: "glow-forest", name: "Glow Forest", blurb: "Coming soon.", ambience: "marsh", create: null },
-];
+export const WORLDS: World[] = [fieldGuideWorld, duskPondWorld, glowForestWorld];
 
 /** The chosen world, or the Field Guide if that one isn't ready. */
 export function worldById(id: WorldId): World {

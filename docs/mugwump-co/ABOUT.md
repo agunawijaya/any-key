@@ -43,7 +43,15 @@ line of marks to share.
 - **The 1970s mode**: the three original programs on terminals of their own, turn for turn and quirk for quirk.
 - **The Field Journal**: a page per creature whose sketch fills in as you find more of them, with your records.
 - **Bigger marshes and shy creatures**: 15×15 and 20×20 grids, and a variant where creatures may slip a square.
-- **Morning and night pages**: dewy watercolour by day, glowing ink and fireflies on indigo paper by night.
+- **Three worlds, each by day and by night**: the **Naturalist's Field Guide** (a sketchbook marsh in ink and
+  watercolour, glowing ink on indigo paper by night); the **Dusk Pond**, a wide pond at golden hour seen from its
+  bank, where a pebble's ripples cross the sun's reflection and break it into rings of gold, the vane stands on a
+  jetty post, the lantern floats on a lily pad, the thermometer is a wading stick and creatures surface from the
+  water (by moonlight the stars lie in the pond); and the **Glow Forest**, a forest floor in pale dawn light where
+  ripples are pulses of light through the moss, the vane is a spinning seed pod, the lantern is a swarm of fireflies
+  that forms its ring, the thermometer is a toadstool glowing warmer or cooler and footsteps light up the roots, and
+  at night everything glows, and a found creature lights up and sends a wave of light through the whole forest.
+  Change world any time, even mid-hunt; the clues never change.
 
 The full list is in [CHANGES-FROM-ORIGINAL.md](CHANGES-FROM-ORIGINAL.md).
 

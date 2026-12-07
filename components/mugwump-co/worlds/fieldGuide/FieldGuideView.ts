@@ -246,6 +246,7 @@ export const fieldGuideWorld: World = {
   id: "field-guide",
   name: "Naturalist's Field Guide",
   blurb: "A marsh in an explorer's sketchbook: ink, watercolour and fireflies.",
+  place: "marsh",
   ambience: "marsh",
   create: createView,
 };

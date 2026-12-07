@@ -17,7 +17,8 @@ different kind of clue; read the clues together and the hiding place has nowhere
 | `J` | Journal button | Open the Field Journal (`Esc` or `J` closes it) |
 | `F` (hold) | Fireflies button (hold) | Call the fireflies, when they are set to come on request |
 
-Esc pauses, and the results card takes `R` and `H`, as in every Any Key game. While the map has the keyboard on a
+Esc pauses, and the results card takes `R` and `H`, as in every Any Key game. In a hunt or a safari the pause menu
+also opens **Game settings** over the map; Back or Esc returns to the hunt where it was. While the map has the keyboard on a
 safari, `Tab` picks tools; `Esc` and the pause menu are the way out.
 
 ## The rules
@@ -94,7 +95,7 @@ The programs never stop by themselves. Press Esc to pause; the pause menu loads 
 
 | Setting | What it does |
 |---|---|
-| World | How the hunting ground looks and sounds. The Naturalist's Field Guide now; more to come. The rules are the same in every world |
+| World | How the hunting ground looks and sounds: the Naturalist's Field Guide (a sketchbook marsh), the Dusk Pond (a pond at golden hour, or by moonlight) or the Glow Forest (a forest floor at a misty dawn, or glowing at night). The rules, the clues and the Daily Hunt are the same in every world. Change it any time, even in the middle of a hunt: pause, then **Game settings** |
 | Fireflies | Always, while you hold `F`, or never. They hover over the squares a creature could still be in, once its clues narrow it to a dozen or fewer |
 | Grid | 10×10, 15×15 or 20×20 (the safaris are always 10×10) |
 | Shy creatures | Stay put, or shy (never on a safari) |

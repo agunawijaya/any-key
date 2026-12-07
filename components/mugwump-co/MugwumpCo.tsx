@@ -66,6 +66,8 @@ function Game() {
   const { settings } = progress;
   const [screen, setScreen] = useState<Screen>({ kind: "menu" });
   const [journal, setJournal] = useState(false);
+  // The game settings opened over a hunt: the world can change under it.
+  const [settingsOver, setSettingsOver] = useState(false);
   const [sound] = useState(() => huntSound());
   const { canvasRef, setPainter, cellAt, centreOf, view, dark } = useWorldCanvas(settings.world, shell.tab === "play");
 
@@ -88,6 +90,7 @@ function Game() {
 
   const toMenu = useCallback(() => {
     setJournal(false);
+    setSettingsOver(false);
     setScreen({ kind: "menu" });
   }, []);
   const startHunt = useCallback((setup: HuntSetup) => {
@@ -118,10 +121,22 @@ function Game() {
     return () => window.removeEventListener("keydown", onKey);
   }, [journal, onMap, screen.kind, shell.tab, openJournal]);
 
-  const covered = journal || screen.kind === "records" || screen.kind === "settings";
+  // Esc closes the game settings opened over a hunt.
+  useEffect(() => {
+    if (!settingsOver) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setSettingsOver(false);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [settingsOver]);
+
+  const covered = journal || settingsOver || screen.kind === "records" || screen.kind === "settings";
 
   return (
-    <main className={styles.stage} data-screen={screen.kind}>
+    <main className={styles.stage} data-screen={screen.kind} data-world={settings.world}>
       <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" />
       {attract && <div className={styles.veil} aria-hidden="true" />}
       {screen.kind === "menu" && !journal && (
@@ -150,6 +165,7 @@ function Game() {
           sound={sound}
           covered={covered}
           onJournal={openJournal}
+          onSettings={() => setSettingsOver(true)}
           onMenu={toMenu}
           onAgain={() => startSafari(screen.setup)}
         />
@@ -169,12 +185,14 @@ function Game() {
           sound={sound}
           covered={covered}
           onJournal={openJournal}
+          onSettings={() => setSettingsOver(true)}
           onMenu={toMenu}
           onAgain={() => startHunt(screen.setup)}
         />
       )}
       {screen.kind === "records" && <Records progress={progress} onBack={toMenu} />}
       {screen.kind === "settings" && <GameSettings progress={progress} onBack={toMenu} />}
+      {settingsOver && onMap && <GameSettings progress={progress} onBack={() => setSettingsOver(false)} backLabel={screen.kind === "safari" ? "← Back to the safari" : "← Back to the hunt"} />}
       {journal && <Journal progress={progress} onClose={() => setJournal(false)} />}
     </main>
   );

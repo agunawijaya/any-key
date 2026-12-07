@@ -1,4 +1,5 @@
 import { CAMP } from "@/lib/mugwump-co/creatures/muffle";
+import { mercury, WALK } from "../shared/motion";
 import type { Cell } from "@/lib/mugwump-co/grid";
 import type { ClueMark, ProbeMark, Scene } from "../world";
 import type { FieldPage } from "./FieldPage";
@@ -6,6 +7,8 @@ import { cellCentre } from "./layout";
 import { waterOutlines } from "./marsh";
 import { drawCamp, drawFootprints, drawReadingWord, drawThermometer, drawWarmth, drawWarmthLine, warmthLine, type Warmth } from "./thermometer";
 import { write } from "./notes";
+
+export { THERMOMETER_SETTLE, WALK } from "../shared/motion";
 
 /*
  * The thermometer, as the Field Guide draws it: footprints walk from the
@@ -17,9 +20,6 @@ import { write } from "./notes";
  * its tent in the south-west corner.
  */
 
-export const WALK = 0.7;
-/** Seconds from the click until the reading has settled. */
-export const THERMOMETER_SETTLE = WALK + 2.2;
 
 const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
 const easeOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
@@ -94,12 +94,6 @@ export function drawLiveThermometer(ctx: CanvasRenderingContext2D, page: FieldPa
   if (mark?.kind === "clue") drawReadingWord(ctx, { x: here.x + size * 0.32, y: here.y - size * 1.0 }, mark.value as Warmth, scene.reduced ? 1 : (age - 0.5) / 0.8, palette, u, fonts.hand);
 }
 
-/** The red running to its new mark: quick, a small overshoot, then still. */
-function mercury(age: number): number {
-  if (age <= 0) return 0;
-  const t = clamp01(age / 1.1);
-  return 1 - Math.exp(-5 * t) * Math.cos(4.5 * t);
-}
 
 /** The warmth chart for the margin: camp, then each reading a notch up or down. */
 export function warmthLevels(scene: Scene): { label: string; level: number; warmer: boolean | null }[] {

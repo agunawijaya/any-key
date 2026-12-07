@@ -19,8 +19,9 @@ import { safariFacts, toolCreature } from "./scene";
 import { chirpOf, toolSound, type HuntSound } from "./sound";
 import { ToolIcon } from "./ToolIcon";
 import { useFieldPlay } from "./useFieldPlay";
-import { useMapInput } from "./useMapInput";
+import { useMapInput, type SquareOnScreen } from "./useMapInput";
 import type { Painter } from "./useWorldCanvas";
+import { worldById } from "./worlds";
 import type { WorldView } from "./worlds/world";
 import hunt from "./HuntScreen.module.css";
 import styles from "./SafariScreen.module.css";
@@ -41,18 +42,20 @@ type Props = {
   reduced: boolean;
   setPainter: (painter: Painter | null) => void;
   cellAt: (x: number, y: number) => Cell | null;
-  centreOf: (cell: Cell) => { x: number; y: number; side: number } | null;
+  centreOf: (cell: Cell) => SquareOnScreen | null;
   view: () => WorldView | null;
   sound: HuntSound;
   covered: boolean;
   onJournal: () => void;
+  /** Opens the game settings over the map: the world can be changed mid-hunt. */
+  onSettings: () => void;
   onMenu: () => void;
   onAgain: () => void;
 };
 
 const TOOL_NAMES: Record<string, string> = { pebble: "Pebble", vane: "Weathervane", lantern: "Lantern", thermometer: "Thermometer", steps: "Footsteps" };
 
-export function SafariScreen({ setup, settings, reduced, setPainter, cellAt, centreOf, view, sound, covered, onJournal, onMenu, onAgain }: Props) {
+export function SafariScreen({ setup, settings, reduced, setPainter, cellAt, centreOf, view, sound, covered, onJournal, onSettings, onMenu, onAgain }: Props) {
   const shell = useShell();
   const progress = useProgress();
   const daily = "daily" in setup ? setup.daily : null;
@@ -66,7 +69,8 @@ export function SafariScreen({ setup, settings, reduced, setPainter, cellAt, cen
   const hidden = covered || shell.tab !== "play";
   const level = safariLevel(safari.config.level);
   const head = daily ? `Daily Hunt #${daily.number}` : `Mixed Safari  ·  ${level.name}`;
-  const factsOf = useCallback((times: number[]) => safariFacts(safari, times, tool, head), [safari, tool, head]);
+  const place = worldById(settings.world).place;
+  const factsOf = useCallback((times: number[]) => safariFacts(safari, times, tool, head, place), [safari, tool, head, place]);
   const lantern = tool === "lantern";
   const already = daily ? progress.daily[daily.key] : undefined;
 
@@ -168,6 +172,14 @@ export function SafariScreen({ setup, settings, reduced, setPainter, cellAt, cen
     items: [
       { label: daily ? "Start today's hunt again" : "Start a new safari", onSelect: onAgain },
       { label: "Field Journal", onSelect: onJournal, shortcut: "J" },
+      {
+        label: "Game settings",
+        onSelect: () => {
+          // Straight to the settings: the map waits under them, and Back returns to it running.
+          setPaused(false);
+          onSettings();
+        },
+      },
     ],
     losesProgress: started && safari.status === "on",
     roundName: daily ? "today's hunt" : "this safari",

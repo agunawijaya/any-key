@@ -34,7 +34,8 @@ function Segmented<T extends string | number | boolean>({ name, legend, hint, va
   );
 }
 
-export function GameSettings({ progress, onBack }: { progress: Progress; onBack: () => void }) {
+/** The game's own settings. Opened from the menu it goes back there; opened over a hunt it goes back to the hunt. */
+export function GameSettings({ progress, onBack, backLabel = "← Game menu" }: { progress: Progress; onBack: () => void; backLabel?: string }) {
   const s = progress.settings;
   const prefs = usePrefs();
   const set = <K extends keyof Settings>(key: K, value: Settings[K]) => updateProgress((p) => ({ ...p, settings: { ...p.settings, [key]: value } }));
@@ -42,14 +43,14 @@ export function GameSettings({ progress, onBack }: { progress: Progress; onBack:
   return (
     <section className={`${panel.panel} ${panel.wide} ${styles.settings}`} aria-labelledby="mc-settings">
       <button type="button" className={`${panel.quiet} ${panel.back}`} onClick={onBack} data-autofocus>
-        ← Game menu
+        {backLabel}
       </button>
       <h2 id="mc-settings" className={panel.title}>
         Game settings
       </h2>
       <div className={styles.columns}>
         <div>
-          <Segmented name="mc-world" legend="World" hint="How the hunting ground looks and sounds. The rules are the same everywhere." value={s.world} choices={WORLDS.map((w) => ({ value: w.id, label: w.create ? w.name : `${w.name} (soon)`, disabled: !w.create }))} onChange={(v) => set("world", v)} />
+          <Segmented name="mc-world" legend="World" hint="How the hunting ground looks and sounds. The rules are the same everywhere." value={s.world} choices={WORLDS.map((w) => ({ value: w.id, label: w.name, disabled: !w.create }))} onChange={(v) => set("world", v)} />
           <Segmented
             name="mc-assist"
             legend="Fireflies"

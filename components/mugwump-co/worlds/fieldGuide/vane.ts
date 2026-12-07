@@ -1,3 +1,4 @@
+import { clamp01, easeOut, PLANT, vaneOffset } from "../shared/motion";
 import { compassAngle, type Cell, type Compass } from "@/lib/mugwump-co/grid";
 import type { ProbeMark, Scene } from "../world";
 import { hurkleColours } from "./creatures";
@@ -6,6 +7,8 @@ import type { FieldPage } from "./FieldPage";
 import { arc, inkLine, wash, type Pt } from "./ink";
 import { cellCentre, toPage, type PageLayout } from "./layout";
 
+export { PLANT, VANE_SETTLE } from "../shared/motion";
+
 /*
  * The weathervane, as the Field Guide draws it: planted on a square, it
  * spins, runs down, wobbles and settles towards the hurkle; then the ground
@@ -13,18 +16,8 @@ import { cellCentre, toPage, type PageLayout } from "./layout";
  * a dashed outline marks what is left.
  */
 
-export const PLANT = 0.35;
-const clamp01 = (t: number) => Math.max(0, Math.min(1, t));
-const easeOut = (t: number) => 1 - Math.pow(1 - clamp01(t), 3);
 
-/** Seconds from planting until the fade is done. */
-export const VANE_SETTLE = PLANT + 2.6;
 
-/** How far the pointer is from its final heading, τ seconds after it was let go: a spin that runs down, then a wobble. */
-function vaneOffset(tau: number): number {
-  if (tau <= 0) return Math.PI * 7;
-  return Math.PI * 7 * Math.exp(-2.4 * tau) + 0.55 * Math.exp(-1.4 * tau) * Math.sin(7 * tau);
-}
 
 /** The smallest rectangle of cells holding all of `cells`, on the page. */
 export function keepRect(layout: PageLayout, cells: Cell[]): Rect {

@@ -1,6 +1,9 @@
+import { ringOpen } from "../shared/motion";
 import { arc, bezier, blob, glow, inkLine, rgba, scratchLayer, stamp, wash, type Pt } from "./ink";
 import { noise1, scatter } from "./noise";
 import type { FieldPalette } from "./palette";
+
+export { ringOpen };
 
 /*
  * The snark's lantern: the lantern itself, the ring of light it throws and
@@ -85,13 +88,6 @@ export type LanternLight = {
   seed: number;
 };
 
-/** How far open the ring is: it blooms past its mark and settles back. */
-export function ringOpen(age: number): number {
-  if (age <= 0) return 0;
-  const t = clamp01(age / 0.7);
-  const back = 1.70158;
-  return 1 + (back + 1) * Math.pow(t - 1, 3) + back * Math.pow(t - 1, 2);
-}
 
 /** How far the light has washed in, after the ring has opened. */
 const washIn = (age: number) => easeOut((age - 0.45) / 1.1);

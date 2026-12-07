@@ -1,8 +1,8 @@
 import { effectsBus, isSoundOn } from "@/lib/kit/sound";
 
 /*
- * Mugwump & Co.'s sounds, all synthesised. A bed for the world (the marsh:
- * moving air and water, frogs and birds by day, crickets by night) and short
+ * Mugwump & Co.'s sounds, all synthesised. A bed for each world (the marsh,
+ * the pond, the forest; each different by day and by night) and short
  * effects: the pebble's plop, the vane's creak, the lantern's hiss as it
  * catches, the thermometer's ticks, the thump of footsteps, a pencil
  * scratching the journal, each creature's call, a terminal's key. Everything runs through the collection's
@@ -167,8 +167,10 @@ export function huntSound(): HuntSound {
     page: () => hiss(0, 0.35, "highpass", 1800, 0.07, 0.7, 5000),
   };
 
-  /** The marsh: moving air and water under everything; frogs and birds by day, crickets by night. */
-  function marshBed(night: boolean) {
+  type BedSpec = { filter: BiquadFilterType; frequency: number; level: number; swell: number; every: number; voice: () => void };
+
+  /** A bed: moving air or water under everything (filtered noise that swells slowly), and a voice heard every so often. */
+  function makeBed(spec: BedSpec) {
     const b = ready();
     if (!b) return null;
     const { ctx, out } = b;
@@ -176,30 +178,21 @@ export function huntSound(): HuntSound {
     air.buffer = noise;
     air.loop = true;
     const f = ctx.createBiquadFilter();
-    f.type = "lowpass";
-    f.frequency.value = night ? 420 : 650;
+    f.type = spec.filter;
+    f.frequency.value = spec.frequency;
     const g = ctx.createGain();
-    g.gain.value = 0.035;
+    g.gain.value = spec.level;
     const lfo = ctx.createOscillator();
-    lfo.frequency.value = 0.07;
+    lfo.frequency.value = spec.swell;
     const depth = ctx.createGain();
-    depth.gain.value = 0.02;
+    depth.gain.value = spec.level * 0.57;
     lfo.connect(depth).connect(g.gain);
     air.connect(f).connect(g).connect(out);
     air.start();
     lfo.start();
     const timer = window.setInterval(() => {
-      if (!isSoundOn()) return;
-      if (night) {
-        for (let k = 0; k < 4; k++) tone(k * 0.06, 0.04, "sine", 4200, 4300, 0.012);
-      } else if (Math.random() < 0.5) {
-        tone(0, 0.09, "square", 140, 110, 0.02);
-        tone(0.14, 0.09, "square", 140, 110, 0.016);
-      } else {
-        tone(0, 0.12, "sine", 2600, 3400, 0.02);
-        tone(0.16, 0.1, "sine", 3000, 2500, 0.016);
-      }
-    }, night ? 900 : 2600);
+      if (isSoundOn()) spec.voice();
+    }, spec.every);
     return {
       stop: () => {
         window.clearInterval(timer);
@@ -209,6 +202,76 @@ export function huntSound(): HuntSound {
       },
     };
   }
+
+  /** The marsh: moving air and water under everything; frogs and birds by day, crickets by night. */
+  const marshBed = (night: boolean) =>
+    makeBed({
+      filter: "lowpass",
+      frequency: night ? 420 : 650,
+      level: 0.035,
+      swell: 0.07,
+      every: night ? 900 : 2600,
+      voice: () => {
+        if (night) {
+          for (let k = 0; k < 4; k++) tone(k * 0.06, 0.04, "sine", 4200, 4300, 0.012);
+        } else if (Math.random() < 0.5) {
+          tone(0, 0.09, "square", 140, 110, 0.02);
+          tone(0.14, 0.09, "square", 140, 110, 0.016);
+        } else {
+          tone(0, 0.12, "sine", 2600, 3400, 0.02);
+          tone(0.16, 0.1, "sine", 3000, 2500, 0.016);
+        }
+      },
+    });
+
+  /** The pond: water lapping at the jetty; by day a far-off bird and the whirr of a dragonfly passing, by night frogs and an owl. */
+  const pondBed = (night: boolean) =>
+    makeBed({
+      filter: "lowpass",
+      frequency: night ? 330 : 520,
+      level: 0.04,
+      swell: 0.18,
+      every: night ? 2200 : 3100,
+      voice: () => {
+        // A lap against a post, every time.
+        hiss(0, 0.35, "lowpass", 700, 0.03, 0.7, 300);
+        const roll = Math.random();
+        if (night) {
+          if (roll < 0.55) for (let k = 0; k < 3; k++) tone(0.3 + k * 0.16, 0.1, "square", 120 - k * 6, 95, 0.018);
+          else if (roll < 0.75) {
+            tone(0.2, 0.3, "sine", 410, 380, 0.03);
+            tone(0.62, 0.45, "sine", 400, 360, 0.026);
+          }
+        } else if (roll < 0.4) {
+          tone(0.1, 0.22, "sine", 3200, 2400, 0.018);
+          tone(0.36, 0.16, "sine", 2600, 2900, 0.014);
+        } else if (roll < 0.6) hiss(0.2, 0.6, "bandpass", 180, 0.025, 6);
+      },
+    });
+
+  /** The forest: wind high in the leaves; by day birdsong and dew dripping, by night a low hum and soft glassy chimes from the glowing things. */
+  const forestBed = (night: boolean) =>
+    makeBed({
+      filter: night ? "lowpass" : "bandpass",
+      frequency: night ? 260 : 1800,
+      level: night ? 0.04 : 0.022,
+      swell: 0.05,
+      every: night ? 1700 : 2300,
+      voice: () => {
+        const roll = Math.random();
+        if (night) {
+          // Notes of a pentatonic scale, each ringing a long while.
+          const notes = [523, 587, 659, 784, 880, 1047];
+          const note = notes[Math.floor(Math.random() * notes.length)];
+          if (roll < 0.6) tone(0, 1.6, "sine", note, note, 0.012);
+          else for (let k = 0; k < 5; k++) tone(k * 0.05, 0.035, "sine", 3100, 3200, 0.008);
+        } else if (roll < 0.45) {
+          for (let k = 0; k < 4; k++) tone(k * 0.09, 0.07, "sine", 2800 + k * 180, 3400 + k * 120, 0.014);
+        } else if (roll < 0.75) tone(0, 0.12, "sine", 1900, 900, 0.022);
+      },
+    });
+
+  const BEDS: Record<string, (night: boolean) => ReturnType<typeof makeBed>> = { marsh: marshBed, pond: pondBed, forest: forestBed };
 
   return {
     play(name) {
@@ -220,8 +283,8 @@ export function huntSound(): HuntSound {
       bed?.stop();
       bed = null;
       if (!name) return;
-      // Every world has a bed of its own; the marsh stands in for worlds still to come.
-      const made = marshBed(night);
+      // Every world has a bed of its own; the marsh stands in for any world without one.
+      const made = (BEDS[name] ?? marshBed)(night);
       if (made) bed = { ...made, key };
     },
     stop() {

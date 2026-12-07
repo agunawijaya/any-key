@@ -15,8 +15,9 @@ import { MedalNote } from "./MedalNote";
 import { huntFacts } from "./scene";
 import { toolSound, chirpOf, type HuntSound } from "./sound";
 import { useFieldPlay } from "./useFieldPlay";
-import { useMapInput } from "./useMapInput";
+import { useMapInput, type SquareOnScreen } from "./useMapInput";
 import type { Painter } from "./useWorldCanvas";
+import { worldById } from "./worlds";
 import type { WorldView } from "./worlds/world";
 import styles from "./HuntScreen.module.css";
 
@@ -37,19 +38,21 @@ type Props = {
   reduced: boolean;
   setPainter: (painter: Painter | null) => void;
   cellAt: (x: number, y: number) => Cell | null;
-  centreOf: (cell: Cell) => { x: number; y: number; side: number } | null;
+  centreOf: (cell: Cell) => SquareOnScreen | null;
   view: () => WorldView | null;
   sound: HuntSound;
   /** The journal is open over the hunt: the clock stops and keys are the journal's. */
   covered: boolean;
   onJournal: () => void;
+  /** Opens the game settings over the map: the world can be changed mid-hunt. */
+  onSettings: () => void;
   onMenu: () => void;
   onAgain: () => void;
 };
 
 const TOOL_NAMES: Record<string, string> = { pebble: "pebble", vane: "weathervane", lantern: "lantern", thermometer: "thermometer", steps: "footsteps" };
 
-export function HuntScreen({ setup, settings, reduced, setPainter, cellAt, centreOf, view, sound, covered, onJournal, onMenu, onAgain }: Props) {
+export function HuntScreen({ setup, settings, reduced, setPainter, cellAt, centreOf, view, sound, covered, onJournal, onSettings, onMenu, onAgain }: Props) {
   const shell = useShell();
   const progress = useProgress();
   const [hunt, setHunt] = useState<Hunt>(() => createHunt({ ...setup, seed: `${Date.now()}-${Math.random()}` }));
@@ -59,7 +62,8 @@ export function HuntScreen({ setup, settings, reduced, setPainter, cellAt, centr
   const creature = creatureOf(hunt);
   const lantern = creature.tool === "lantern";
   const hidden = covered || shell.tab !== "play";
-  const factsOf = useCallback((times: number[]) => huntFacts(hunt, times), [hunt]);
+  const place = worldById(settings.world).place;
+  const factsOf = useCallback((times: number[]) => huntFacts(hunt, times, place), [hunt, place]);
 
   const finish = useCallback(
     (seconds: number) => updateProgress((p) => recordHunt(p, { creature: hunt.config.creature, size: hunt.config.size, shy: hunt.config.shy, won: hunt.status === "won", used: hunt.readings.length, seconds })),
@@ -138,6 +142,14 @@ export function HuntScreen({ setup, settings, reduced, setPainter, cellAt, centr
     items: [
       { label: "Start a new hunt", onSelect: onAgain },
       { label: "Field Journal", onSelect: onJournal, shortcut: "J" },
+      {
+        label: "Game settings",
+        onSelect: () => {
+          // Straight to the settings: the map waits under them, and Back returns to it running.
+          setPaused(false);
+          onSettings();
+        },
+      },
     ],
     losesProgress: started && hunt.status === "on",
     roundName: "this hunt",
@@ -226,7 +238,7 @@ export function HuntScreen({ setup, settings, reduced, setPainter, cellAt, centr
             </div>
           </dl>
           {par !== undefined && <MedalNote medal={medal} par={par} used={hunt.readings.length} />}
-          {hunt.status === "lost" && <p className={styles.tip}>{lossTip(hunt)}</p>}
+          {hunt.status === "lost" && <p className={styles.tip}>{lossTip(hunt, place)}</p>}
         </Results>
       )}
     </>
@@ -281,13 +293,13 @@ function lossTitle(hunt: Hunt): string {
   return found ? `${found} of ${hunt.hidden.length} found` : "They all stayed hidden";
 }
 
-function lossTip(hunt: Hunt): string {
+function lossTip(hunt: Hunt, place: string): string {
   const { creature, shy } = hunt.config;
   if (creature === "hurkle" && !shy) return "There is always a way in five: plant the vane in the middle of the ground that's left, every time, and each reading halves it both ways.";
   if (creature === "mugwump") return "Rings of one colour cross in at most two places. Toss your next pebble where it tells those two apart.";
   if (creature === "muffle" && !shy) return "There is always a way within the tries: stand so the dashed line cuts the ground that's left in two, and every reading halves it.";
   if (creature === "rootle" && !shy) return "Two stamps in two corners always pin the rootle down: their diamonds cross in a single square.";
-  return "The circles on the map show where they were. Better luck in the next marsh.";
+  return `The circles on the map show where they were. Better luck in the next ${place}.`;
 }
 
 const clockText = (seconds: number) => {
