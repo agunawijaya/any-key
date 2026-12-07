@@ -1,0 +1,18 @@
+.preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 400 / 175;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #3b2312;
+}
+
+/* The panel is wider than tall but not as wide as the card: show its middle, lamps to levers. */
+.board {
+  position: absolute;
+  left: -4%;
+  right: -4%;
+  top: 50%;
+  aspect-ratio: 16 / 9;
+  transform: translateY(-50%);
+}

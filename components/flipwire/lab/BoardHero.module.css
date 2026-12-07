@@ -1,0 +1,22 @@
+.stage {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  gap: 28px;
+  padding: 36px 44px 36px 36px;
+  align-items: center;
+}
+
+.board {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+}
+
+.notebook {
+  position: relative;
+  align-self: center;
+  max-height: 100%;
+  transform: rotate(1.2deg);
+}

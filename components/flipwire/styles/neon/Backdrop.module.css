@@ -1,0 +1,82 @@
+/* A brick wall by day; by night the same wall in the dark, above a wet floor that holds the colours. */
+.room {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  --brick: #b9765c;
+  --brick-2: #a8654c;
+  --brick-3: #c2836a;
+  --mortar: #dfd2c2;
+  --sky: rgb(255 250 235 / 0.55);
+  --floor: #b3aca2;
+  --floor-2: #948c82;
+  --glow: rgb(255 90 180 / 0.06);
+}
+
+:root[data-theme="dark"] .room {
+  --brick: #3a2422;
+  --brick-2: #31201e;
+  --brick-3: #402826;
+  --mortar: #170f0f;
+  --sky: rgb(80 60 140 / 0.18);
+  --floor: #0e0c14;
+  --floor-2: #07060b;
+  --glow: rgb(255 60 170 / 0.22);
+}
+
+.wall {
+  position: absolute;
+  inset: 0 0 18% 0;
+  width: 100%;
+  height: 82%;
+}
+
+.mortar {
+  fill: var(--mortar);
+}
+
+.brickA {
+  fill: var(--brick);
+}
+
+.brickB {
+  fill: var(--brick-2);
+}
+
+.brickC {
+  fill: var(--brick-3);
+}
+
+.light {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 40%, var(--glow), transparent 70%),
+    linear-gradient(180deg, var(--sky), transparent 60%);
+}
+
+.floor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 18%;
+  background: linear-gradient(180deg, var(--floor), var(--floor-2));
+  box-shadow: 0 -6px 18px rgb(0 0 0 / 0.25);
+}
+
+:root[data-theme="dark"] .floor {
+  /* Wet: a sheen that catches the tubes above it. */
+  background:
+    linear-gradient(180deg, rgb(255 80 180 / calc(0.08 + var(--warmth, 0) * 0.12)), transparent 60%),
+    repeating-linear-gradient(90deg, rgb(255 255 255 / 0.02) 0 2px, transparent 2px 30px),
+    linear-gradient(180deg, var(--floor), var(--floor-2));
+}
+
+.patches {
+  opacity: 0.45;
+}
+
+:root[data-theme="dark"] .patches {
+  opacity: 1;
+}

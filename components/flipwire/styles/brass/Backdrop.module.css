@@ -1,0 +1,85 @@
+.room {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  --plaster-a: #efe6d3;
+  --plaster-b: #dccbab;
+  --panel-a: #7a5232;
+  --panel-b: #563519;
+  --rail: #3f2512;
+  --window: rgb(255 248 228 / 0.9);
+  --mullion: rgb(150 120 80 / 0.35);
+  --window-alpha: 0.85;
+  --lamp: rgb(255 170 70 / 0.12);
+  --shade: rgb(60 35 10 / 0.25);
+}
+
+:root[data-theme="dark"] .room {
+  --plaster-a: #1d1510;
+  --plaster-b: #0e0a07;
+  --panel-a: #22150c;
+  --panel-b: #120a05;
+  --rail: #090503;
+  --window: rgb(120 150 210 / 0.06);
+  --mullion: rgb(0 0 0 / 0.5);
+  --window-alpha: 0.6;
+  --lamp: rgb(255 150 50 / 0.34);
+  --shade: rgb(0 0 0 / 0.75);
+}
+
+.wall {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(1px 1px at 20% 30%, rgb(0 0 0 / 0.08), transparent),
+    repeating-linear-gradient(97deg, rgb(255 255 255 / 0.025) 0 3px, transparent 3px 11px),
+    linear-gradient(180deg, var(--plaster-a), var(--plaster-b));
+}
+
+/* Sun through a four-pane window up and to the left, cast on the plaster. */
+.window {
+  position: absolute;
+  left: 3%;
+  top: -8%;
+  width: 34%;
+  height: 74%;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 7px), var(--mullion) calc(50% - 7px) calc(50% + 7px), transparent calc(50% + 7px)),
+    linear-gradient(180deg, transparent calc(50% - 7px), var(--mullion) calc(50% - 7px) calc(50% + 7px), transparent calc(50% + 7px)),
+    var(--window);
+  transform: skew(-24deg, 6deg);
+  filter: blur(10px);
+  opacity: var(--window-alpha);
+  mask-image: radial-gradient(closest-side, #000 55%, transparent);
+}
+
+.wainscot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 26%;
+  border-top: 14px solid var(--rail);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 6px), rgb(0 0 0 / 0.22) calc(12.5% - 6px) calc(12.5% - 3px), rgb(255 255 255 / 0.06) calc(12.5% - 3px) 12.5%),
+    linear-gradient(180deg, var(--panel-a), var(--panel-b));
+  box-shadow: 0 -2px 0 rgb(255 255 255 / 0.12);
+}
+
+/* The lamps light the wall around the panel: barely by day, warmly by night. */
+.lampLight {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 130%;
+  height: 120%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, var(--lamp), transparent 80%);
+  opacity: calc(0.35 + var(--warmth, 0) * 0.65);
+}
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, transparent 55%, var(--shade) 100%);
+}

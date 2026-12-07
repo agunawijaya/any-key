@@ -1,0 +1,41 @@
+/* Each creature bobs, its glow breathes and its tentacles sway: all in CSS, so an idle sea needs no re-rendering. */
+.bob {
+  animation: bob 4s ease-in-out infinite;
+}
+
+.pulse {
+  animation: pulse 2.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.sway {
+  animation: sway 3.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: top center;
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.6;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes sway {
+  50% {
+    transform: skewX(6deg);
+  }
+}
+
+.still .bob,
+.still .pulse,
+.still .sway {
+  animation: none;
+}

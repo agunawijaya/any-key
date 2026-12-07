@@ -1,0 +1,57 @@
+import type { GameManifest } from "@/lib/kit/manifest";
+
+export const flipwireManifest: GameManifest = {
+  id: "flipwire",
+  title: "Flipwire",
+  status: "playable",
+  route: "/flipwire",
+  kind: "Logic puzzle",
+  category: "puzzle",
+  players: "1",
+  sessionMinutes: [2, 10],
+  tagline: "Every switch is wired to a secret.",
+  blurb:
+    "A row of switches, a tangle of hidden wires, and one switch nobody can see. Work out the wiring and light every lamp, through thirty hidden circuits, classic light-switch boards and a daily circuit for everyone.",
+  inspiredBy: { originalTitle: "Flipflop", file: "FLIPFLOP.BAS", author: "Michael Cass", publisher: "Creative Computing", year: 1978 },
+  palette: ["#c98a2b", "#3a2212", "#f3d79a"],
+  accent: "#d99a2b",
+  // A toggle lever on its round plate, with a wire curling away from it.
+  emblem:
+    "M9 13.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2.2a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 0 0 0-4.6zM8 3.6a2.2 2.2 0 0 1 3 .9l.2.4L10.2 16H7.8L6.9 5.3A2.2 2.2 0 0 1 8 3.6zM14 17.2c1.6-.2 2.6-1.2 3-2.9.5-2.2.3-4.5 1.2-6.4.8-1.6 2.2-2.6 3.8-2.8v2c-.9.2-1.6.7-2 1.6-.7 1.5-.5 3.6-1 5.9-.6 2.6-2.3 4.3-5 4.6z",
+  stats: [
+    { value: "10", label: "switches" },
+    { value: "1", label: "ghost" },
+    { value: "30", label: "hidden circuits" },
+  ],
+  modes: ["Classic Wiring", "Hidden Circuits", "Light Boards", "Daily Wiring", "1970s mode"],
+  moonsName: "styles",
+  moons: ["Brass Switchboard", "Neon Tubes", "Paper Lanterns", "Glow Sea"],
+  trivia: [
+    "The 1970s program works out each switch's secret partner from the first decimal digit of a sum of tangents and sines, re-seeded for every puzzle.",
+    "That digit can be 0, and slot 0 is a real switch the program never prints: press its partner and only one letter seems to change.",
+    "Press the same number twice in a row and the 1970s program quietly swaps to a second, different formula.",
+    "A switch the formula wires to itself always ends up lit, whatever it was before: the press routine flips it, notices, and flips it back on.",
+    "Typing 0 puts the X's back but keeps your press count, so the 1970s program never forgets a fumble.",
+    "Over thousands of 1970s puzzles the best possible solve takes five to nine presses, and about one puzzle in two thousand can't be solved at all.",
+  ],
+  daily: { epoch: "2026-12-07" },
+  achievements: [
+    { id: "first-light", title: "First Light", hint: "Light every lamp on any board", tier: "common" },
+    { id: "under-twelve", title: "Under Twelve", hint: "Light a Classic Wiring board in twelve presses or fewer", tier: "common" },
+    { id: "ghost-hunter", title: "Ghost Hunter", hint: "Catch the switch that isn't on the panel", tier: "common" },
+    { id: "double-back", title: "Double Back", hint: "Use a second wiring you've already seen to finish a board", tier: "rare" },
+    { id: "perfect-circuit", title: "Perfect Circuit", hint: "Light a Classic Wiring board in its fewest possible presses", tier: "legendary" },
+    { id: "par-excellence", title: "Par Excellence", hint: "Light a Light Board in par", tier: "common" },
+    { id: "full-grid", title: "Full Grid", hint: "Light every Light Board", tier: "rare" },
+    { id: "daily-electrician", title: "Daily Electrician", hint: "Finish seven Daily Wirings", tier: "rare" },
+    { id: "paired-up", title: "Paired Up", hint: "Light every board of Hidden Circuits' first chapter", tier: "common" },
+    { id: "ghost-mapper", title: "Ghost Mapper", hint: "Light every board of the chapter with ghosts in it", tier: "common" },
+    { id: "echo-location", title: "Echo Location", hint: "Light every board of the third chapter", tier: "rare" },
+    { id: "round-trip", title: "Round Trip", hint: "Light every board of the fourth chapter", tier: "rare" },
+    { id: "web-weaver", title: "Web Weaver", hint: "Light every board of the fifth chapter", tier: "rare" },
+    { id: "live-wire", title: "Live Wire", hint: "Light every board of the last chapter, where every trick meets", tier: "legendary" },
+    { id: "all-gold", title: "All Gold", hint: "Earn gold on all thirty Hidden Circuits boards", tier: "legendary" },
+    { id: "diagram-collector", title: "Diagram Collector", hint: "Trace every hidden wire of every Hidden Circuits board", tier: "rare" },
+    { id: "subscript", title: "Subscript", hint: "Ask the 1970s for something it never planned for", tier: "rare", secret: true },
+  ],
+};

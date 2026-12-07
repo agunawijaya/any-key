@@ -1,0 +1,74 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  grid-template-rows: auto auto auto;
+  column-gap: 12px;
+  row-gap: 2px;
+  width: 100%;
+  height: 100%;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line-strong);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card:hover {
+  border-color: var(--fw-brass-edge);
+}
+
+.card:focus-visible {
+  outline: 3px solid var(--fw-focus);
+  outline-offset: 2px;
+}
+
+.mini {
+  grid-row: span 3;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  background: #2a1a0e;
+}
+
+.on {
+  fill: #ffcf5a;
+}
+
+.off {
+  fill: #6b5a48;
+}
+
+.name {
+  font-weight: 700;
+  font-size: 17px;
+}
+
+.note {
+  font-size: 14px;
+  font-style: italic;
+  color: var(--ink-2);
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.noMedal {
+  font-style: italic;
+}

@@ -1,0 +1,79 @@
+.garden {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  --sky-top: #bfe0f2;
+  --sky-low: #f6efd9;
+  --far: #8fb77d;
+  --lawn: #9cc56e;
+  --leaf: #4f8a3a;
+  --leaf-light: #79b24f;
+  --twig: #6b4a2b;
+  --pool: rgb(255 190 90 / 0);
+  --stars: 0;
+}
+
+:root[data-theme="dark"] .garden {
+  --sky-top: #07112a;
+  --sky-low: #1a2244;
+  --far: #0c1a1c;
+  --lawn: #0d1a12;
+  --leaf: #08120c;
+  --leaf-light: #0f1d14;
+  --twig: #0a0a08;
+  --pool: rgb(255 170 70 / calc(0.1 + var(--warmth, 0) * 0.3));
+  --stars: 0.8;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.skyTop {
+  stop-color: var(--sky-top);
+}
+
+.skyLow {
+  stop-color: var(--sky-low);
+}
+
+.stars {
+  fill: #fff6dc;
+  opacity: var(--stars);
+}
+
+.farTrees {
+  fill: var(--far);
+  opacity: 0.9;
+}
+
+.lawn {
+  fill: var(--lawn);
+}
+
+.poolIn {
+  stop-color: var(--pool);
+}
+
+.poolOut {
+  stop-color: rgb(255 170 70);
+  stop-opacity: 0;
+}
+
+.twig {
+  fill: none;
+  stroke: var(--twig);
+  stroke-width: 9;
+  stroke-linecap: round;
+}
+
+.leaf {
+  fill: var(--leaf);
+}
+
+.leafLight {
+  fill: var(--leaf-light);
+}

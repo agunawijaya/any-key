@@ -1,0 +1,66 @@
+.settings {
+  width: min(560px, calc(100% - 32px));
+}
+
+.setting {
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: 4px;
+  font-family: var(--fw-engraved), serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.hint {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--ink-2);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line-strong);
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.option[data-checked="true"] {
+  border-color: var(--fw-brass-edge);
+  background: color-mix(in srgb, var(--fw-brass) 35%, transparent);
+}
+
+.option[data-disabled="true"] {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.option input {
+  accent-color: var(--fw-brass-edge);
+}
+
+.option:has(input:focus-visible) {
+  outline: 3px solid var(--fw-focus);
+  outline-offset: 2px;
+}
+
+.forget {
+  margin-top: 8px;
+}

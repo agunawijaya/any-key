@@ -1,0 +1,68 @@
+/* Flipwire: cream paper and polished brass by day, walnut and amber by night. */
+.app {
+  --bg: #e9dfcc;
+  --bg-2: #dccfb5;
+  --surface: #fbf6ea;
+  --surface-2: #f3ead6;
+  --ink: #2a1c10;
+  --ink-2: #57412c;
+  --ink-3: #745a42;
+  --line: rgb(60 35 10 / 0.14);
+  --line-strong: rgb(60 35 10 / 0.3);
+  --accent: #9a5f0c;
+  --fw-brass: #dcae48;
+  --fw-brass-hi: #fbe8a8;
+  --fw-brass-edge: #7a5414;
+  --fw-on-brass: #2a1a05;
+  --fw-focus: #1f5fd1;
+  --fw-ink-2: #57412c;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--fw-book), Georgia, serif;
+}
+
+:root[data-theme="dark"] .app {
+  --bg: #120c08;
+  --bg-2: #1a120c;
+  --surface: #231911;
+  --surface-2: #2c2016;
+  --ink: #f4e8cf;
+  --ink-2: #d2bf9b;
+  --ink-3: #ac9978;
+  --line: rgb(255 230 190 / 0.12);
+  --line-strong: rgb(255 230 190 / 0.26);
+  --accent: #f2b64c;
+  --fw-brass: #b8893a;
+  --fw-brass-hi: #ecc87c;
+  --fw-brass-edge: #3a2608;
+  --fw-on-brass: #1a1003;
+  --fw-focus: #8fd0ff;
+  --fw-ink-2: #d2bf9b;
+}
+
+.stage {
+  position: relative;
+  height: calc(100dvh - var(--shell-bar-h, 72px));
+  min-height: 540px;
+  overflow: hidden;
+  background: var(--bg-2);
+}
+
+.backdropBoard {
+  position: absolute;
+  inset: 3% 3% 3% 34%;
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter: blur(2px);
+}
+
+@media (max-width: 900px) {
+  .backdropBoard {
+    inset: 45% 2% 2% 2%;
+  }
+}

@@ -1,0 +1,211 @@
+/* The board being played: the panel, the notebook beside it, the controls under it. */
+.stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: clamp(12px, 2vw, 28px);
+  padding: clamp(12px, 2.2vh, 28px) clamp(12px, 2vw, 32px);
+  overflow: hidden;
+}
+
+.boardArea {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.board {
+  position: relative;
+  min-height: 0;
+}
+
+.notebook {
+  position: relative;
+  width: clamp(260px, 22vw, 380px);
+  align-self: center;
+  max-height: 100%;
+  overflow: auto;
+  transform: rotate(1deg);
+  padding: 4px;
+}
+
+/* Narrow screens: the notebook floats over the panel instead of beside it. */
+@media (max-width: 1100px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .notebook {
+    position: absolute;
+    right: 16px;
+    top: 16px;
+    bottom: 80px;
+    width: min(340px, calc(100% - 32px));
+    z-index: 3;
+    align-self: auto;
+  }
+}
+
+.controls {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--fw-book), Georgia, serif;
+}
+
+.controls button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid var(--fw-brass-edge);
+  background: linear-gradient(180deg, var(--fw-brass-hi), var(--fw-brass));
+  color: var(--fw-on-brass);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--fw-brass-edge);
+}
+
+.controls button:hover {
+  filter: brightness(1.06);
+}
+
+.controls button:active {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.controls button[aria-pressed="true"] {
+  background: var(--fw-on-brass);
+  color: var(--fw-brass-hi);
+}
+
+.controls button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.controls button:focus-visible {
+  outline: 3px solid var(--fw-focus);
+  outline-offset: 2px;
+}
+
+.controls kbd {
+  min-width: 20px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.14);
+  font: 600 12px/18px var(--fw-book), Georgia, serif;
+  text-align: center;
+}
+
+.keysHint {
+  margin-right: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  font-size: 14px;
+  font-style: italic;
+  color: var(--ink-2);
+}
+
+.said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.resultLine {
+  margin: 0 0 6px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+.confirmText {
+  margin: 0 0 16px;
+  font-size: 16px;
+}
+
+.confirmActions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+}
+
+.keep,
+.fresh {
+  min-height: 42px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.keep {
+  border: 2px solid var(--accent, #c98a2b);
+  background: var(--accent, #c98a2b);
+  color: #1d1305;
+}
+
+.fresh {
+  border: 2px solid var(--line-strong);
+  background: transparent;
+  color: inherit;
+}
+
+.keep:focus-visible,
+.fresh:focus-visible {
+  outline: 3px solid var(--fw-focus);
+  outline-offset: 2px;
+}
+
+.stylePicker {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.styleChoice {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line-strong);
+  cursor: pointer;
+}
+
+.styleChoice[data-checked="true"] {
+  border-color: var(--accent, #c98a2b);
+}
+
+.styleChoice span {
+  display: grid;
+  gap: 2px;
+}
+
+.styleChoice small {
+  font-style: italic;
+  opacity: 0.85;
+}
+
+.styleChoice:has(input:focus-visible) {
+  outline: 3px solid var(--fw-focus);
+  outline-offset: 2px;
+}
