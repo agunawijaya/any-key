@@ -4,6 +4,8 @@
  * play screens build a summary and hand it to `recordGame`.
  */
 
+import type { LifelineMedals, LifelineOutcome } from "./lifeline";
+import { LIFELINE_PITS } from "./lifelinePits";
 import { PITS } from "./pits";
 import { bestOf, type Progress, withAchievement } from "./progress";
 import type { Medals } from "./tactics";
@@ -96,6 +98,38 @@ function chapterFullMarks(p: Progress) {
     })) return true;
   }
   return false;
+}
+
+/** A finished Lifeline pit, as the play screen saw it. */
+export type LifelineSummary = {
+  pitId: string;
+  outcome: LifelineOutcome;
+  medals: LifelineMedals;
+  /** The turn it ended on. */
+  turn: number;
+  turns: number;
+  /** Your friend yanked the rope this many times. */
+  yanks: number;
+  /** The pit's friend scares easily: Steady Nerves counts only there. */
+  jumpy: boolean;
+  /** A guarding rabbit sat on the far half of the pit from the rope when you were hauled out. */
+  guardFooled: boolean;
+};
+
+export function recordLifeline(p: Progress, s: LifelineSummary): Progress {
+  const before = p.ropes[s.pitId] ?? { played: 0, escaped: 0, best: { out: false, quick: false, hatOn: false } };
+  const best = { out: before.best.out || s.medals.out, quick: before.best.quick || s.medals.quick, hatOn: before.best.hatOn || s.medals.hatOn };
+  let next: Progress = { ...p, ropes: { ...p.ropes, [s.pitId]: { played: before.played + 1, escaped: before.escaped + +s.medals.out, best } } };
+  const earn = (id: string, yes: boolean) => {
+    if (yes) next = withAchievement(next, id);
+  };
+  const out = s.outcome === "escaped";
+  earn("hauled-out", out);
+  earn("by-a-thread", out && s.turn === s.turns);
+  earn("steady-nerves", out && s.jumpy && s.yanks === 0);
+  earn("wrong-way", out && s.guardFooled);
+  earn("all-the-way-up", LIFELINE_PITS.every((pit) => next.ropes[pit.id]?.best.out));
+  return next;
 }
 
 /** The 1970s terminal's keycaps and record: a game there ended. */

@@ -713,7 +713,7 @@ function ResultsCard({
   );
 }
 
-function Medal({ won, label }: { won: boolean; label: string }) {
+export function Medal({ won, label }: { won: boolean; label: string }) {
   return (
     <li className={styles.medal} data-won={won}>
       <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">

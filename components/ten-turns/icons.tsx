@@ -101,3 +101,32 @@ export const RabbitIcon = ({ size = 22, className }: IconProps) =>
       <path d="M11 16.6h2l-1 1.1z" fill="#e8848f" />
     </g>,
   );
+
+/** A coil of rope with a knotted end: the way out. */
+export const RopeIcon = ({ size = 22, className }: IconProps) =>
+  svg(
+    size,
+    className,
+    <g fill="none" stroke="currentColor" strokeLinecap="round">
+      <ellipse cx="11" cy="9" rx="7" ry="4.4" strokeWidth="3.4" />
+      <ellipse cx="11" cy="9" rx="7" ry="4.4" strokeWidth="1.8" stroke="#d3ad72" />
+      <path d="M17.5 11c1.4 2.4 1.6 5.6.4 8.6" strokeWidth="3.4" />
+      <path d="M17.5 11c1.4 2.4 1.6 5.6.4 8.6" strokeWidth="1.8" stroke="#d3ad72" />
+      <circle cx="17.9" cy="20" r="1.9" fill="#d3ad72" strokeWidth="1.2" />
+    </g>,
+  );
+
+const SWATCH: Record<string, string> = { hopper: "#d4402c", knight: "#6447c4", "long-ear": "#b8730f" };
+const SWATCH_ANGLE: Record<string, number> = { hopper: 45, knight: -45, "long-ear": 0 };
+
+/** A small danger tile in a rabbit's colour and hatching, for the legend; dashed for the crouch's nip ring. */
+export const TileSwatch = ({ kind, dashed = false, size = 22 }: { kind: "hopper" | "knight" | "long-ear"; dashed?: boolean; size?: number }) => (
+  <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+    <defs>
+      <pattern id={`tt-hatch-${kind}`} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform={`rotate(${SWATCH_ANGLE[kind]})`}>
+        <path d="M0 0v4" stroke={SWATCH[kind]} strokeWidth="1.5" />
+      </pattern>
+    </defs>
+    <rect x="3" y="3" width="18" height="18" rx="4" fill={`url(#tt-hatch-${kind})`} stroke={SWATCH[kind]} strokeWidth="2" strokeDasharray={dashed ? "4 3" : undefined} />
+  </svg>
+);

@@ -56,9 +56,21 @@ export function GameSettings({ progress, onBack }: { progress: Progress; onBack:
             choices={[
               { value: "classic", label: "Classic" },
               { value: "tactics", label: "Tactics" },
+              { value: "lifeline", label: "Lifeline" },
             ]}
             hint="Arena, the real-time escape, is on its way."
             onChange={(v) => set("playStyle", v)}
+          />
+          <Segmented
+            name="confirm-moves"
+            legend="Confirm steps (Lifeline)"
+            hint="A step waits until you press Enter, or choose it again."
+            value={s.confirmMoves}
+            choices={[
+              { value: "off", label: "Step at once" },
+              { value: "on", label: "Wait for Enter" },
+            ]}
+            onChange={(v) => set("confirmMoves", v)}
           />
           <Segmented name="style" legend="Look" value={s.style} choices={STYLES.map((st) => ({ value: st.id, label: st.create ? st.name : `${st.name} (soon)`, disabled: !st.create }))} onChange={(v) => set("style", v)} />
           <Segmented

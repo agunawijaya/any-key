@@ -1,16 +1,21 @@
 "use client";
 
+import { LIFELINE_CHAPTERS, LIFELINE_PITS } from "@/lib/ten-turns/lifelinePits";
 import { CHAPTERS, PITS } from "@/lib/ten-turns/pits";
 import type { Progress } from "@/lib/ten-turns/progress";
 import panel from "./panel.module.css";
 import styles from "./Records.module.css";
 
-/** Records, kept per play style: Classic's tally, the campaign's medals, the dailies and the 1970s terminal. */
+/** Records, kept per play style: Classic's tally, the two campaigns' medals, the dailies and the 1970s terminal. */
 export function Records({ progress, onBack }: { progress: Progress; onBack: () => void }) {
   const c = progress.classic;
   const medals = PITS.reduce((n, pit) => {
     const best = progress.pits[pit.id]?.best;
     return n + (best ? +best.survived + +best.toolsToSpare + +best.untouched : 0);
+  }, 0);
+  const ropeMedals = LIFELINE_PITS.reduce((n, pit) => {
+    const best = progress.ropes[pit.id]?.best;
+    return n + (best ? +best.out + +best.quick + +best.hatOn : 0);
   }, 0);
   const dailies = Object.values(progress.daily);
   const t = progress.terminal;
@@ -40,6 +45,27 @@ export function Records({ progress, onBack }: { progress: Progress; onBack: () =
         {CHAPTERS.map((ch) => {
           const pits = PITS.filter((p) => p.chapter === ch.number);
           const done = pits.filter((p) => progress.pits[p.id]?.best.survived).length;
+          return (
+            <li key={ch.number}>
+              <span>
+                {ch.number}. {ch.title}
+              </span>
+              <span>
+                {done} of {pits.length}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+
+      <h3 className={styles.heading}>Lifeline</h3>
+      <p className={styles.line}>
+        {ropeMedals} of {LIFELINE_PITS.length * 3} medals
+      </p>
+      <ul className={styles.chapters}>
+        {LIFELINE_CHAPTERS.map((ch) => {
+          const pits = LIFELINE_PITS.filter((p) => p.chapter === ch.number);
+          const done = pits.filter((p) => progress.ropes[p.id]?.best.out).length;
           return (
             <li key={ch.number}>
               <span>

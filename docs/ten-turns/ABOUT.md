@@ -16,7 +16,7 @@ It starts with the drop. In Classic you choose where to be dropped without knowi
 on it and it is flattened, and the pit is yours. In Tactics you see a patch of grass rustling and can try for it, or
 drop well away.
 
-There are two ways to play, chosen on the game menu and in Game settings:
+There are three ways to play, chosen on the game menu and in Game settings:
 
 - **Classic** is the 1970s game with its bugs fixed and its luck made fair. Drop in blind, then last ten turns with
   nothing but your feet. The rabbit is placed after your drop, anywhere that good play still survives at least four
@@ -25,8 +25,13 @@ There are two ways to play, chosen on the game menu and in Game settings:
   land, the pips show its odds of pouncing again, and the pit holds rocks, burrows, tunnels and carrot patches. You
   carry stones to set down, carrots to toss and a spade to dig with, and your bobble hat saves you once. Twenty pits
   in five chapters, from a first drop to a fifteen-turn pit with a rabbit that guesses where you will run.
+- **Lifeline** gives you a way out. A friend walks round the rim with a rope, and you have ten turns to reach the
+  cell it hangs into and hold on while you are hauled up. The rabbits here land only on their own pattern of cells,
+  and every cell they could land on next is painted on the floor, so you always know where not to stand. The catch
+  is your friend: they wobble and turn back, and a rabbit landing right by the rope makes them yank it up. Fifteen
+  pits in four chapters, with a Knight that lands in an L and a Long-ear that jumps three in a line.
 
-A third way, the **Arena**, a real-time escape, is on its way.
+A fourth way, the **Arena**, a real-time escape, is on its way.
 
 ## What's new
 
@@ -35,12 +40,15 @@ A third way, the **Arena**, a real-time escape, is on its way.
   moonrise.
 - **Tactics**: the rabbit's next pounce shown before you move, four kinds of rabbit, tools, burrows and tunnels,
   three medals a pit, and every pit proved survivable by a search before it ships.
+- **Lifeline**: a goal at last. A nervous friend with a rope, danger tiles you can read at a glance, a bobble hat
+  that takes one landing for you, and the haul: the rope goes taut, you are pulled up the wall in four tugs and the
+  rabbit's last snap closes on the empty cell under your boots. Every pit proved escapable with all three medals.
 - **A fair Classic**: the 1970s rules without the bug that drags you to the middle, and no start that perfect play
   could not survive.
 - **The Daily Pit**: one Tactics pit a day, the same for everyone, checked for fairness before it is offered.
 - **1970s mode**: the original program's rules and numbers on a green terminal, quirk for quirk, with a plotter
   beside it that shows where everyone really is.
-- **Thirteen keycaps** in the Keyring, records, sound, light and dark, mouse, keyboard and touch.
+- **Eighteen keycaps** in the Keyring, records, sound, light and dark, mouse, keyboard and touch.
 
 The full list is in [CHANGES-FROM-ORIGINAL.md](CHANGES-FROM-ORIGINAL.md).
 

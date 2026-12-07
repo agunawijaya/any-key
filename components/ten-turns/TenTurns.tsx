@@ -5,15 +5,18 @@ import { GameShell } from "@/components/kit/GameShell";
 import { useReducedMotion } from "@/components/kit/hooks";
 import { useShell } from "@/components/kit/shell-context";
 import type { DocTab } from "@/components/kit/Story";
-import { recordGame, type GameSummary } from "@/lib/ten-turns/awards";
+import { recordGame, recordLifeline, type GameSummary, type LifelineSummary } from "@/lib/ten-turns/awards";
+import { LIFELINE_CHAPTERS, LIFELINE_PITS } from "@/lib/ten-turns/lifelinePits";
 import { tenTurnsManifest } from "@/lib/ten-turns/manifest";
-import { PITS } from "@/lib/ten-turns/pits";
+import { CHAPTERS, PITS } from "@/lib/ten-turns/pits";
 import { updateProgress, useProgress } from "@/lib/ten-turns/progress";
 import type { PitPlan } from "@/lib/ten-turns/tactics";
+import { lifelinePits, tacticsPits } from "./campaigns";
 import { ChapterMap } from "./ChapterMap";
 import { bookFont, shoutFont } from "./fonts";
 import { GameSettings } from "./GameSettings";
 import { useDarkAppearance } from "./hooks";
+import { LifelineScreen } from "./LifelineScreen";
 import { Menu } from "./Menu";
 import { createDemo } from "./play/demo";
 import { PitScreen, type PitGame } from "./PitScreen";
@@ -26,14 +29,16 @@ import styles from "./TenTurns.module.css";
 
 /*
  * Ten Turns in the Pit: one canvas behind every screen, drawn by the chosen
- * style. The menu and the chapter map let the pit play itself; a game takes
+ * style. The menu and the chapter maps let the pit play itself; a game takes
  * it over; the 1970s terminal, the records and the settings cover it.
  */
 
 type Screen =
   | { kind: "menu" }
   | { kind: "chapters" }
+  | { kind: "ropes" }
   | { kind: "pit"; game: PitGame; key: number }
+  | { kind: "lifeline"; index: number; key: number }
   | { kind: "daily"; key: number }
   | { kind: "terminal" }
   | { kind: "records" }
@@ -41,10 +46,11 @@ type Screen =
 
 const SHORTCUTS = [
   { keys: "Q W E · A D · Z X C", does: "Step in eight directions (the number pad and arrows work too; two arrows for a diagonal)" },
-  { keys: "Enter", does: "Drop in, or use a tool, at the highlighted cell" },
+  { keys: "Enter", does: "Drop in, or use a tool, at the highlighted cell; Lifeline: take the chosen step, when steps wait for Enter" },
   { keys: "1  2  3", does: "Tactics: toss a carrot, set a stone, dig in" },
   { keys: "I (hold)", does: "Tactics: see the rabbit's plan, when it's set to show on request" },
-  { keys: "Space", does: "Skip the rabbit's pounces" },
+  { keys: "Space", does: "Skip the rabbits' moves; Lifeline: stay where you are" },
+  { keys: "U", does: "Lifeline's first pit: take back a step" },
 ];
 
 export function TenTurns({ docs }: { docs: DocTab[] }) {
@@ -62,11 +68,13 @@ function Game() {
   const progress = useProgress();
   const [screen, setScreen] = useState<Screen>({ kind: "menu" });
   const covered = screen.kind === "terminal" || screen.kind === "records" || screen.kind === "settings";
+  const lifelineMap = useMemo(() => lifelinePits(progress), [progress]);
+  const tacticsMap = useMemo(() => tacticsPits(progress), [progress]);
   const { canvasRef, api: canvas, size } = usePitCanvas(progress.settings.style, dark, shell.tab === "play" && !covered);
   const [sound] = useState(() => pitSound());
 
   // The pit plays itself behind the menu and the chapter map.
-  const attract = screen.kind === "menu" || screen.kind === "chapters" || covered;
+  const attract = screen.kind === "menu" || screen.kind === "chapters" || screen.kind === "ropes" || covered;
   const { setPainter } = canvas;
   useEffect(() => {
     if (!attract) return;
@@ -76,7 +84,7 @@ function Game() {
   }, [attract, reduced, setPainter]);
 
   // The meadow's sound bed plays during a game, by day or by night.
-  const inPit = screen.kind === "pit" || screen.kind === "daily";
+  const inPit = screen.kind === "pit" || screen.kind === "daily" || screen.kind === "lifeline";
   useEffect(() => {
     sound.ambience(inPit && shell.tab === "play" ? (dark ? "night" : "day") : null);
   }, [dark, inPit, shell.tab, sound]);
@@ -85,7 +93,13 @@ function Game() {
   const toMenu = useCallback(() => setScreen({ kind: "menu" }), []);
   const startPit = useCallback((game: PitGame) => setScreen({ kind: "pit", game, key: Date.now() }), []);
   const record = useCallback((summary: GameSummary) => updateProgress((p) => recordGame(p, summary)), []);
-  const play = useCallback(() => (progress.settings.playStyle === "classic" ? startPit({ kind: "classic" }) : setScreen({ kind: "chapters" })), [progress.settings.playStyle, startPit]);
+  const recordRope = useCallback((summary: LifelineSummary) => updateProgress((p) => recordLifeline(p, summary)), []);
+  const startRope = useCallback((index: number) => setScreen({ kind: "lifeline", index, key: Date.now() }), []);
+  const play = useCallback(() => {
+    const style = progress.settings.playStyle;
+    if (style === "classic") startPit({ kind: "classic" });
+    else setScreen({ kind: style === "lifeline" ? "ropes" : "chapters" });
+  }, [progress.settings.playStyle, startPit]);
   const nextPit = (plan: PitPlan) => {
     const index = PITS.findIndex((p) => p.id === plan.id);
     const next = PITS[index + 1];
@@ -106,7 +120,36 @@ function Game() {
           onSettings={() => setScreen({ kind: "settings" })}
         />
       )}
-      {screen.kind === "chapters" && <ChapterMap progress={progress} onPick={(plan, last) => startPit({ kind: "tactics", plan, last })} onBack={toMenu} />}
+      {screen.kind === "chapters" && (
+        <ChapterMap
+          kicker="Tactics"
+          title="Twenty pits"
+          chapters={CHAPTERS}
+          pits={tacticsMap}
+          locked="Survive the pit before this one."
+          doneWord="survived"
+          onPick={(index) => startPit({ kind: "tactics", plan: PITS[index], last: index === PITS.length - 1 })}
+          onBack={toMenu}
+        />
+      )}
+      {screen.kind === "ropes" && (
+        <ChapterMap kicker="Lifeline" title="Fifteen pits" chapters={LIFELINE_CHAPTERS} pits={lifelineMap} locked="Get out of the pit before this one." doneWord="escaped" onPick={startRope} onBack={toMenu} />
+      )}
+      {screen.kind === "lifeline" && (
+        <LifelineScreen
+          key={screen.key}
+          pit={LIFELINE_PITS[screen.index]}
+          last={screen.index === LIFELINE_PITS.length - 1}
+          canvas={canvas}
+          canvasSize={size}
+          settings={progress.settings}
+          onRecord={recordRope}
+          onSound={sound.play}
+          onMenu={toMenu}
+          onAgain={() => startRope(screen.index)}
+          onNext={() => startRope(screen.index + 1)}
+        />
+      )}
       {screen.kind === "pit" && (
         <PitScreen
           key={screen.key}

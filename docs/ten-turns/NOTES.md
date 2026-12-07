@@ -1,7 +1,7 @@
 # Ten Turns in the Pit: notes
 
 The lab book: what we checked about the 1970s program, what its bugs do to the game, and the simulations behind
-Classic, Tactics and the Daily Pit. Every number here is locked by `scripts/check-ten-turns.ts`.
+Classic, Tactics, the Daily Pit and Lifeline. Every number here is locked by `scripts/check-ten-turns.ts`.
 
 ## Verified facts about the original
 
@@ -150,9 +150,100 @@ once (about 1.3 s) and hiding places are tried in a seeded order until one is fa
 tools, good play survives between 70 % and 92 % of the time. Generating a day takes 1.3 to 3.1 s. Over the 24 days
 the check covers, the policy survived 87.5 % to 100 % of 80 games each; two days needed a second hiding place.
 
+### Lifeline
+
+Lifeline (prompt 10d) gives the player a way out: a friend walks round the rim with a rope, and you win by
+standing on the cell it hangs into and lasting one more rabbit hop. The engine is `lib/ten-turns/lifeline.ts`,
+the solver `lifelineSolver.ts`, the three stand-in players `lifelinePolicy.ts`. A pit is deterministic once you
+choose your steps (its seed breaks the rabbits' ties and sets the stumbles and crouches), so the solver walks
+forward over every position you could be in and finds the quickest escape exactly. ADR 0017 records the rules.
+
+**Two rules had to change.** As first written, a plain rabbit landed as close to you as it could, and a rabbit
+landing within two cells of the rope made your friend yank it up. Together they make every pit unwinnable once
+your friend is jumpy: a rabbit that always lands next to you is always within reach of wherever you stand, the
+rope included. We compared four versions on random starts (40 starts each, ten turns; the few wins under the
+first three are starts that begin right by the rope):
+
+| Setup (random starts) | As written: closest, yank within 2 | Closest, yank next to the rope | Lines up, yank within 2 | **Lines up, yank next to the rope** |
+|---|---|---|---|---|
+| Radius 4, one Hopper, calm friend | 100 % | 100 % | 100 % | **100 %** |
+| Radius 4, one Hopper, jumpy friend | 3 % | 3 % | 3 % | **100 %** |
+| Radius 5, one Hopper, jumpy friend | 10 % | 13 % | 10 % | **100 %** |
+| Radius 5, Hopper with nips | 10 % | 13 % | 10 % | **100 %** |
+| Radius 5, Knight with nips | 10 % | 60 % | 10 % | **100 %** |
+| Radius 5, Hopper and Long-ear | 3 % | 15 % | 3 % | **100 %** |
+
+The numbers are the share of starts the solver can win; this comparison was run once, while the rules were being
+settled, and the checks don't repeat it. The game plays the last column: a plain rabbit that
+can't land on you lands where it could pounce on you next time (it lines up its next hop), and only a landing
+next to the rope cell, or on it, scares your friend.
+
+Three smaller rules came out of the same runs:
+
+- **The stalker waits ahead of your friend.** A stalker that dived next to the rope whenever you came near could
+  keep it yanked up for ever (10 % of starts winnable). Now it waits between you and the spot the rope will reach
+  two walks from now, so a stumble that turns your friend round can leave it on the wrong side: every start
+  winnable, the sensible player 77 %, the careless one 58 %.
+- **A crouch is never a trap.** A crouched rabbit covers every cell within two of it, so from right beside it no
+  step is safe. A rabbit only crouches if you are left at least one safe step.
+- **The clever rabbit stays beatable.** It looks two turns ahead (its hop, your safest reply, its next hop) and goes
+  where you are left the fewest safe steps. Against it the solver still wins 93 % of random starts, but the
+  sensible player only 31 %: it appears only in the last pit, placed with care.
+
+**Nobody careful gets caught, so the hat came in.** Both the sensible and the careless player read the danger tiles
+and never step on one, and neither was caught in any game: the pits are lost at dusk, when the rope was never
+reached in time. To make the rabbit more than a moving wall the owner gave Lifeline the bobble hat from Tactics:
+it takes the first landing on you (the rabbit bonks off and springs back) and is gone. The **risk-taker** plays
+like the sensible player but spends the hat on a tile only one rabbit threatens when that meets the rope two turns
+or more sooner. The hat changed none of the targets, because the sensible player doesn't spend it, and it made
+pits with a fast friend or a crouching rabbit a real choice: in In a Hurry the risk-taker gets out 92 % of the time
+against the sensible player's 66 %.
+
+**The stand-in players pick at random between equally good steps.** Since a pit replays the same way, a player
+that always made the same choice would win a pit every time or never. The sensible player takes any safe step
+that still reaches the rope's earliest spot in time, so a pit's rate shows how many reasonable paths lead out.
+
+**How the pits were made.** For each pit we fixed the chapter's rabbits, rocks and friend, then tried a few hundred
+random starts (player, rabbits, rope cell, which way the friend walks, each with its own seed). A start was kept if
+the solver could escape it with the hat on and with all three medals at once, by turn four or later, and if the
+sensible and careless players' rates (150 games) fell in the band we wanted; we then chose among those by eye and
+measured the choice again over 1,000 games. Each pit's seed in `lifelinePits.ts` is the one it was found with.
+
+The fifteen pits, 1,000 games for each player (`npx tsx scripts/check-ten-turns.ts`):
+
+| Chapter | Pit | Radius | Quickest escape | With the hat on | Sensible | Risk-taker (hat spent) | Careless |
+|---|---|---|---|---|---|---|---|
+| 1 | Hello Up There | 4 | turn 6 | turn 6 | 98.1 % | 99.1 % (1 %) | 47.6 % |
+| 1 | Meet Me There | 4 | turn 6 | turn 6 | 86.7 % | 90.0 % (10 %) | 21.8 % |
+| 1 | The Long Way Round | 4 | turn 6 | turn 6 | 78.7 % | 80.3 % (13 %) | 41.1 % |
+| 2 | Wobbly Knees | 5 | turn 6 | turn 6 | 81.5 % | 81.7 % (1 %) | 31.0 % |
+| 2 | Cold Feet | 5 | turn 7 | turn 7 | 76.0 % | 79.7 % (10 %) | 11.4 % |
+| 2 | Butterflies | 5 | turn 7 | turn 7 | 67.1 % | 69.8 % (3 %) | 19.2 % |
+| 2 | In a Hurry | 5 | turn 5 | turn 5 | 66.3 % | 91.9 % (41 %) | 14.4 % |
+| 3 | Knight Watch | 5 | turn 4 | turn 5 | 68.3 % | 74.3 % (24 %) | 33.2 % |
+| 3 | Crouching Knight | 5 | turn 5 | turn 6 | 55.3 % | 87.5 % (100 %) | 36.3 % |
+| 3 | Stony Ground | 5 | turn 7 | turn 7 | 63.0 % | 63.0 % (1 %) | 34.2 % |
+| 3 | On Guard | 5 | turn 5 | turn 6 | 53.5 % | 62.8 % (57 %) | 11.7 % |
+| 4 | Long Ears | 5 | turn 7 | turn 7 | 47.9 % | 51.4 % (11 %) | 6.2 % |
+| 4 | Odd Couple | 5 | turn 6 | turn 6 | 46.2 % | 46.2 % (32 %) | 24.2 % |
+| 4 | Two Minds | 5 | turn 3 | turn 5 | 56.3 % | 56.3 % (0 %) | 25.5 % |
+| 4 | Last Light | 5 | turn 3 | turn 4 | 52.3 % | 68.7 % (33 %) | 16.8 % |
+
+By chapter, against the prompt's targets for the sensible player:
+
+| Chapter | Sensible | Target | Careless | Gap |
+|---|---|---|---|---|
+| 1. The Rope | 87.8 % | about 85 % | 36.8 % | 51 points |
+| 2. Nerves | 72.7 % | about 70 % | 19.0 % | 54 points |
+| 3. The Knight | 60.0 % | about 60 % | 28.9 % | 31 points |
+| 4. Two of Them | 50.7 % | about 50 % | 18.2 % | 33 points |
+
+Every pit can be escaped with all three medals at once (Out, Quick and Hat On), and no stand-in player was caught
+in any of these games. In Odd Couple and Two Minds the risk-taker does no better than the sensible player.
+
 ## Regression checks
 
-`npm run check:ten-turns` (`scripts/check-ten-turns.ts`, about 25 s on eight cores; `--quick` for a faster pass):
+`npm run check:ten-turns` (`scripts/check-ten-turns.ts`, about 50 to 100 s on eight cores; `--quick` for a faster pass):
 
 - The 1970s module against the program: angles in all four quarters, the 23-degree boundary, B = 1, the frozen
   rabbit (on and off), the pull to rows 0 to 2 from every cell and angle, the step past the wall, the rabbit leaving
@@ -163,6 +254,10 @@ the check covers, the policy survived 87.5 % to 100 % of 80 games each; two days
 - Tactics: solver and engine agree to 2 in 10,000 at sampled positions in five pits (plain, clever, jumper and stalker).
 - Every campaign pit survivable by the policy: at least 88 % (chapter 1), 83 % (2 and 3), 78 % (4), 72 % (5);
   24 Daily Pits at least 70 %.
+- Lifeline: every pit escapable with the hat on and with all three medals; neither the sensible nor the careless
+  player ever caught; each chapter's sensible rate within 8 points of its target (85, 70, 60, 50 %) and the careless
+  rate at least 20 points lower (1,000 games a pit; 200 with `--quick`).
+- `tests/unit/ten-turns-lifeline.test.ts`: every Lifeline rule.
 - `tests/unit/ten-turns-detokenize.test.ts`: the detokenizer on a hand-made program.
 
 ## Open questions

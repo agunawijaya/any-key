@@ -1,7 +1,8 @@
 # Ten Turns in the Pit: how to play
 
-Last ten turns in the pit without the rabbit landing on you, and a rope ladder comes down. Choose how to play on the
-game menu (Classic or Tactics), then press Play.
+Last ten turns in the pit without the rabbit landing on you, and a rope ladder comes down; or, in Lifeline, reach
+the rope your friend lowers before the light goes. Choose how to play on the game menu (Classic, Tactics or
+Lifeline), then press Play.
 
 ## Controls
 
@@ -15,10 +16,16 @@ game menu (Classic or Tactics), then press Play.
 | `Esc` | | Put a chosen tool back |
 | Hold `I` | | Show the rabbit's plan, when Settings has it on request (Tactics) |
 | `Space` | Click | Hurry the rabbit's pounces along |
+| `Space` | Click your own cell | Lifeline: stay where you are |
+| `Enter` | Choose the same cell again | Lifeline: take the chosen step, when Settings has steps wait for it |
+| `U` or `Backspace` | Take back a step | Lifeline's first pit only: undo your last step |
 | `Esc` | Pause button | Pause |
 | `R` / `H` | Buttons | On the results card: play again / back to the Hall |
 
 A refused step (into the wall, a rock, a stone or a rabbit) makes the cell shake and says why underneath.
+
+In Lifeline you click the cells themselves: the ones you can step to are ringed, and the one under the pointer says
+if it is a danger tile. Keyboard users can also Tab to a hidden button on each of those cells.
 
 ## The rules
 
@@ -75,12 +82,46 @@ under your feet (or `Enter`) lets you stay put for the turn.
 | Stalker | Covers two cells in one pounce, but never pounces twice |
 | Clever | Guesses where you will step and locks its first pounce there; a jumper's legs |
 
+### Lifeline
+
+A friend has come with a rope. Get to it, hold on, and you are pulled out.
+
+- **The pit** is small, radius 4 or 5, and its cells are drawn on the floor. You start where the pit puts you; there
+  is no drop.
+- **A turn** is your step (or staying put), then each rabbit's hop, then your friend's walk.
+- **The rope** hangs into the gold cell on the edge of the pit. Step onto it (or stay on it) to grab it. You still
+  stand there through the rabbits' next hop: if none lands on you and none scares your friend, you are hauled out.
+- **The friend** walks round the rim, usually one cell a turn (two in some pits). The numbers 1, 2 and 3 in the pit,
+  and the footprints on the grass, show where the rope will hang after each of their next three walks.
+- **Danger tiles.** Every cell a rabbit could land on next is painted with hatching in that rabbit's colour. Step
+  on one and the rabbit lands on you. Two rabbits' tiles cross-hatch where they overlap.
+- **The rabbits never scurry**: each kind lands only on its own pattern.
+
+| Rabbit | Lands on | So these are safe from it |
+|---|---|---|
+| Hopper (white) | Any cell exactly two steps away | The eight cells right next to it, and anything three or more away |
+| Knight (russet) | An L: two one way and one to the side | Next to it, two away in a straight line, and more |
+| Long-ear (grey, very long ears) | Exactly three away in a straight line, in any of eight directions | Almost everywhere, except along its lines |
+
+- **Crouching.** Some rabbits crouch after a hop: ears flat, body low, a puff of dust. On their next hop they can
+  also land on the eight cells right round them, drawn as an extra ring of tiles with a dashed edge. A rabbit never
+  crouches where it would leave you no safe step.
+- **Your hat** takes one landing for you: the rabbit bonks off it and springs back, and the hat is gone. Cutting
+  across a danger tile can get you to the rope sooner, but only once, and only past one rabbit at a time.
+- **Your friend's nerves.** Now and then they wobble: arms windmilling, and the footprints and numbers flip round.
+  On their next walk they go back the way they came. And if a rabbit lands right next to the rope cell (or on it),
+  they yank the rope up and back off two cells; it is out of reach for your next move and comes down again after. If
+  you were holding it, you drop back onto the cell.
+- **Dusk.** If turn ten ends and you are still in the pit, your friend has to go home. No crunch, just a long walk
+  back tomorrow.
+
 ## Modes
 
 | Mode | What |
 |---|---|
 | Classic | The 1970s game, put right |
 | Tactics | Twenty pits in five chapters: The Pit, Burrows, Carrots, Two Rabbits, The Big One. Each pit opens when you survive the one before. |
+| Lifeline | Fifteen pits in four chapters: The Rope, Nerves, The Knight, Two of Them. Each pit opens when you get out of the one before. The first pit lets you take back a step. |
 | Daily Pit | One Tactics pit a day, the same for everyone |
 | 1970s mode | The original program on a terminal: type where to be dropped, then an angle to run at (0 is east, 90 north). Every quirk is still there. |
 
@@ -88,9 +129,10 @@ under your feet (or `Enter`) lets you stay put for the turn.
 
 Game settings (from the game menu or the pause menu):
 
-- **Play style**: Classic or Tactics.
+- **Play style**: Classic, Tactics or Lifeline.
 - **Look**: the Spooky Storybook. Three more styles are coming.
 - **The rabbit's plan** (Tactics): always shown, only while you hold `I`, or never.
+- **Confirm steps** (Lifeline): step at once, or wait for `Enter` (or the same step chosen again) before going.
 - **Keyboard**: QWERTY, AZERTY or QWERTZ, so the eight letters form the same square on yours.
 - **Animation speed**: relaxed, normal or brisk.
 - **Motion**: as your device, reduced (no camera moves, slow motion or shaking) or full.
@@ -105,8 +147,16 @@ You either climb out or you don't. Tactics pits also give three medals:
 - **Tools to spare**: you survived with at least one tool unused (or the pit had none to use).
 - **Untouched**: you survived with your hat still on.
 
-Records keep Classic's games, releases, squishes, crunches and best run, every pit's best medals, your Daily Pits and
-your games on the terminal.
+Lifeline pits give three medals too:
+
+- **Out**: you were hauled out.
+- **Quick**: you were out with three turns or more to spare.
+- **Hat On**: you were out with your hat still on.
+
+Every Lifeline pit can be done with all three at once.
+
+Records keep Classic's games, releases, squishes, crunches and best run, every pit's best medals in both campaigns,
+your Daily Pits and your games on the terminal.
 
 ## Daily
 
@@ -117,7 +167,7 @@ copies a line with your turns, tools and medals, no spoilers; it always describe
 
 ## Achievements
 
-Thirteen keycaps for the Keyring, two of them secret:
+Eighteen keycaps for the Keyring, two of them secret:
 
 | Keycap | How |
 |---|---|
@@ -132,6 +182,11 @@ Thirteen keycaps for the Keyring, two of them secret:
 | Daily Survivor | Survive seven Daily Pits |
 | Full Marks | Earn all three medals in every pit of a chapter |
 | The Big One | Survive the campaign's last pit |
+| Hauled Out | Reach the rope in a Lifeline pit and get pulled up |
+| By a Thread | Get hauled out on the very last turn |
+| Steady Nerves | Get out of a pit with a jumpy friend without a single yank |
+| Wrong Way, Rabbit | Get out while a guarding rabbit waits on the far side of the pit |
+| All the Way Up | Get out of every Lifeline pit |
 | ??? | Secret: something about the 1970s program |
 | ??? | Secret: something else about the 1970s program |
 
@@ -145,3 +200,9 @@ Thirteen keycaps for the Keyring, two of them secret:
   the rabbit has to go round it.
 - In Classic the drop matters less than you would think, because the rabbit is placed fairly after it. Halfway out
   on a diagonal is a shade better than the very middle: about 60 % with perfect play, against 55 %.
+- In Lifeline, head for where the rope **will** be, not where it is: aim for a number you can reach in time.
+- A Hopper right next to you can't land on you, but it won't stay there: it hops off to where it can strike next
+  time. Use the moment to move on.
+- Keep rabbits away from the rope's next cells, or your friend will yank it just as you arrive.
+- A wobble turns your friend round: if a guarding rabbit is waiting ahead of the rope, that is your chance.
+- Save the hat for when it buys you two turns or more; with two rabbits about, check both colours first.

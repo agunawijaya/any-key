@@ -13,7 +13,7 @@ the same chain odds, the same blind drop and the same one-in-317 squish.
 | The rabbit pounces one cell towards you, rounded to the nearest of eight directions | The same rule (Classic and every plain pounce in Tactics) |
 | Another pounce 1 in 2, then 1 in 3, then 1 in 4 | The same odds, shown as pips; Tactics' other rabbits vary them |
 | The blind drop, and a squish if you land on the rabbit | The same drop and squish (1 in 317 in Classic) |
-| Ten turns and you are released | Ten turns (12 or 15 in some Tactics pits) |
+| Ten turns and you are released | Ten turns (12 or 15 in some Tactics pits); Lifeline keeps ten, and ten turns without the rope is dusk |
 | Every quirk and bug | All kept in 1970s mode |
 
 ## Changed
@@ -36,13 +36,21 @@ the same chain odds, the same blind drop and the same one-in-317 squish.
 - **Tactics**: the rabbit's first pounce locked on the cell you start your turn on and shown as an arc; the chain odds
   as pips; rocks, burrows and tunnels, carrot patches; carrots, stones and a spade; the bobble hat; four kinds of
   rabbit; twenty pits in five chapters, each proved survivable by search; three medals a pit.
+- **Lifeline**, a way out the 1970s program never had: there the only exit was the end of turn ten, and here a
+  friend walks round the rim with a rope. Small pits with their cells drawn on the floor; rabbits that land only on
+  their own pattern (the Hopper two away, the Knight in an L, the Long-ear three in a line) with every cell they
+  could land on next shown as danger tiles; crouching rabbits that can nip the cells round them; a friend who
+  wobbles and turns back, and who yanks the rope up when a rabbit lands beside it; the bobble hat, good for one
+  landing; dusk after ten turns; the haul. Fifteen pits in four chapters, each proved escapable with all three medals,
+  and the first one a tutorial with a step you can take back.
 - **Classic's fair start**: the rabbit placed after the drop, never somewhere perfect play could not survive.
 - **The Daily Pit**: one Tactics pit a day, generated from the day's number and checked for fairness, with a share
   line.
 - **1970s mode** with a plotter beside the terminal showing where everyone really is.
 - **The Spooky Storybook**: the pit, the kid, the rabbit, the pounce, the squish and the release drawn in code, by day
-  and by moonlight; sound for every moment.
-- **Thirteen keycaps** in the Keyring, records, settings, light and dark, keyboard, mouse and touch.
+  and by moonlight; for Lifeline, the friend on the rim with their rope and lantern, a russet Knight and a long-eared
+  grey rabbit, danger tiles, footprints and the haul; sound for every moment.
+- **Eighteen keycaps** in the Keyring, records, settings, light and dark, keyboard, mouse and touch.
 
 ## Left out
 

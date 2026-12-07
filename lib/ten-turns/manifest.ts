@@ -11,7 +11,7 @@ export const tenTurnsManifest: GameManifest = {
   sessionMinutes: [2, 8],
   tagline: "It's fluffy. It's hungry. It's faster than you.",
   blurb:
-    "You, a round pit and one very hungry rabbit. Read its pounces, use burrows, carrots and stones, and last ten turns: as the 1970s game put right, or a campaign of twenty pits.",
+    "You, a round pit and one very hungry rabbit. Last ten turns as the 1970s game put right, read its pounces through twenty pits of Tactics, or race for the rope a nervous friend lowers from the rim.",
   inspiredBy: { originalTitle: "Man-Eating Rabbit", file: "RABBIT.BAS", author: "Philip Stanway", publisher: "Creative Computing", year: 1979 },
   palette: ["#c4572e", "#23324a", "#f1d9a6"],
   accent: "#c4572e",
@@ -23,7 +23,7 @@ export const tenTurnsManifest: GameManifest = {
     { value: "8", label: "directions" },
     { value: "10", label: "pit radius" },
   ],
-  modes: ["Classic", "Tactics", "Daily Pit", "1970s mode"],
+  modes: ["Classic", "Tactics", "Lifeline", "Daily Pit", "1970s mode"],
   moonsName: "styles",
   moons: ["Spooky Storybook", "Gladiator Arena (coming)", "1970s Graph Paper (coming)", "Sci-Fi Lab (coming)"],
   trivia: [
@@ -49,5 +49,10 @@ export const tenTurnsManifest: GameManifest = {
     { id: "the-big-one", title: "The Big One", hint: "Survive the campaign's last pit", tier: "legendary" },
     { id: "middle-row", title: "Middle Row", hint: "The 1970s way out runs along the middle", tier: "rare", secret: true },
     { id: "turn-ten-miracle", title: "Turn Ten Miracle", hint: "Something the 1970s forgot to check", tier: "rare", secret: true },
+    { id: "hauled-out", title: "Hauled Out", hint: "Reach the rope in a Lifeline pit and get pulled up", tier: "common" },
+    { id: "by-a-thread", title: "By a Thread", hint: "Get hauled out on the very last turn", tier: "rare" },
+    { id: "steady-nerves", title: "Steady Nerves", hint: "Get out of a pit with a jumpy friend without a single yank", tier: "common" },
+    { id: "wrong-way", title: "Wrong Way, Rabbit", hint: "Get out while a guarding rabbit waits on the far side of the pit", tier: "rare" },
+    { id: "all-the-way-up", title: "All the Way Up", hint: "Get out of every Lifeline pit", tier: "legendary" },
   ],
 };

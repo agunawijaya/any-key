@@ -16,7 +16,12 @@ export type KidPose = {
   look: Pt;
   /** Mitten positions; the elbows find themselves. */
   hands: { left: Pt; right: Pt };
-  legs: "stand" | "sit" | "spread" | "climb";
+  /**
+   * Both arms raised over the head, holding a rope: the sleeves rise behind the ears with the elbows out wide, and
+   * the mittens close round the cord well above the hat, one over the other.
+   */
+  armsUp?: boolean;
+  legs: "stand" | "sit" | "spread" | "climb" | "dangle";
   /** The scarf's tail streams this way: x sideways, y up when falling. */
   wind: Pt;
   /** Seen from behind, climbing. */
@@ -93,6 +98,14 @@ function legParts(legs: KidPose["legs"], stride = 0): { legs: Part[]; boots: Par
         legs: [limb([{ x: -0.1, y: -0.4 }, { x: -0.25, y: -0.22 }, { x: -0.36, y: -0.1 }], () => 0.13, 10), limb([{ x: 0.1, y: -0.4 }, { x: 0.25, y: -0.24 }, { x: 0.38, y: -0.14 }], () => 0.13, 10)],
         boots: [ellipse(-0.42, -0.04, 0.13, 0.075, -0.6), ellipse(0.45, -0.08, 0.13, 0.075, 0.6)],
       };
+    case "dangle": {
+      // Hanging on: knees bent out to the sides, boots dangling toes down, one leg kicking higher than the other.
+      const kick = stride * 0.035;
+      return {
+        legs: [limb([{ x: -0.1, y: -0.4 }, { x: -0.3, y: -0.23 + kick }, { x: -0.13, y: -0.08 + kick }], () => 0.13, 10), limb([{ x: 0.1, y: -0.4 }, { x: 0.29, y: -0.28 - kick }, { x: 0.15, y: -0.13 - kick }], () => 0.13, 10)],
+        boots: [ellipse(-0.12, -0.03 + kick, 0.08, 0.115, 0.45), ellipse(0.14, -0.08 - kick, 0.08, 0.115, -0.45)],
+      };
+    }
     case "climb": {
       // Left and right take turns stepping up a rung.
       const left = climbingLeg(-1, Math.max(0, stride));
@@ -180,7 +193,7 @@ export function drawKid(ctx: CanvasRenderingContext2D, look: Look, pose: KidPose
   ctx.save();
   if (seated) ctx.translate(0, 0.17);
 
-  const handsBehind = pose.back;
+  const handsBehind = pose.back || pose.armsUp;
   if (handsBehind) drawArms(ctx, pose, p);
 
   paintFigure(ctx, [coatShape()], p.coat);
@@ -199,6 +212,7 @@ export function drawKid(ctx: CanvasRenderingContext2D, look: Look, pose: KidPose
   }
 
   head(ctx, look, pose, p);
+  if (pose.armsUp && !pose.back) for (const side of ["left", "right"] as const) grippingMitten(ctx, look, pose.hands[side], p.mitten);
   ctx.restore();
   if (seated) {
     for (const leg of legs) paintFigure(ctx, [leg], p.trousers);
@@ -265,9 +279,34 @@ function lantern(ctx: CanvasRenderingContext2D, look: Look, time: number) {
 function drawArms(ctx: CanvasRenderingContext2D, pose: KidPose, p: ReturnType<typeof paints>) {
   for (const side of ["left", "right"] as const) {
     const sign = side === "left" ? -1 : 1;
+    if (pose.armsUp && !pose.back) {
+      // The mittens come later, over the head and the rope.
+      paintFigure(ctx, [raisedArm(pose.hands[side], sign)], p.coat);
+      continue;
+    }
     paintFigure(ctx, [arm(SHOULDER[side], pose.hands[side], sign)], p.coat);
     paintFigure(ctx, [ellipse(pose.hands[side].x, pose.hands[side].y, 0.075, 0.07)], p.mitten);
   }
+}
+
+/**
+ * An arm raised over the head. A straight arm would vanish behind the big head and hat, so the elbow goes out
+ * wide, past the ear, and the forearm comes back in over the hat to the rope.
+ */
+function raisedArm(hand: Pt, side: -1 | 1): Part {
+  const shoulder = { x: side * 0.22, y: -0.76 };
+  const elbow = { x: side * 0.56, y: -1.3 };
+  return limb([shoulder, elbow, hand], (t) => 0.17 - t * 0.03, 16);
+}
+
+/**
+ * A mitten closed round the rope, drawn over the cord: a fist wider than it is tall, the crease of the curled
+ * fingers across it, and the thumb folded over the top.
+ */
+function grippingMitten(ctx: CanvasRenderingContext2D, look: Look, hand: Pt, paint: FigurePaint) {
+  paintFigure(ctx, [ellipse(hand.x, hand.y, 0.115, 0.09)], paint);
+  inkLine(ctx, [{ x: hand.x - 0.075, y: hand.y + 0.012 }, { x: hand.x, y: hand.y + 0.03 }, { x: hand.x + 0.075, y: hand.y + 0.012 }], 0.016, alpha(look.ink, 0.75));
+  paintFigure(ctx, [ellipse(hand.x + 0.045, hand.y - 0.045, 0.05, 0.034, -0.35)], { ...paint, shadeDepth: 0.015 });
 }
 
 function coatDetails(ctx: CanvasRenderingContext2D, look: Look) {

@@ -22,7 +22,13 @@ export type Look = {
   floor: { base: string; light: string; dark: string; speck: string; spot: string };
   shadow: string;
   rabbit: { fur: string; shade: string; deep: string; innerEar: string; nose: string; eye: string; rage: string; glow: number; rim?: string };
+  /** Lifeline's other kinds of rabbit, told apart by their coats: a russet Knight, a grey Long-ear. */
+  coats: { knight: { fur: string; shade: string; deep: string; innerEar: string }; longEar: { fur: string; shade: string; deep: string; innerEar: string } };
   kid: { skin: string; skinShade: string; cheek: string; hat: string; hatShade: string; pompom: string; coat: string; coatShade: string; scarf: string; scarfStripe: string; trousers: string; boots: string; pack: string; rim?: string };
+  /** Lifeline's friend on the rim, and their rope. */
+  friend: { skin: string; skinShade: string; cheek: string; hair: string; hairShade: string; band: string; coat: string; coatShade: string; toggle: string; scarf: string; scarfShade: string; glove: string; trousers: string; boots: string; bootsShade: string; rope: string; ropeShade: string; rim?: string };
+  /** Lifeline's marks: each kind of rabbit's danger tiles (and the ring under it), the rope's cell, the footprints on the rim. */
+  marks: { hopper: string; knight: string; longEar: string; print: string; goal: string; goalGlow: string };
   dust: { fill: string; shade: string };
   star: string;
   sky: { top: string; middle: string; horizon: string; disc: string; glow: string; cloud: string; hills: string[] };
@@ -64,6 +70,10 @@ export const SUNNY: Look = {
   floor: { base: "#cfa676", light: "#e2c08f", dark: "#b48858", speck: "#9c744d", spot: "#7d5b3e" },
   shadow: "#5b3f52",
   rabbit: { fur: "#fdf8f0", shade: "#d9d2e2", deep: "#b5abc6", innerEar: "#f1b1b6", nose: "#e8848f", eye: "#2b2130", rage: "#d8322a", glow: 0 },
+  coats: {
+    knight: { fur: "#dba878", shade: "#b98352", deep: "#93603a", innerEar: "#f2b9a2" },
+    longEar: { fur: "#cfcbdc", shade: "#a9a4bd", deep: "#837d9c", innerEar: "#ecb4c4" },
+  },
   kid: {
     skin: "#f0c095",
     skinShade: "#d99a72",
@@ -79,6 +89,26 @@ export const SUNNY: Look = {
     boots: "#5b3a28",
     pack: "#8a5a3b",
   },
+  friend: {
+    skin: "#a06a48",
+    skinShade: "#7d4c33",
+    cheek: "#d27a6a",
+    hair: "#2b1c17",
+    hairShade: "#170e0b",
+    band: "#56c0a6",
+    coat: "#8d4a8e",
+    coatShade: "#673569",
+    toggle: "#efe2c4",
+    scarf: "#f3cf55",
+    scarfShade: "#cfa232",
+    glove: "#56c0a6",
+    trousers: "#3d3752",
+    boots: "#5c6f96",
+    bootsShade: "#43527a",
+    rope: "#d3ad72",
+    ropeShade: "#9c7642",
+  },
+  marks: { hopper: "#d4402c", knight: "#6447c4", longEar: "#b8730f", print: "#4a3324", goal: "#d99a17", goalGlow: "#ffd34d" },
   dust: { fill: "#efdcb8", shade: "#cdb08a" },
   star: "#ffd23f",
   sky: {
@@ -122,6 +152,10 @@ export const MOONLIT: Look = {
   floor: { base: "#566384", light: "#8796bd", dark: "#424d6c", speck: "#323b58", spot: "#262d48" },
   shadow: "#060a20",
   rabbit: { fur: "#eaf0fb", shade: "#99a5c6", deep: "#6b7598", innerEar: "#c792a8", nose: "#c87a94", eye: "#141a2c", rage: "#ff3b2e", glow: 1, rim: "#f8f7e6" },
+  coats: {
+    knight: { fur: "#d2ab8c", shade: "#9a7660", deep: "#6c5245", innerEar: "#c58f8f" },
+    longEar: { fur: "#b9c2dc", shade: "#8590b0", deep: "#5d6787", innerEar: "#b98aa6" },
+  },
   kid: {
     skin: "#dcae8c",
     skinShade: "#a87a6a",
@@ -138,6 +172,27 @@ export const MOONLIT: Look = {
     pack: "#6d4c3e",
     rim: "#f8f4d8",
   },
+  friend: {
+    skin: "#8a6352",
+    skinShade: "#5e4139",
+    cheek: "#b56c6c",
+    hair: "#161119",
+    hairShade: "#0b080d",
+    band: "#4fae9a",
+    coat: "#8a5a98",
+    coatShade: "#5a3a6c",
+    toggle: "#e6dcc4",
+    scarf: "#e3c86c",
+    scarfShade: "#a88e46",
+    glove: "#4fae9a",
+    trousers: "#2c2942",
+    boots: "#4f5f84",
+    bootsShade: "#363f5e",
+    rope: "#bba27a",
+    ropeShade: "#7d6a50",
+    rim: "#f8f4d8",
+  },
+  marks: { hopper: "#ff6e55", knight: "#b49cff", longEar: "#ffbf4a", print: "#dfe6f8", goal: "#ffcf4d", goalGlow: "#ffe58a" },
   dust: { fill: "#8d8aa6", shade: "#5d5a78" },
   star: "#ffe27a",
   sky: {

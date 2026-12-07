@@ -34,6 +34,8 @@ export type RabbitPose = {
   sulk: number;
   /** Wearing the kid's snatched bobble hat. */
   wearsHat?: boolean;
+  /** Ear length, 1 for an ordinary rabbit: Lifeline's Long-ear has much longer ones. */
+  ears?: number;
 };
 
 export const RESTING: RabbitPose = { squash: 1, tilt: 0, menace: 0, mouth: 0, earsBack: 0, reach: 0, blink: 0, nose: 0, look: { x: 0.2, y: 0 }, time: 0, sulk: 0 };
@@ -86,8 +88,9 @@ export function drawRabbit(ctx: CanvasRenderingContext2D, look: Look, pose: Rabb
   const flutter = Math.sin(pose.time * 7) * 0.05 * reach + Math.sin(pose.time * 1.3) * 0.03;
   const back = pose.earsBack;
   // A sulk lets both ears flop over, one to each side.
-  const farEar = earPart({ x: -0.04, y: -1.25 }, lerp(lerp(-1.74, -2.75, back), -2.75, sulk), lerp(0.86, 0.8, sulk), lerp(0.12 + back * 0.15, 1.35, sulk), flutter);
-  const nearEar = earPart({ x: 0.22, y: -1.26 }, lerp(lerp(-1.38, -2.6, back), -0.4, sulk), lerp(0.88, 0.8, sulk), lerp(back * 0.1, -1.35, sulk), -flutter * 0.7);
+  const long = pose.ears ?? 1;
+  const farEar = earPart({ x: -0.04, y: -1.25 }, lerp(lerp(-1.74, -2.75, back), -2.75, sulk), lerp(0.86, 0.8, sulk) * long, lerp(0.12 + back * 0.15, 1.35, sulk), flutter);
+  const nearEar = earPart({ x: 0.22, y: -1.26 }, lerp(lerp(-1.38, -2.6, back), -0.4, sulk), lerp(0.88, 0.8, sulk) * long, lerp(back * 0.1, -1.35, sulk), -flutter * 0.7);
   inHeadFrame(ctx, pose, () => {
     for (const ear of [farEar, nearEar]) {
       paintFigure(ctx, [ear.outer], furPaint);
@@ -439,6 +442,7 @@ export type LeapPose = {
   look: Pt;
   time: number;
   wearsHat?: boolean;
+  ears?: number;
 };
 
 /**
@@ -456,12 +460,13 @@ export function drawLeapingRabbit(ctx: CanvasRenderingContext2D, look: Look, pos
 
   // Ears stream back from the crown of the head.
   const earRoot = { x: 0.5, y: -0.4 };
+  const long = pose.ears ?? 1;
   for (const lift of [-0.18, 0.02]) {
     const spine = [
       earRoot,
-      { x: earRoot.x - 0.3, y: earRoot.y - 0.3 + lift + flutter },
-      { x: earRoot.x - 0.62, y: earRoot.y - 0.42 + lift * 1.6 - flutter },
-      { x: earRoot.x - 0.95, y: earRoot.y - 0.38 + lift * 2.2 + flutter * 1.5 },
+      { x: earRoot.x - 0.3 * long, y: earRoot.y - 0.3 + lift + flutter },
+      { x: earRoot.x - 0.62 * long, y: earRoot.y - 0.42 + lift * 1.6 - flutter },
+      { x: earRoot.x - 0.95 * long, y: earRoot.y - 0.38 + lift * 2.2 + flutter * 1.5 },
     ];
     const width = (t: number) => 0.13 + 0.12 * Math.sin(Math.PI * Math.min(1, 0.12 + t * 0.88));
     paintFigure(ctx, [limb(spine, width, 20)], paint);

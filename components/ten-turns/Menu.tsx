@@ -2,6 +2,7 @@
 
 import { useHydrated } from "@/components/kit/hooks";
 import { dailyDate } from "@/lib/kit/daily";
+import { LIFELINE_PITS } from "@/lib/ten-turns/lifelinePits";
 import { tenTurnsManifest } from "@/lib/ten-turns/manifest";
 import { type PlayStyle, type Progress, updateProgress } from "@/lib/ten-turns/progress";
 import panel from "./panel.module.css";
@@ -24,8 +25,11 @@ type Props = {
 const STYLES: { id: PlayStyle | "arena"; name: string; blurb: string; ready: boolean }[] = [
   { id: "classic", name: "Classic", blurb: "The 1970s game, put right: drop in blind, then last ten turns.", ready: true },
   { id: "tactics", name: "Tactics", blurb: "See its next pounce, use burrows, carrots and stones: twenty pits in five chapters.", ready: true },
+  { id: "lifeline", name: "Lifeline", blurb: "A friend on the rim, a rope, and a rabbit in between. Get to the rope before your friend loses their nerve.", ready: true },
   { id: "arena", name: "Arena", blurb: "A real-time escape. Coming soon.", ready: false },
 ];
+
+const PLAY_LABEL: Record<PlayStyle, string> = { classic: "Play Classic", tactics: "Play Tactics", lifeline: "Play Lifeline" };
 
 export function Menu({ progress, onPlay, onDaily, onTerminal, onRecords, onSettings }: Props) {
   const hydrated = useHydrated();
@@ -34,6 +38,12 @@ export function Menu({ progress, onPlay, onDaily, onTerminal, onRecords, onSetti
   const daily = today ? progress.daily[today.key] : undefined;
   const choose = (playStyle: PlayStyle) => updateProgress((p) => ({ ...p, settings: { ...p.settings, playStyle } }));
   const survived = Object.values(progress.pits).filter((r) => r.best.survived).length;
+  const escaped = LIFELINE_PITS.filter((p) => progress.ropes[p.id]?.best.out).length;
+  const subline: Record<PlayStyle, string> = {
+    classic: hydrated && progress.classic.played ? `Out alive ${progress.classic.released + progress.classic.squished} of ${progress.classic.played}` : "Ten turns, one rabbit, no help",
+    tactics: hydrated ? `${survived} of 20 pits survived` : "Twenty pits in five chapters",
+    lifeline: hydrated ? `${escaped} of ${LIFELINE_PITS.length} pits escaped` : "Fifteen pits in four chapters",
+  };
 
   return (
     <section className={`${panel.panel} ${styles.menu}`} aria-labelledby="tt-title">
@@ -57,16 +67,8 @@ export function Menu({ progress, onPlay, onDaily, onTerminal, onRecords, onSetti
       <div className={panel.actions}>
         <button type="button" className={panel.primary} onClick={onPlay} data-autofocus>
           <span className={panel.label}>
-            {style === "classic" ? "Play Classic" : "Play Tactics"}
-            <small>
-              {style === "classic"
-                ? hydrated && progress.classic.played
-                  ? `Out alive ${progress.classic.released + progress.classic.squished} of ${progress.classic.played}`
-                  : "Ten turns, one rabbit, no help"
-                : hydrated
-                  ? `${survived} of 20 pits survived`
-                  : "Twenty pits in five chapters"}
-            </small>
+            {PLAY_LABEL[style]}
+            <small>{subline[style]}</small>
           </span>
           <span aria-hidden="true">→</span>
         </button>

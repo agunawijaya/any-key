@@ -1,11 +1,16 @@
+import { mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { lifelinePitById } from "@/lib/ten-turns/lifelinePits";
+import { solveLifeline } from "@/lib/ten-turns/lifelineSolver";
 import { open, pauseItems, seed } from "./helpers";
 import { dropByClick, pit, playToTheEnd, quiet, results, ROUTE, stepPads, withSettings } from "./ten-turns-helpers";
 
 /*
- * Ten Turns in the Pit, end to end: Classic and Tactics by mouse and by
- * keyboard alone, the drop, a squish, the tools, the Daily Pit, the 1970s
- * terminal, settings, records and every way out. Under reduced motion the
+ * Ten Turns in the Pit, end to end: Classic, Tactics and Lifeline by mouse
+ * and by keyboard alone, the drop, a squish, the tools, the Daily Pit, the
+ * 1970s terminal, settings, records and every way out. Under reduced motion the
  * rabbit's turns take a moment, so whole games are quick.
  */
 
@@ -295,5 +300,126 @@ test.describe("Ten Turns in the Pit", () => {
     await expect(stepPads(page).first()).toBeVisible();
     await expect(pit(page)).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  });
+});
+
+/* ---------- Lifeline ---------- */
+
+/** The step from one cell to the next, as the pad names it and as a QWERTY key. */
+const STEPS: Record<string, { pad: string; key: string }> = {
+  "1,0": { pad: "Step east", key: "d" },
+  "1,1": { pad: "Step north-east", key: "e" },
+  "0,1": { pad: "Step north", key: "w" },
+  "-1,1": { pad: "Step north-west", key: "q" },
+  "-1,0": { pad: "Step west", key: "a" },
+  "-1,-1": { pad: "Step south-west", key: "z" },
+  "0,-1": { pad: "Step south", key: "x" },
+  "1,-1": { pad: "Step south-east", key: "c" },
+  "0,0": { pad: "Stay put", key: "Space" },
+};
+
+/** Waits for your move: the turn announced and the pads out (the rabbits' turn is announced before it is shown). */
+async function yourTurn(page: Page, turn: number) {
+  await expect(page.getByText(new RegExp(`Turn ${turn} of 10\\.`))).toBeAttached();
+  await expect(page.getByRole("button", { name: /^Stay put/ })).toBeVisible();
+}
+
+/** The tutorial pit, played along the solver's line with the hat kept on, by pads or by keys. */
+async function escapeTutorial(page: Page, by: "mouse" | "keys") {
+  const tutorial = lifelinePitById("hello-up-there")!;
+  let at = tutorial.start;
+  for (const [i, to] of solveLifeline(tutorial, { keepHat: true }).line.entries()) {
+    await yourTurn(page, i + 1);
+    const step = STEPS[`${to.x - at.x},${to.y - at.y}`];
+    if (by === "mouse") await page.getByRole("button", { name: new RegExp(`^${step.pad}`) }).click();
+    else await page.keyboard.press(step.key);
+    at = to;
+  }
+  await expect(results(page)).toContainText("Out!");
+}
+
+test.describe("Ten Turns in the Pit: Lifeline", () => {
+  test("by mouse: the tutorial pit from the chapter map to the rope, with all three medals", async ({ page }) => {
+    await seed(page, withSettings({ playStyle: "lifeline" }));
+    await open(page, ROUTE);
+    await page.getByRole("button", { name: /^Play Lifeline/ }).click();
+    await expect(page.getByRole("heading", { name: "Fifteen pits" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Meet Me There/ })).toBeDisabled();
+    await page.getByRole("button", { name: /^Hello Up There/ }).click();
+    await escapeTutorial(page, "mouse");
+    const card = results(page);
+    const medals = card.getByRole("list", { name: "Medals" }).getByRole("listitem");
+    await expect(medals).toHaveCount(3);
+    for (const name of ["Out", "Quick", "Hat On"]) await expect(medals.filter({ hasText: name }).first()).not.toContainText("not earned");
+    await expect(card.getByRole("button", { name: "Next pit" })).toBeVisible();
+    await card.getByRole("button", { name: /Game menu/ }).click();
+    await page.getByRole("button", { name: /^Play Lifeline/ }).click();
+    await expect(page.getByRole("button", { name: /^Meet Me There/ })).toBeEnabled();
+  });
+
+  test("keyboard only: from the menu into the tutorial and out on the rope", async ({ page }) => {
+    await seed(page, withSettings({ playStyle: "lifeline" }));
+    await open(page, ROUTE);
+    await page.getByRole("button", { name: /^Play Lifeline/ }).focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Fifteen pits" })).toBeVisible();
+    // The first pit is the first button after the way back.
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("button", { name: /^Hello Up There/ })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await escapeTutorial(page, "keys");
+    await page.keyboard.press("r");
+    await expect(page.getByText(/^Turn 1 of 10\./)).toBeAttached();
+  });
+
+  test("a step onto a rabbit is refused with a reason, and the tutorial takes a step back", async ({ page }) => {
+    await seed(page, withSettings({ playStyle: "lifeline" }));
+    await open(page, ROUTE);
+    await page.getByRole("button", { name: /^Play Lifeline/ }).click();
+    await page.getByRole("button", { name: /^Hello Up There/ }).click();
+    await page.keyboard.press("d");
+    await yourTurn(page, 2);
+    await page.keyboard.press("u");
+    await expect(page.getByText(/^Step taken back\. Turn 1 of 10/)).toBeAttached();
+    // The pit wall: two steps west from the start run out of pit.
+    await page.keyboard.press("a");
+    await yourTurn(page, 2);
+    await page.keyboard.press("a");
+    await expect(page.getByRole("status")).toContainText("That's the pit wall.");
+  });
+
+  test("Enter confirms a step when steps wait for it", async ({ page }) => {
+    await seed(page, withSettings({ playStyle: "lifeline", confirmMoves: "on" }));
+    await open(page, ROUTE);
+    await page.getByRole("button", { name: /^Play Lifeline/ }).click();
+    await page.getByRole("button", { name: /^Hello Up There/ }).click();
+    await page.keyboard.press("d");
+    await expect(page.getByRole("status")).toContainText("Press Enter");
+    await expect(page.getByText(/^Turn 1 of 10\./)).toBeAttached();
+    await page.keyboard.press("Enter");
+    await yourTurn(page, 2);
+  });
+
+  test("screenshots: a Lifeline pit at 1280 by 720 and 1920 by 1080, by day and by night", async ({ browser }) => {
+    const folder = join(tmpdir(), "ten-turns-lifeline");
+    mkdirSync(folder, { recursive: true });
+    for (const theme of ["light", "dark"] as const) {
+      for (const [width, height] of [
+        [1280, 720],
+        [1920, 1080],
+      ]) {
+        const context = await browser.newContext({ viewport: { width, height }, reducedMotion: "reduce" });
+        const page = await context.newPage();
+        await seed(page, withSettings({ playStyle: "lifeline" }), theme);
+        await open(page, ROUTE);
+        await page.getByRole("button", { name: /^Play Lifeline/ }).click();
+        await page.getByRole("button", { name: /^Hello Up There/ }).click();
+        await page.keyboard.press("d");
+        await yourTurn(page, 2);
+        await page.screenshot({ path: join(folder, `lifeline-${theme}-${width}.png`) });
+        await context.close();
+      }
+    }
   });
 });

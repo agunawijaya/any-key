@@ -5,7 +5,9 @@ import type { SoundName } from "./play/choreography";
  * The pit's sounds, all synthesised. A bed of meadow air under everything
  * (a breeze and the odd bird by day, crickets by night), and short effects
  * for what happens in the pit: steps, landings, the rustle of grass, the
- * sting before a pounce, the squish, the crunch, the chime of release.
+ * sting before a pounce, the squish, the crunch, the chime of release, and
+ * Lifeline's friend on the rim: soft footsteps, the rope creaking tight, a
+ * squeaky "whoa" when they wobble, the thump of the haul.
  * Everything runs through the collection's effects bus, so the top bar's
  * mute and the volume setting apply. Nothing plays before the player has
  * pressed something, as browsers require.
@@ -118,6 +120,32 @@ export function pitSound(): PitSound {
     pop: () => tone(0, 0.09, "sine", 900, 1500, 0.18),
     munch: () => {
       for (let i = 0; i < 6; i++) hiss(i * 0.09, 0.05, "bandpass", 2200, 0.2, 4);
+    },
+    // Two soft scuffs on the turf, careful and close together.
+    footsteps: () => {
+      hiss(0, 0.07, "lowpass", 600, 0.1, 1.2);
+      hiss(0.16, 0.07, "lowpass", 520, 0.08, 1.2);
+    },
+    // A rope pulled tight: a dry, rising grind.
+    creak: () => {
+      tone(0, 0.32, "sawtooth", 140, 230, 0.05);
+      for (let i = 0; i < 5; i++) hiss(i * 0.055, 0.05, "bandpass", 1800 + i * 160, 0.07, 6);
+    },
+    // The stumble: a little squeak that slides up and tumbles down, like a startled voice without words.
+    whoa: () => {
+      tone(0, 0.16, "triangle", 520, 880, 0.1);
+      tone(0.14, 0.3, "triangle", 880, 420, 0.09);
+    },
+    haul: () => {
+      tone(0, 0.3, "sine", 150, 55, 0.5);
+      hiss(0, 0.25, "lowpass", 400, 0.22);
+      [392, 523.25, 659.25].forEach((f, i) => tone(0.2 + i * 0.09, 0.7, "sine", f, f, 0.13));
+    },
+    // Dusk: a low falling hum and an owl-ish hoot, far off.
+    dusk: () => {
+      tone(0, 1.2, "sine", 220, 147, 0.12);
+      tone(0.5, 0.35, "sine", 392, 370, 0.07);
+      tone(0.95, 0.5, "sine", 349, 330, 0.07);
     },
   };
 

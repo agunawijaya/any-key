@@ -1,8 +1,10 @@
 /*
  * Ten Turns in the Pit: the 1970s module against the original program,
  * the survival numbers recorded in docs/ten-turns/NOTES.md, Classic's fair
- * start, the Tactics solver against the engine, and proof that every
- * campaign pit and a run of Daily Pits can be survived with good play.
+ * start, the Tactics solver against the engine, proof that every campaign
+ * pit and a run of Daily Pits can be survived with good play, and Lifeline:
+ * every pit escapable with all three medals, and the stand-in players'
+ * escape rates near each chapter's target.
  *
  *   npx tsx scripts/check-ten-turns.ts          (everything, in parallel)
  *   npx tsx scripts/check-ten-turns.ts --quick  (fewer games per pit)
@@ -14,6 +16,10 @@ import { createRng } from "@/lib/kit/rng";
 import { classicStart, FAIR_FLOOR, playTurn as classicTurn, rabbitAfterDrop, type ClassicState, checkMove } from "@/lib/ten-turns/classic";
 import { dailyPitFor, FAIR_START, TOO_EASY } from "@/lib/ten-turns/daily";
 import { cellsInCircle, type Cell, DIRECTIONS, inCircle, kingDistance } from "@/lib/ten-turns/geometry";
+import { type LifelinePit, playLifelineTurn, startLifeline } from "@/lib/ten-turns/lifeline";
+import { LIFELINE_PITS } from "@/lib/ten-turns/lifelinePits";
+import { carelessPlayer, type LifelinePlayer, riskTaker, sensiblePlayer } from "@/lib/ten-turns/lifelinePolicy";
+import { solveLifeline } from "@/lib/ten-turns/lifelineSolver";
 import { classicModel, originalModel, originalMoves, ORIGINAL_ANGLES } from "@/lib/ten-turns/models";
 import { ALL_FIXED, AS_WRITTEN, drop as originalDrop, newGame, pounceAngle, pounceFrom, type Quirks, run, runTarget } from "@/lib/ten-turns/original";
 import { PITS } from "@/lib/ten-turns/pits";
@@ -29,10 +35,52 @@ const GAMES_PER_PIT = quick ? 60 : 200;
 const DAILY_DAYS = quick ? 6 : 24;
 const GAMES_PER_DAILY = quick ? 40 : 80;
 
+/** Lifeline: the sensible player's escape rate each chapter aims at, and how far below it the careless player must stay. */
+const LIFELINE_TARGET: Record<number, number> = { 1: 0.85, 2: 0.7, 3: 0.6, 4: 0.5 };
+const LIFELINE_TOLERANCE = 0.08;
+const LIFELINE_GAP = 0.2;
+const LIFELINE_GAMES = quick ? 200 : 1000;
+
 /* ---------- Jobs that run in worker threads ---------- */
 
-type Job = { kind: "pit"; id: string } | { kind: "daily"; day: number };
-type JobResult = { label: string; chapter: number; survived: number; untouched: number; spare: number; detail: string };
+type Job = { kind: "pit"; id: string } | { kind: "daily"; day: number } | { kind: "lifeline"; id: string };
+type LifelineResult = { quickest: number; withHat: number; allMedals: boolean; sensible: number; risky: number; careless: number; caught: number; hatSpent: number };
+type JobResult = { label: string; chapter: number; survived: number; untouched: number; spare: number; detail: string; lifeline?: LifelineResult };
+
+/** Escape rate of one stand-in player over many games of a pit; each game breaks the player's ties its own way. */
+function lifelineGames(pit: LifelinePit, player: LifelinePlayer, games: number) {
+  let out = 0;
+  let caught = 0;
+  let hatSpent = 0;
+  for (let g = 0; g < games; g++) {
+    const rng = createRng(`check/lifeline/${pit.id}/${g}`);
+    let state = startLifeline(pit);
+    while (!state.outcome) state = playLifelineTurn(state, player(state, rng)).state;
+    out += +(state.outcome === "escaped");
+    caught += +(state.outcome === "caught");
+    hatSpent += +!state.hat;
+  }
+  return { out: out / games, caught: caught / games, hatSpent: hatSpent / games };
+}
+
+function proveLifeline(pit: LifelinePit): LifelineResult {
+  const quickest = solveLifeline(pit);
+  const withHat = solveLifeline(pit, { keepHat: true });
+  const allMedals = solveLifeline(pit, { keepHat: true, by: pit.turns - 3 }).winnable;
+  const sensible = lifelineGames(pit, sensiblePlayer, LIFELINE_GAMES);
+  const risky = lifelineGames(pit, riskTaker, LIFELINE_GAMES);
+  const careless = lifelineGames(pit, carelessPlayer, LIFELINE_GAMES);
+  return {
+    quickest: quickest.winnable ? quickest.turn : 0,
+    withHat: withHat.winnable ? withHat.turn : 0,
+    allMedals,
+    sensible: sensible.out,
+    risky: risky.out,
+    careless: careless.out,
+    caught: Math.max(sensible.caught, careless.caught),
+    hatSpent: risky.hatSpent,
+  };
+}
 
 function proveGames(plan: PitPlan, games: number, label: string): Omit<JobResult, "chapter" | "detail"> & { drop: Cell } {
   const brain = brainFor(plan);
@@ -53,6 +101,10 @@ function proveGames(plan: PitPlan, games: number, label: string): Omit<JobResult
 }
 
 function runJob(job: Job): JobResult {
+  if (job.kind === "lifeline") {
+    const pit = LIFELINE_PITS.find((p) => p.id === job.id)!;
+    return { label: pit.id, chapter: pit.chapter, survived: 0, untouched: 0, spare: 0, detail: "", lifeline: proveLifeline(pit) };
+  }
   if (job.kind === "pit") {
     const plan = PITS.find((p) => p.id === job.id)!;
     const r = proveGames(plan, GAMES_PER_PIT, plan.id);
@@ -81,7 +133,8 @@ async function main() {
   checkClassic();
   checkSolverAgainstEngine();
   const results = await workers;
-  for (const r of results) {
+  checkLifeline(results.filter((r) => r.lifeline));
+  for (const r of results.filter((x) => !x.lifeline)) {
     const floor = PROOF_FLOOR[r.chapter];
     check(r.survived >= floor, `${r.label} survivable`, `policy survived ${pct(r.survived)} of games (floor ${pct(floor)}), untouched ${pct(r.untouched)}, tools to spare ${pct(r.spare)}; ${r.detail}`);
   }
@@ -90,7 +143,11 @@ async function main() {
 }
 
 function runInWorkers(): Promise<JobResult[]> {
-  const jobs: Job[] = [...PITS.map((p) => ({ kind: "pit", id: p.id }) as Job), ...Array.from({ length: DAILY_DAYS }, (_, day) => ({ kind: "daily", day }) as Job)];
+  const jobs: Job[] = [
+    ...LIFELINE_PITS.map((p) => ({ kind: "lifeline", id: p.id }) as Job),
+    ...PITS.map((p) => ({ kind: "pit", id: p.id }) as Job),
+    ...Array.from({ length: DAILY_DAYS }, (_, day) => ({ kind: "daily", day }) as Job),
+  ];
   const slots = Math.max(1, Math.min(availableParallelism() - 1, 8));
   const results: JobResult[] = [];
   let next = 0;
@@ -113,6 +170,27 @@ function runInWorkers(): Promise<JobResult[]> {
     };
     launch();
   });
+}
+
+/* ---------- Lifeline ---------- */
+
+function checkLifeline(results: JobResult[]) {
+  console.log("Lifeline");
+  const ordered = LIFELINE_PITS.map((p) => results.find((r) => r.label === p.id)!);
+  for (const r of ordered) {
+    const l = r.lifeline!;
+    check(l.withHat > 0, `${r.label} can be escaped with the hat still on`, `quickest escape turn ${l.quickest}, with the hat on turn ${l.withHat}`);
+    check(l.allMedals, `${r.label} can be escaped with all three medals at once`);
+    check(l.caught === 0, `${r.label}: neither the sensible nor the careless player is ever caught`);
+    console.log(`     sensible ${pct(l.sensible)}, risk-taker ${pct(l.risky)} (hat spent in ${pct(l.hatSpent)}), careless ${pct(l.careless)}`);
+  }
+  for (const [chapter, target] of Object.entries(LIFELINE_TARGET)) {
+    const pits = ordered.filter((r) => r.chapter === Number(chapter));
+    const sensible = pits.reduce((a, r) => a + r.lifeline!.sensible, 0) / pits.length;
+    const careless = pits.reduce((a, r) => a + r.lifeline!.careless, 0) / pits.length;
+    check(near(sensible, target, LIFELINE_TOLERANCE), `Lifeline chapter ${chapter}: the sensible player escapes about ${pct(target)}`, `${pct(sensible)} over ${pits.length} pits`);
+    check(sensible - careless >= LIFELINE_GAP, `Lifeline chapter ${chapter}: the careless player escapes at least ${Math.round(LIFELINE_GAP * 100)} points less`, `careless ${pct(careless)}`);
+  }
 }
 
 /* ---------- The 1970s module ---------- */

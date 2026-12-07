@@ -6,11 +6,11 @@
  */
 
 import { type Cell, inCircle, keyOf } from "@/lib/ten-turns/geometry";
-import type { PitCamera } from "../../scene/camera";
-import { type BoardView, type KidView, type RabbitView, type SceneFrame, type Spot, standingKid } from "../../scene/view";
+import type { PitCamera, Point3 } from "../../scene/camera";
+import { type BoardView, type KidView, type LifelineView, type RabbitView, type RescuerView, type SceneFrame, type Spot, standingKid } from "../../scene/view";
 import type { PitStyle, ReleaseMoment, ScreenSpot } from "../style";
-import { castShadow, circlingStars, critters, dustPuff, landingShadow, paperFinish, softEllipse } from "./fx";
-import { drawKid, STANDING, type KidPose } from "./kid";
+import { castShadow, circlingStars, critters, dustPuff, landingShadow, motionLines, paperFinish, softEllipse } from "./fx";
+import { bobbleHat, drawKid, STANDING, type KidPose } from "./kid";
 import { shout } from "./lettering";
 import { lookFor, type Look } from "./look";
 import { turnPage } from "./page";
@@ -19,10 +19,35 @@ import { paintPit, pitCamera, pitShape, type PitLayers, type PitShape } from "./
 import { boulder, burrow, cairn, carrot, carrotPatch, cellRing, intentArc, rustlingGrass } from "./props";
 import { drawFlatRabbit, drawLeapingRabbit, drawRabbit, RESTING } from "./rabbit";
 import { StorybookRelease } from "./release";
+import { drawGlovesOverRope, drawRescuer, FRIEND_STANDING, gripOf, type RescuerPose } from "./rescuer";
+import { drawRopeRun, ropeKnot, ropePath, ropeRuns, type RopeRun } from "./rope";
+import { dangerColor, dangerTiles, figureRing, footprints, RIM_PATH, ropeGoal, ropeSpots } from "./tiles";
 
-/** World units per rabbit unit and per kid unit: how big the figures stand in the pit. */
-export const RABBIT_SIZE = 1.7;
-export const KID_SIZE = 1.5;
+/**
+ * How big the figures stand, in floor units per unit of each figure's own
+ * drawing. Tactics' figures are big and tower over the cells; in Lifeline
+ * each one keeps to its cell, about a cell and a third tall, and the friend
+ * on the rim stands a head taller than the kid.
+ */
+export type FigureSizes = { rabbit: number; kid: number; friend: number };
+export const SIZES: Record<"tactics" | "lifeline", FigureSizes> = {
+  tactics: { rabbit: 1.7, kid: 1.5, friend: 1.38 },
+  lifeline: { rabbit: 0.66, kid: 0.78, friend: 0.84 },
+};
+
+/**
+ * The kid's grip on a held rope, in the kid's units: the middle of the two mittens, well clear of the bobble;
+ * half the gap between the mittens; and how far past the second mitten the rope's tail pokes out.
+ */
+const HAULED_GRIP = { x: 0, y: -2.2 };
+const GRIP_SPREAD = 0.12;
+const GRIP_TAIL = 0.2;
+
+/**
+ * The friend placed for one frame: where they stand, how they hold themselves, and their rope. `end` is the
+ * rope's knot, none while the kid holds on; `grip` is then where the kid's mittens close round it.
+ */
+type FriendLayout = { view: RescuerView; foot: Point3; pose: RescuerPose; facing: 1 | -1; near: boolean; runs: RopeRun[]; end: Point3 | null; grip: KidPose["hands"] | null };
 
 /** Ribbon colours for tunnel pairs, so you can tell which hole leads where. */
 const RIBBONS = ["#d8432e", "#2e7fd8", "#e8b63a"];
@@ -36,12 +61,15 @@ export class StorybookStyle implements PitStyle {
   private height = 1;
   private dpr = 1;
   private shape: PitShape = pitShape(10);
+  private size: FigureSizes = SIZES.tactics;
   private board: BoardView | null = null;
   private camera: PitCamera = pitCamera(1, 1);
   private layers: PitLayers | null = null;
   /** A sharp painting for a held zoom, made a moment after the zoom settles. */
   private zoomed: { key: string; camera: PitCamera; layers: PitLayers } | null = null;
   private zoomTimer = 0;
+  /** The zoom a sharp painting is being made for, so a held zoom asks for it once, not every frame. */
+  private zoomPending = "";
   private paper: CanvasPattern | null = null;
   private release: StorybookRelease;
   private current: PitCamera = this.camera;
@@ -69,10 +97,12 @@ export class StorybookStyle implements PitStyle {
   }
 
   setBoard(board: BoardView) {
-    const radiusChanged = !this.board || this.board.radius !== board.radius;
+    const layout = board.layout ?? "tactics";
+    const framingChanged = !this.board || this.board.radius !== board.radius || (this.board.layout ?? "tactics") !== layout;
     this.board = board;
-    if (radiusChanged) {
-      this.shape = pitShape(board.radius);
+    if (framingChanged) {
+      this.shape = pitShape(board.radius, layout);
+      this.size = SIZES[layout];
       this.repaint();
     }
   }
@@ -83,6 +113,7 @@ export class StorybookStyle implements PitStyle {
     this.current = this.camera;
     this.layers = paintPit(this.camera, this.look, this.width, this.height, this.dpr, this.shape);
     this.zoomed = null;
+    this.zoomPending = "";
     this.paper ??= this.ctx.createPattern(paperTile(256, 5), "repeat");
   }
 
@@ -139,6 +170,20 @@ export class StorybookStyle implements PitStyle {
     for (const c of frame.marks.targets) cellRing(ctx, look, at(c), "target");
     if (frame.marks.hover) cellRing(ctx, look, at(frame.marks.hover), "hover");
     if (frame.marks.refused) cellRing(ctx, look, at(frame.marks.refused.cell), "refused", frame.marks.refused.age, frame.marks.refused.shake);
+    const lifeline = frame.lifeline;
+    if (lifeline) {
+      ropeSpots(ctx, look, camera, lifeline.footprints, this.fonts.book);
+      dangerTiles(ctx, look, camera, lifeline.danger, t);
+      if (!lifeline.rope.held) ropeGoal(ctx, look, camera, lifeline.rope.end, lifeline.rope.raised, t);
+      this.figureRings(frame);
+    }
+    const friend = lifeline ? this.placeFriend(lifeline, frame.kid, t) : null;
+    if (friend) {
+      footprints(ctx, look, camera, this.shape, lifeline!.footprints, t);
+      if (look.night) this.friendLantern(friend);
+      for (const run of friend.runs) if (!run.above) this.drawRope(friend, run, t);
+      if (!friend.near) this.drawFriend(friend, t);
+    }
     for (const l of frame.effects.landing) {
       const p = at(l.at);
       landingShadow(ctx, look, p, p.scale * l.size, l.closeness);
@@ -148,7 +193,7 @@ export class StorybookStyle implements PitStyle {
     if (frame.kid && look.night && frame.kid.pose !== "hidden") this.lanternPool(frame.kid);
     // The rabbit's intent sits under the figures, so its arc seems to leave from behind the rabbit.
     for (const i of frame.marks.intents) {
-      const from = at(i.from, RABBIT_SIZE * 0.45);
+      const from = at(i.from, this.size.rabbit * 0.45);
       intentArc(ctx, look, from, at(i.to), from.scale * 1.9, i.first, t);
     }
 
@@ -162,7 +207,7 @@ export class StorybookStyle implements PitStyle {
     frame.rabbits.forEach((r) => items.push({ y: r.at.y - (r.pose === "leap" ? 0.6 : 0), draw: () => this.drawRabbit(r, t) }));
     if (frame.kid) {
       const kid = frame.kid;
-      items.push({ y: kid.at.y - 0.01, draw: () => this.drawKid(kid, t) });
+      items.push({ y: kid.at.y - 0.01, draw: () => this.drawKid(kid, t, friend?.grip ?? null) });
     }
     items.sort((a, b) => b.y - a.y);
     for (const item of items) item.draw();
@@ -176,14 +221,19 @@ export class StorybookStyle implements PitStyle {
       const p = at(s.at, s.lift);
       circlingStars(ctx, look, p, p.scale * s.size, t, 4);
     }
-    for (const f of frame.effects.flying) carrot(ctx, look, at(f.at, f.lift), f.lift, f.spin);
+    for (const f of frame.effects.flying) {
+      if (f.kind === "hat") this.flyingHat(at(f.at, f.lift), f.spin);
+      else carrot(ctx, look, at(f.at, f.lift), f.lift, f.spin);
+    }
     if (frame.effects.shout) {
       const s = frame.effects.shout;
       const p = at(s.at, s.lift);
-      shout(ctx, look, s.text, p, p.scale * 2.1, this.fonts.shout, s.age, p.scale * 0.45);
+      shout(ctx, look, s.text, p, p.scale * 2.1 * (s.size ?? 1), this.fonts.shout, s.age, p.scale * 0.45 * (s.size ?? 1));
     }
     this.drawLayer("foreground", frame.zoom);
+    if (friend?.near) this.drawFriend(friend, t);
     critters(ctx, look, this.width, this.height, t, look.night ? 16 : 5);
+    if (frame.effects.dusk) this.duskFalls(frame.effects.dusk);
     if (frame.effects.blackout > 0) this.blackout(frame);
     if (frame.effects.burp) this.burp(frame.effects.burp);
     if (frame.effects.pageTurn) {
@@ -212,10 +262,13 @@ export class StorybookStyle implements PitStyle {
       const near = this.zoomCamera(zoom);
       this.current = near;
       const key = zoomKey(zoom);
-      window.clearTimeout(this.zoomTimer);
-      this.zoomTimer = window.setTimeout(() => {
-        this.zoomed = { key, camera: near, layers: paintPit(near, this.look, this.width, this.height, this.dpr, this.shape) };
-      }, 180);
+      if (this.zoomPending !== key) {
+        this.zoomPending = key;
+        window.clearTimeout(this.zoomTimer);
+        this.zoomTimer = window.setTimeout(() => {
+          this.zoomed = { key, camera: near, layers: paintPit(near, this.look, this.width, this.height, this.dpr, this.shape) };
+        }, 180);
+      }
     }
     this.drawLayer("backdrop", zoom);
   }
@@ -242,30 +295,31 @@ export class StorybookStyle implements PitStyle {
     const look = this.look;
     const foot = this.current.project(kid.at.x, kid.at.y, 0);
     if (kid.lift > 0.05) {
-      const k = 1 / (1 + kid.lift * 0.22);
+      const k = (1 / (1 + kid.lift * 0.22)) * (this.size.kid / SIZES.tactics.kid);
       softEllipse(this.ctx, foot, foot.scale * 0.5 * k, foot.scale * 0.2 * k, 0, look.shadow, (look.night ? 0.5 : 0.36) * k, 0.6);
       return;
     }
-    const reach = ((1.6 * KID_SIZE) / Math.tan(look.lightElevation)) * 0.8;
+    const reach = ((1.6 * this.size.kid) / Math.tan(look.lightElevation)) * 0.8;
     const tip = this.current.project(kid.at.x - look.lightGround.x * reach, kid.at.y - look.lightGround.y * reach, 0);
-    castShadow(this.ctx, look, foot, tip, foot.scale * 0.9);
+    castShadow(this.ctx, look, foot, tip, foot.scale * 0.9 * (this.size.kid / SIZES.tactics.kid));
   }
 
   private rabbitShadow(r: RabbitView) {
     const look = this.look;
     const foot = this.current.project(r.at.x, r.at.y, 0);
+    const k = this.size.rabbit / SIZES.tactics.rabbit;
     if (r.pose === "flat") {
-      softEllipse(this.ctx, foot, foot.scale * 1.7, foot.scale * 0.55, 0, look.shadow, look.night ? 0.45 : 0.3, 0.6);
+      softEllipse(this.ctx, foot, foot.scale * 1.7 * k, foot.scale * 0.55 * k, 0, look.shadow, look.night ? 0.45 : 0.3, 0.6);
       return;
     }
     if (r.lift > 0.05) {
-      const k = 1 / (1 + r.lift * 0.22);
-      softEllipse(this.ctx, foot, foot.scale * 0.75 * k, foot.scale * 0.3 * k, 0, look.shadow, (look.night ? 0.55 : 0.4) * k, 0.6);
+      const fade = 1 / (1 + r.lift * 0.22);
+      softEllipse(this.ctx, foot, foot.scale * 0.75 * fade * k, foot.scale * 0.3 * fade * k, 0, look.shadow, (look.night ? 0.55 : 0.4) * fade, 0.6);
       return;
     }
-    const reach = ((1.3 * RABBIT_SIZE) / Math.tan(look.lightElevation)) * 0.8;
+    const reach = ((1.3 * this.size.rabbit) / Math.tan(look.lightElevation)) * 0.8;
     const tip = this.current.project(r.at.x - look.lightGround.x * reach, r.at.y - look.lightGround.y * reach, 0);
-    castShadow(this.ctx, look, foot, tip, foot.scale * 1.4);
+    castShadow(this.ctx, look, foot, tip, foot.scale * 1.4 * k);
   }
 
   /** By night the kid's lantern throws a warm pool round their feet. */
@@ -278,18 +332,139 @@ export class StorybookStyle implements PitStyle {
     ctx.restore();
   }
 
-  private drawKid(kid: KidView, time: number) {
+  private drawKid(kid: KidView, time: number, grip: KidPose["hands"] | null = null) {
     const ctx = this.ctx;
     const p = this.current.project(kid.at.x, kid.at.y, kid.lift);
     if (kid.pose === "hidden") {
       this.peekFromBurrow(p, time);
       return;
     }
+    if (kid.pose === "hauled" && kid.lift > 0.05) motionLines(ctx, this.look, { x: p.x, y: p.y + p.scale * 1.1 * this.size.kid }, { x: p.x, y: p.y + p.scale * 0.15 * this.size.kid }, p.scale * 0.6 * this.size.kid, 1);
     ctx.save();
     ctx.translate(p.x, p.y);
-    const s = p.scale * KID_SIZE;
+    const s = p.scale * this.size.kid;
     ctx.scale((s * kid.facing) / Math.sqrt(kid.squash), s * kid.squash);
-    drawKid(ctx, this.look, kidPose(kid, time));
+    drawKid(ctx, this.look, kidPose(kid, time, grip));
+    ctx.restore();
+  }
+
+  /** Lifeline: a ring on the ground under the kid and each rabbit, marking the one cell each stands on. */
+  private figureRings(frame: SceneFrame) {
+    const camera = this.current;
+    const kid = frame.kid;
+    if (kid && kid.lift < 0.05 && kid.pose !== "hidden") figureRing(this.ctx, camera.project(kid.at.x, kid.at.y, 0), this.look.kid.hat, this.look);
+    for (const r of frame.rabbits) {
+      if (r.lift > 0.1 || r.pose === "flat") continue;
+      figureRing(this.ctx, camera.project(r.at.x, r.at.y, 0), r.kind ? dangerColor(this.look, r.kind) : this.look.rabbit.rage, this.look);
+    }
+  }
+
+  /* ---------- Lifeline's friend and rope ---------- */
+
+  /** Where the friend stands this frame, which way they face, their pose, and the rope from their gloves. */
+  private placeFriend(lifeline: LifelineView, kid: KidView | null, time: number): FriendLayout {
+    const view = lifeline.rescuer;
+    const r = this.shape.rim + RIM_PATH;
+    const foot = { x: Math.cos(view.angle) * r, y: Math.sin(view.angle) * r, z: this.shape.depth };
+    // Facing the pit: from the front on the far side, from behind on the near side.
+    const near = Math.sin(view.angle) < -0.2;
+    const sideways = -Math.sin(view.angle) * view.heading;
+    const facing: 1 | -1 = Math.abs(sideways) < 0.2 ? (Math.cos(view.angle) > 0 ? -1 : 1) : sideways > 0 ? 1 : -1;
+    // Under reduced motion the friend's clock stops: poses change, but nothing sways, wobbles or windmills.
+    const clock = view.still ? 0 : time;
+    const pose = friendPose(view.still ? { ...view, age: view.pose === "relief" ? 1 : 0, stride: 0 } : view, near, clock);
+    // The gloves in the world. The friend is drawn upright on the screen, so the gloves are found on screen and put back
+    // in the world on the line of sight through them, at the height they would have if the friend stood up in the world.
+    const grip = gripOf(pose);
+    const standing = this.current.project(foot.x, foot.y, foot.z);
+    const s = standing.scale * this.size.friend;
+    const glovesUp = foot.z - (grip.y * this.size.friend) / Math.cos(this.current.spec.pitch);
+    const hands = { ...this.current.toPlane(standing.x + grip.x * s * facing, standing.y + grip.y * s, glovesUp), z: glovesUp };
+    const sway = view.still ? 0 : view.pose === "whoa" ? Math.sin(time * 9) * 1.4 : view.pose === "walk" ? Math.sin(view.stride * Math.PI * 2) * 0.35 : Math.sin(time * 1.3) * 0.15;
+    const held = lifeline.rope.held && kid ? this.kidOnRope(kid, this.current.project(hands.x, hands.y, hands.z)) : null;
+    const path = ropePath(this.shape, view.angle, hands, held ? { ...lifeline.rope, end: held.rope[0], lift: held.rope[0].z } : lifeline.rope, sway, held?.rope.slice(1));
+    return { view, foot, pose, facing, near, runs: ropeRuns(this.current, this.shape, path), end: held ? null : (path[path.length - 1] ?? null), grip: held?.hands ?? null };
+  }
+
+  /**
+   * The kid's grip on the held rope. The two mittens sit one behind the other on the line to the friend's
+   * gloves, so the cord runs straight through both fists and pokes out a little past the second. Returns the
+   * mittens in the kid's units, for the pose, and the cord through them as world points, for the rope. The
+   * kid is drawn upright on the screen, so each point is found on screen first and put back in the world on
+   * the line of sight through it, at the height it would have if the kid stood up in the world, but never
+   * higher than a little over the rim, below the friend's gloves, so the rope runs down to the kid.
+   */
+  private kidOnRope(kid: KidView, gloves: Pt): { hands: KidPose["hands"]; rope: Point3[] } {
+    const p = this.current.project(kid.at.x, kid.at.y, kid.lift);
+    const s = p.scale * this.size.kid;
+    const across = (s * kid.facing) / Math.sqrt(kid.squash);
+    const down = s * kid.squash;
+    const toward = { x: (gloves.x - p.x) / across - HAULED_GRIP.x, y: (gloves.y - p.y) / down - HAULED_GRIP.y };
+    const length = Math.hypot(toward.x, toward.y) || 1;
+    const along = (k: number) => ({ x: HAULED_GRIP.x + (toward.x / length) * k, y: HAULED_GRIP.y + (toward.y / length) * k });
+    const lead = along(GRIP_SPREAD);
+    const trail = along(-GRIP_SPREAD);
+    const rise = this.size.kid / Math.cos(this.current.spec.pitch);
+    const toWorld = (q: Pt): Point3 => {
+      const z = Math.min(this.shape.depth + 1, kid.lift - q.y * rise);
+      return { ...this.current.toPlane(p.x + q.x * across, p.y + q.y * down, z), z };
+    };
+    return {
+      hands: toward.x < 0 ? { left: lead, right: trail } : { left: trail, right: lead },
+      rope: [lead, trail, along(-GRIP_SPREAD - GRIP_TAIL)].map(toWorld),
+    };
+  }
+
+  private drawRope(friend: FriendLayout, run: RopeRun, time: number) {
+    drawRopeRun(this.ctx, this.look, this.current, run, 0.075);
+    const last = run.points[run.points.length - 1];
+    if (friend.end && last === friend.end) {
+      const before = run.points[run.points.length - 2];
+      ropeKnot(this.ctx, this.look, this.current.project(last.x, last.y, last.z), this.current.project(before.x, before.y, before.z), time);
+    }
+  }
+
+  private drawFriend(friend: FriendLayout, time: number) {
+    const ctx = this.ctx;
+    const p = this.current.project(friend.foot.x, friend.foot.y, friend.foot.z);
+    const look = this.look;
+    softEllipse(ctx, { x: p.x, y: p.y + p.scale * 0.04 }, p.scale * 0.55, p.scale * 0.18, 0, look.shadow, look.night ? 0.5 : 0.34, 0.6);
+    const s = p.scale * this.size.friend;
+    const standThere = () => {
+      ctx.translate(p.x, p.y);
+      if (friend.view.pose === "relief") {
+        // Flat on their back in the grass, from a sitting topple.
+        const fall = Math.min(1, friend.view.age / 0.35);
+        ctx.rotate(-friend.facing * fall * 1.42);
+        ctx.translate(friend.facing * fall * p.scale * 0.15, 0);
+      }
+      ctx.scale(s * friend.facing, s);
+    };
+    ctx.save();
+    standThere();
+    drawRescuer(ctx, look, friend.pose, look.night);
+    ctx.restore();
+    const above = friend.runs.filter((run) => run.above);
+    for (const run of above) this.drawRope(friend, run, time);
+    if (above.length === 0) return;
+    ctx.save();
+    standThere();
+    drawGlovesOverRope(ctx, look, friend.pose);
+    ctx.restore();
+  }
+
+  /** By night the friend's lantern lights the turf round them and the edge of the pit below. */
+  private friendLantern(friend: FriendLayout) {
+    const ctx = this.ctx;
+    const feet = this.current.project(friend.foot.x, friend.foot.y, friend.foot.z);
+    const inward = { x: -Math.cos(friend.view.angle), y: -Math.sin(friend.view.angle) };
+    const lip = this.current.project(friend.foot.x + inward.x * (RIM_PATH + 0.5), friend.foot.y + inward.y * (RIM_PATH + 0.5), this.shape.depth * 0.6);
+    const below = this.current.project(friend.foot.x + inward.x * (RIM_PATH + 2.6), friend.foot.y + inward.y * (RIM_PATH + 2.6), 0);
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    softEllipse(ctx, feet, feet.scale * 2.6, feet.scale * 1.3, 0, "#ff9f45", 0.24, 0.95);
+    softEllipse(ctx, lip, lip.scale * 2.6, lip.scale * 1.7, 0, "#ff9f45", 0.22, 0.95);
+    softEllipse(ctx, below, below.scale * 2.2, below.scale * 1.1, 0, "#ff9f45", 0.16, 0.95);
     ctx.restore();
   }
 
@@ -332,27 +507,35 @@ export class StorybookStyle implements PitStyle {
     ctx.restore();
   }
 
+  /** The look for one rabbit: Lifeline's Knight and Long-ear wear their own coats. */
+  private rabbitLook(r: RabbitView): Look {
+    if (r.kind === "knight") return { ...this.look, rabbit: { ...this.look.rabbit, ...this.look.coats.knight } };
+    if (r.kind === "long-ear") return { ...this.look, rabbit: { ...this.look.rabbit, ...this.look.coats.longEar } };
+    return this.look;
+  }
+
   private drawRabbit(r: RabbitView, time: number) {
     const ctx = this.ctx;
-    const look = this.look;
+    const look = this.rabbitLook(r);
+    const ears = r.kind === "long-ear" ? 1.45 : 1;
     if (r.pose === "flat") {
       const p = this.current.project(r.at.x, r.at.y, 0);
       ctx.save();
       ctx.translate(p.x, p.y);
-      ctx.scale(p.scale * RABBIT_SIZE * r.facing, p.scale * RABBIT_SIZE);
+      ctx.scale(p.scale * this.size.rabbit * r.facing, p.scale * this.size.rabbit);
       drawFlatRabbit(ctx, look, r.flat, time);
       ctx.restore();
       return;
     }
     if (r.pose === "leap") {
-      const p = this.current.project(r.at.x, r.at.y, r.lift + 0.55 * RABBIT_SIZE);
+      const p = this.current.project(r.at.x, r.at.y, r.lift + 0.55 * this.size.rabbit);
       const loom = 1 + r.lift * 0.045;
       const f = r.flight;
       const pitch = f < 0.5 ? -0.45 + 0.9 * f : (f - 0.5) * 1.2;
       ctx.save();
       ctx.translate(p.x, p.y);
-      ctx.scale(p.scale * RABBIT_SIZE * loom * r.facing, p.scale * RABBIT_SIZE * loom);
-      drawLeapingRabbit(ctx, look, { stretch: 1 + 0.32 * Math.sin(Math.PI * f), pitch, mouth: r.mouth, menace: r.menace, look: r.look, time, wearsHat: r.hat });
+      ctx.scale(p.scale * this.size.rabbit * loom * r.facing, p.scale * this.size.rabbit * loom);
+      drawLeapingRabbit(ctx, look, { stretch: 1 + 0.32 * Math.sin(Math.PI * f), pitch, mouth: r.mouth, menace: r.menace, look: r.look, time, wearsHat: r.hat, ears });
       ctx.restore();
       return;
     }
@@ -360,7 +543,7 @@ export class StorybookStyle implements PitStyle {
     const loom = 1 + r.lift * 0.045;
     ctx.save();
     ctx.translate(p.x, p.y);
-    ctx.scale(p.scale * RABBIT_SIZE * loom * r.facing, p.scale * RABBIT_SIZE * loom);
+    ctx.scale(p.scale * this.size.rabbit * loom * r.facing, p.scale * this.size.rabbit * loom);
     const chewing = r.pose === "eat" ? Math.abs(Math.sin(time * 9)) * 0.3 : 0;
     drawRabbit(ctx, look, {
       ...RESTING,
@@ -374,18 +557,45 @@ export class StorybookStyle implements PitStyle {
       blink: r.pose === "stunned" ? 1 : (time * 0.37 + r.at.x * 0.13) % 3.1 < 0.12 ? 1 : 0,
       nose: r.pose === "sit" ? Math.sin(time * 17 + r.at.y) * (Math.sin(time * 0.8) > 0.3 ? 1 : 0) : 0,
       wearsHat: r.hat,
+      ears,
     });
     ctx.restore();
     if (r.pose === "eat") {
-      const paws = this.current.project(r.at.x + 0.25 * r.facing, r.at.y - 0.05, 0.45 * RABBIT_SIZE);
+      const paws = this.current.project(r.at.x + 0.25 * r.facing, r.at.y - 0.05, 0.45 * this.size.rabbit);
       carrot(ctx, look, paws, 1, -0.9 * r.facing);
     }
+  }
+
+  /** Lifeline's bobble hat, knocked off by a bonk and tumbling through the air. */
+  private flyingHat(p: ScreenSpot, spin: number) {
+    const ctx = this.ctx;
+    const s = p.scale * this.size.kid;
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(spin);
+    ctx.scale(s, s);
+    ctx.translate(0, 1.42);
+    bobbleHat(ctx, this.look);
+    ctx.restore();
+  }
+
+  /** Dusk in Lifeline: the evening comes down over the pit as a warm, darkening wash. */
+  private duskFalls(amount: number) {
+    const ctx = this.ctx;
+    const glow = ctx.createLinearGradient(0, 0, 0, this.height);
+    glow.addColorStop(0, `rgb(60 30 90 / ${0.55 * amount})`);
+    glow.addColorStop(0.55, `rgb(150 70 70 / ${0.35 * amount})`);
+    glow.addColorStop(1, `rgb(20 12 40 / ${0.6 * amount})`);
+    ctx.save();
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, this.width, this.height);
+    ctx.restore();
   }
 
   /** After a crunch, in the dark: a small, satisfied word. */
   private burp(burp: { at: Spot; age: number }) {
     const ctx = this.ctx;
-    const p = this.current.project(burp.at.x, burp.at.y, 1.6 * RABBIT_SIZE);
+    const p = this.current.project(burp.at.x, burp.at.y, 1.6 * this.size.rabbit);
     const size = Math.max(18, p.scale * 0.55);
     ctx.save();
     ctx.globalAlpha = Math.min(1, burp.age * 3);
@@ -400,7 +610,7 @@ export class StorybookStyle implements PitStyle {
   private blackout(frame: SceneFrame) {
     const ctx = this.ctx;
     const r = frame.rabbits[0];
-    const centre = r ? this.current.project(r.at.x, r.at.y, 0.6 * RABBIT_SIZE) : { x: this.width / 2, y: this.height / 2, scale: 40 };
+    const centre = r ? this.current.project(r.at.x, r.at.y, 0.6 * this.size.rabbit) : { x: this.width / 2, y: this.height / 2, scale: 40 };
     const reach = Math.hypot(this.width, this.height) * (1 - frame.effects.blackout) + centre.scale * 1.2 * (1 - frame.effects.blackout);
     ctx.save();
     ctx.fillStyle = this.look.night ? "#03040a" : "#1a1210";
@@ -416,8 +626,8 @@ const BURP = "burp.";
 
 const zoomKey = (zoom: Zoom) => `${zoom.factor.toFixed(3)}/${zoom.focus.x.toFixed(2)},${zoom.focus.y.toFixed(2)}`;
 
-/** The kid's body for each pose the play screens ask for. */
-function kidPose(kid: KidView, time: number): KidPose {
+/** The kid's body for each pose the play screens ask for; `grip` places the mittens on a held rope. */
+function kidPose(kid: KidView, time: number, grip: KidPose["hands"] | null = null): KidPose {
   const base: KidPose = { ...STANDING, face: kid.mood, look: kid.look, time, hat: kid.hat };
   const sway = Math.sin(time * 2.2) * 0.015;
   switch (kid.pose) {
@@ -431,7 +641,62 @@ function kidPose(kid: KidView, time: number): KidPose {
       return { ...base, hands: { left: { x: -0.42, y: -0.62 }, right: { x: 0.5, y: -1.2 + Math.sin(time * 8) * 0.06 } }, legs: "sit", wind: { x: 0.25, y: 0.1 } };
     case "cheer":
       return { ...base, hands: { left: { x: -0.62, y: -1.62 + Math.sin(time * 6) * 0.05 }, right: { x: 0.64, y: -1.66 - Math.sin(time * 6) * 0.05 } }, wind: { x: 0.55, y: 0.1 } };
+    case "hauled":
+      // Both arms up, the mittens one behind the other on the rope; off the floor the knees bend and the legs dangle.
+      return { ...base, hands: grip ?? { left: { x: HAULED_GRIP.x - GRIP_SPREAD, y: HAULED_GRIP.y }, right: { x: HAULED_GRIP.x + GRIP_SPREAD, y: HAULED_GRIP.y } }, armsUp: true, legs: kid.lift > 0.05 ? "dangle" : "stand", stride: Math.sin(time * 4), wind: { x: 0.15, y: -0.6 } };
     default:
       return { ...base, hands: { left: { x: -0.33, y: -0.36 + sway }, right: { x: 0.33, y: -0.36 - sway } } };
+  }
+}
+
+/** The friend's body for each thing the play screens ask of them. */
+function friendPose(view: RescuerView, back: boolean, time: number): RescuerPose {
+  const base: RescuerPose = { ...FRIEND_STANDING, back, time };
+  const t = view.age;
+  switch (view.pose) {
+    case "walk": {
+      // A careful sideways shuffle: the leading boot steps out, the other follows it in.
+      const phase = view.stride * Math.PI * 2;
+      const lead = { x: 0.13 + Math.max(0, Math.sin(phase)) * 0.12, y: -Math.max(0, Math.sin(phase)) * 0.07 };
+      const follow = { x: -0.13 + Math.max(0, -Math.sin(phase)) * 0.1, y: -Math.max(0, -Math.sin(phase)) * 0.05 };
+      const bob = Math.abs(Math.sin(phase)) * 0.02;
+      return { ...base, feet: { left: follow, right: lead }, hop: bob, lean: Math.sin(phase) * 0.04, look: { x: 0.2, y: 0.6 }, hands: { left: { x: -0.1, y: -0.98 + bob }, right: { x: 0.13, y: -1.0 - bob } } };
+    }
+    case "whoa": {
+      // Arms windmilling (one flung high, one low), a boot kicked up, teetering back from the edge.
+      const spin = time * 11;
+      const circle = (centre: { x: number; y: number }, offset: number) => ({ x: centre.x + Math.cos(spin + offset) * 0.1, y: centre.y + Math.sin(spin + offset) * 0.1 });
+      const teeter = Math.sin(time * 5) * 0.06;
+      return {
+        ...base,
+        face: "whoa",
+        look: { x: 0, y: -0.5 },
+        lean: -0.2 + teeter,
+        feet: { left: { x: -0.32, y: -0.3 }, right: { x: 0.08, y: 0 } },
+        hands: { left: circle({ x: -0.58, y: -1.78 }, 0), right: circle({ x: 0.56, y: -1.02 }, Math.PI) },
+        wind: { x: -0.6, y: 0.35 },
+        wobble: true,
+      };
+    }
+    case "yank": {
+      // A startled jump back, the rope whipped up overhead.
+      const jump = Math.sin(Math.PI * Math.min(1, t / 0.45)) * 0.28;
+      return { ...base, face: "whoa", look: { x: 0, y: 0.7 }, hop: jump, hands: { left: { x: -0.16, y: -2.0 }, right: { x: 0.14, y: -2.08 } }, feet: { left: { x: -0.18, y: -jump * 0.3 }, right: { x: 0.16, y: 0 } }, wind: { x: 0.2, y: 0.5 } };
+    }
+    case "haul": {
+      // Heels dug in, knees bent, hand over hand.
+      const pull = Math.sin(time * 7);
+      return { ...base, face: "strain", crouch: 0.75, lean: -0.08 + pull * 0.04, feet: { left: { x: -0.3, y: 0 }, right: { x: 0.3, y: 0 } }, hands: { left: { x: -0.06, y: -1.18 + pull * 0.14 }, right: { x: 0.08, y: -1.18 - pull * 0.14 } }, wind: { x: 0.3, y: 0 } };
+    }
+    case "relief":
+      return { ...base, face: "joy", hands: { left: { x: -0.55, y: -1.5 }, right: { x: 0.58, y: -1.55 } }, feet: { left: { x: -0.2, y: -0.12 }, right: { x: 0.22, y: -0.05 } }, wind: { x: 0.4, y: 0 } };
+    default: {
+      // Now and then a peek over the edge, and a flinch back from it.
+      const beat = t % 4.2;
+      if (beat > 1.4 && beat < 2.4) return { ...base, face: "peek", crouch: 0.12, look: { x: 0, y: 1 }, hands: { left: { x: -0.1, y: -0.92 }, right: { x: 0.12, y: -0.94 } } };
+      if (beat >= 2.4 && beat < 2.75) return { ...base, face: "whoa", hop: 0.04, look: { x: 0, y: -0.3 }, hands: { left: { x: -0.16, y: -1.22 }, right: { x: 0.14, y: -1.24 } } };
+      const sway = Math.sin(time * 1.8) * 0.02;
+      return { ...base, lean: sway, look: { x: Math.sin(time * 0.7) * 0.4, y: 0.4 } };
+    }
   }
 }

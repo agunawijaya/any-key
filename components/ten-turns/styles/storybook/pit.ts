@@ -19,9 +19,22 @@ export type PitShape = {
   floor: number;
   depth: number;
   rim: number;
+  /** Faint dots pressed into the floor at each cell, or an inked grid of cells as well. */
+  grid: "dots" | "lines";
+  /** How tall someone standing on the far rim is drawn, in screen units of the floor: 0 when nobody does. */
+  headroom: number;
 };
 
-export const pitShape = (lattice: number): PitShape => ({ lattice, floor: lattice + 0.85, depth: 3.3, rim: lattice + 2.95 });
+/**
+ * The pit for a layout. Tactics has big figures in a deep bowl. Lifeline has
+ * one small figure to a cell, so its bowl is shallower (the cells come out
+ * bigger on screen), the cells are inked as a grid, and the picture leaves
+ * room for the friend on the far rim.
+ */
+export const pitShape = (lattice: number, layout: "tactics" | "lifeline" = "tactics"): PitShape =>
+  layout === "lifeline"
+    ? { lattice, floor: lattice + 0.6, depth: 2.0, rim: lattice + 1.9, grid: "lines", headroom: 1.85 }
+    : { lattice, floor: lattice + 0.85, depth: 3.3, rim: lattice + 2.95, grid: "dots", headroom: 0 };
 
 /** The original's pit, radius 10. */
 export const PIT = pitShape(10);
@@ -30,11 +43,16 @@ export const PIT = pitShape(10);
 export const wallRadius = (shape: PitShape, z: number) => shape.floor + (shape.rim - shape.floor) * (z / shape.depth);
 
 export function pitCamera(width: number, height: number, shape: PitShape = PIT): PitCamera {
-  const camera = new PitCamera({ pitch: (54 * Math.PI) / 180, distance: 66 });
+  const pitch = (54 * Math.PI) / 180;
+  const camera = new PitCamera({ pitch, distance: 66 });
+  // Figures stand upright on the screen, so a figure this tall reaches as high as a point this far above the ground.
+  const head = shape.headroom / Math.cos(pitch) + 0.3;
   const rim: { x: number; y: number; z: number }[] = [];
   for (let i = 0; i < 64; i++) {
     const a = (i / 64) * Math.PI * 2;
     rim.push({ x: Math.cos(a) * (shape.rim + 0.2), y: Math.sin(a) * (shape.rim + 0.2), z: shape.depth });
+    // Room for a figure standing on the far side of the rim, head and all.
+    if (shape.headroom && Math.sin(a) > 0) rim.push({ x: Math.cos(a) * (shape.rim + 0.6), y: Math.sin(a) * (shape.rim + 0.6), z: shape.depth + head });
   }
   camera.fit(rim, { left: width * 0.14, top: height * 0.045, width: width * 0.72, height: height * 0.92 });
   return camera;
@@ -58,7 +76,7 @@ function polygon(ctx: CanvasRenderingContext2D, pts: Pt[]) {
 }
 
 /** Does the inside of the wall at this angle and height face the camera? */
-function wallFacesCamera(camera: PitCamera, shape: PitShape, angle: number, z: number) {
+export function wallFacesCamera(camera: PitCamera, shape: PitShape, angle: number, z: number) {
   const r = wallRadius(shape, z);
   const run = shape.rim - shape.floor;
   const normal = { x: -Math.cos(angle) * shape.depth, y: -Math.sin(angle) * shape.depth, z: run };
@@ -69,7 +87,7 @@ function wallFacesCamera(camera: PitCamera, shape: PitShape, angle: number, z: n
 export type PitLayers = { backdrop: HTMLCanvasElement; foreground: HTMLCanvasElement };
 
 /** Paints the meadow and the pit for one size and one look. */
-export function paintPit(camera: PitCamera, look: Look, width: number, height: number, dpr: number, shape: PitShape = PIT, options: { grid?: boolean } = {}, seed = 7): PitLayers {
+export function paintPit(camera: PitCamera, look: Look, width: number, height: number, dpr: number, shape: PitShape = PIT, seed = 7): PitLayers {
   const make = () => {
     const canvas = document.createElement("canvas");
     canvas.width = Math.round(width * dpr);
@@ -88,7 +106,7 @@ export function paintPit(camera: PitCamera, look: Look, width: number, height: n
   polygon(back.ctx, rimRing);
   back.ctx.clip();
   walls(back.ctx, camera, shape, look, seed);
-  floor(back.ctx, camera, shape, look, seed, options.grid ?? true);
+  floor(back.ctx, camera, shape, look, seed);
   back.ctx.restore();
   rimEdge(back.ctx, front.ctx, camera, shape, look, rimRing, seed);
   grade(back.ctx, look, width, height);
@@ -352,7 +370,7 @@ function acornIn(ctx: CanvasRenderingContext2D, look: Look, x: number, y: number
 
 /* ---------- The floor ---------- */
 
-function floor(ctx: CanvasRenderingContext2D, camera: PitCamera, shape: PitShape, look: Look, seed: number, grid: boolean) {
+function floor(ctx: CanvasRenderingContext2D, camera: PitCamera, shape: PitShape, look: Look, seed: number) {
   const f = look.floor;
   const edge = ring(camera, shape.floor, 0, 200);
   ctx.save();
@@ -405,7 +423,8 @@ function floor(ctx: CanvasRenderingContext2D, camera: PitCamera, shape: PitShape
     }
     ctx.stroke();
   }
-  if (grid) stepMarks(ctx, camera, shape, look);
+  if (shape.grid === "lines") cellGrid(ctx, camera, shape, look);
+  stepMarks(ctx, camera, shape, look);
   blooms(ctx, camera, look, shape.floor, seed);
   rabbitTracks(ctx, camera, look, seed);
   lostThings(ctx, camera, look);
@@ -458,6 +477,36 @@ function floor(ctx: CanvasRenderingContext2D, camera: PitCamera, shape: PitShape
   polygon(ctx, edge);
   ctx.stroke();
   ctx.restore();
+  ctx.restore();
+}
+
+/**
+ * Lifeline's cells, inked on the floor as a quiet grid: one thin line along
+ * each edge between cells, where at least one of the two is in the pit, so
+ * the grid stops in steps at the wall the way the cells do.
+ */
+function cellGrid(ctx: CanvasRenderingContext2D, camera: PitCamera, shape: PitShape, look: Look) {
+  const r = Math.floor(shape.lattice);
+  const inPit = (x: number, y: number) => x * x + y * y <= shape.lattice * shape.lattice;
+  ctx.save();
+  ctx.strokeStyle = alpha(look.ink, look.night ? 0.3 : 0.2);
+  ctx.lineWidth = Math.max(0.8, camera.project(0, 0).scale * 0.022);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  const edge = (x0: number, y0: number, x1: number, y1: number) => {
+    const a = camera.project(x0, y0, 0);
+    const b = camera.project(x1, y1, 0);
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+  };
+  for (let y = -r - 1; y <= r; y++) {
+    for (let x = -r - 1; x <= r; x++) {
+      // The edge between (x, y) and its neighbour to the east, and to the north.
+      if (inPit(x, y) || inPit(x + 1, y)) edge(x + 0.5, y - 0.5, x + 0.5, y + 0.5);
+      if (inPit(x, y) || inPit(x, y + 1)) edge(x - 0.5, y + 0.5, x + 0.5, y + 0.5);
+    }
+  }
+  ctx.stroke();
   ctx.restore();
 }
 

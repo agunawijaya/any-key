@@ -7,6 +7,7 @@
  */
 
 import type { Cell } from "@/lib/ten-turns/geometry";
+import type { RabbitKind } from "@/lib/ten-turns/lifeline";
 import type { Temperament } from "@/lib/ten-turns/tactics";
 
 /** A point on the pit floor; actors move smoothly between cells, so it need not be whole. */
@@ -19,8 +20,8 @@ export type KidView = {
   /** Height above the floor, in pit units: falling at the drop, hopping between cells. */
   lift: number;
   mood: Mood;
-  /** stand, a step in progress, cowering, falling at the drop, sitting (on a squashed rabbit), cheering, hidden in a burrow. */
-  pose: "stand" | "step" | "cower" | "fall" | "sit" | "cheer" | "hidden";
+  /** stand, a step in progress, cowering, falling at the drop, sitting (on a squashed rabbit), cheering, hidden in a burrow, holding the rope to be hauled out. */
+  pose: "stand" | "step" | "cower" | "fall" | "sit" | "cheer" | "hidden" | "hauled";
   facing: 1 | -1;
   hat: boolean;
   /** Where the eyes look, -1 to 1 each way. */
@@ -33,6 +34,8 @@ export type RabbitView = {
   at: Spot;
   lift: number;
   temperament: Temperament;
+  /** Lifeline's rabbits come in kinds that look different; Tactics rabbits leave it out. */
+  kind?: RabbitKind;
   /** sitting, crouched to pounce, in mid-leap, flattened, eating a carrot, stunned after a bonk. */
   pose: "sit" | "crouch" | "leap" | "flat" | "eat" | "stunned";
   facing: 1 | -1;
@@ -61,6 +64,11 @@ export type BoardView = {
   patches: Cell[];
   stones: Cell[];
   carrots: Cell[];
+  /**
+   * "lifeline": one figure to a cell (each about a cell and a third tall), a shallower pit with its
+   * cells inked as a grid, a ring under each figure, and room above the far rim for the friend.
+   */
+  layout?: "tactics" | "lifeline";
 };
 
 export type IntentMark = {
@@ -90,16 +98,55 @@ export type EffectsView = {
   landing: { at: Spot; closeness: number; size: number }[];
   /** Stars round a dizzy head (a squashed or stunned rabbit). */
   stars: { at: Spot; lift: number; size: number }[];
-  shout: { text: string; at: Spot; lift: number; age: number } | null;
+  shout: { text: string; at: Spot; lift: number; age: number; size?: number } | null;
   /** 0 to 1: the page turning to the next one, which has a little picture of what just happened. */
   pageTurn: { amount: number; title: string; line: string; picture: "squish" } | null;
   /** 0 to 1: darkness closing in for a crunch. */
   blackout: number;
   /** A small word from the rabbit after a crunch. */
   burp: { at: Spot; age: number } | null;
-  /** Things in the air: a tossed carrot, one pulled from its patch. */
-  flying: { at: Spot; lift: number; spin: number }[];
+  /** Things in the air: a tossed carrot, one pulled from its patch, Lifeline's hat knocked flying. */
+  flying: { at: Spot; lift: number; spin: number; kind?: "carrot" | "hat" }[];
+  /** Lifeline's dusk, 0 to 1: the light going and your friend heading home. */
+  dusk?: number;
 };
+
+/** Lifeline's friend on the rim. */
+export type RescuerView = {
+  /** Where they stand round the rim, in radians from the east, anticlockwise. */
+  angle: number;
+  /** Which way round the rim they walk: 1 anticlockwise. */
+  heading: 1 | -1;
+  /** idle peeks over the edge; walk shuffles along it; whoa is the stumble; yank, haul and relief tell the end of a pit. */
+  pose: "idle" | "walk" | "whoa" | "yank" | "haul" | "relief";
+  /** Seconds since the pose began, for its own timing. */
+  age: number;
+  /** Walking: how far through the step, 0 to 1. */
+  stride: number;
+  /** Reduced motion: no sway, wobble or windmilling; every pose holds still. */
+  still?: boolean;
+};
+
+export type RopeView = {
+  /** Where the knotted end lies: the rope cell, or the kid's hands as they are hauled up. */
+  end: Spot;
+  /** The end's height above the floor. */
+  lift: number;
+  /** 0 hanging into the cell, 1 yanked up out of the pit. */
+  raised: number;
+  /** 0 hanging loose, 1 pulled tight. */
+  taut: number;
+  /** The kid is holding on: the end goes to their mittens, wherever the kid is drawn, instead of `end` and `lift`. */
+  held?: boolean;
+};
+
+/** One of the friend's next spots on the rim, faint as it is far off, and the cell the rope will hang into from there. */
+export type FootprintView = { angle: number; cell: Cell; heading: 1 | -1; strength: number; wobble: number };
+
+/** The cells one rabbit could land on next; `nip` is the crouch's extra ring. */
+export type DangerView = { kind: RabbitKind; cells: Cell[]; nip: Cell[] };
+
+export type LifelineView = { rescuer: RescuerView; rope: RopeView; footprints: FootprintView[]; danger: DangerView[] };
 
 export type SceneFrame = {
   time: number;
@@ -110,6 +157,8 @@ export type SceneFrame = {
   effects: EffectsView;
   /** Pushes the camera in on a spot for a big moment: 1 shows the whole pit. */
   zoom: { factor: number; focus: Spot };
+  /** Lifeline only: the friend, the rope and what the rabbits threaten. */
+  lifeline?: LifelineView;
 };
 
 export const noMarks = (): MarksView => ({ intents: [], reachable: [], hover: null, targets: [], rustle: null, refused: null });

@@ -21,12 +21,17 @@ flowchart LR
         policy[tacticsPolicy.ts<br/>tools, one turn ahead]
         daily[daily.ts<br/>+ daily.worker.ts]
         progress[progress.ts<br/>awards.ts, share.ts]
+        lifeline[lifeline.ts<br/>Lifeline's engine]
+        lpits[lifelinePits.ts<br/>15 pits]
+        lsolver[lifelineSolver.ts<br/>lifelinePolicy.ts]
     end
     subgraph play["components/ten-turns (play)"]
         root[TenTurns.tsx<br/>screens]
         pitscreen[PitScreen.tsx]
+        lscreen[LifelineScreen.tsx<br/>ChapterMap.tsx]
         terminal[Terminal1970s.tsx<br/>desk1970s.ts]
         choreo[play/choreography.ts<br/>play/director.ts]
+        lbeats[play/lifelineBeats.ts<br/>play/lifelineScene.ts]
         canvas[usePitCanvas.ts]
         view[scene/view.ts<br/>scene/camera.ts]
     end
@@ -34,8 +39,12 @@ flowchart LR
         iface[style.ts<br/>index.ts]
         storybook[storybook/]
     end
-    root --> pitscreen & terminal
+    root --> pitscreen & terminal & lscreen
     pitscreen --> tactics & choreo
+    lscreen --> lifeline & lbeats
+    lbeats --> choreo & view
+    lpits --> lifeline
+    lsolver --> lifeline
     terminal --> original
     choreo --> view
     root --> canvas --> iface --> storybook
@@ -60,9 +69,17 @@ flowchart LR
 | `lib/ten-turns/tacticsPolicy.ts` | The playing policy used by the checks: solver values plus one turn of lookahead with tools |
 | `lib/ten-turns/daily.ts`, `daily.worker.ts` | The Daily Pit generator, run in a Web Worker in the browser |
 | `lib/ten-turns/progress.ts`, `awards.ts`, `share.ts` | The save, records and keycaps, the share line |
+| `lib/ten-turns/lifeline.ts` | Lifeline's engine: the rim, the rabbits' landing patterns and temperaments, the friend, the hat, a whole turn, medals |
+| `lib/ten-turns/lifelinePits.ts` | Lifeline's four chapters and fifteen pits, as data |
+| `lib/ten-turns/lifelineSolver.ts` | Exact search for the quickest escape, with the hat kept on, without a yank, or by a deadline |
+| `lib/ten-turns/lifelinePolicy.ts` | The three stand-in players for the checks: sensible, risk-taker, careless |
 | `lib/ten-turns/manifest.ts` | The Hall card, keycaps, trivia |
 | `components/ten-turns/TenTurns.tsx` | The game shell, its screens, the canvas, the menu's attract loop, ambience |
 | `components/ten-turns/PitScreen.tsx` | A game in the pit: phases, input, pads, tools, HUD, results |
+| `components/ten-turns/LifelineScreen.tsx` | A Lifeline pit: steps by click, key or hidden pad, the tray (hat, rope, the tiles' legend, take back), results |
+| `components/ten-turns/ChapterMap.tsx`, `campaigns.tsx` | The chapter map for either campaign, and the two campaigns' pits as the map shows them |
+| `components/ten-turns/play/lifelineBeats.ts`, `lifelineScene.ts` | Lifeline's beats (step, hops, bonk, crouch, walk, yank, haul, dusk) and its `SceneFrame` from the rules' state |
+| `components/ten-turns/lab/`, `app/ten-turns/lab/page.tsx` | The lab: Lifeline's hero frames, painted live (`/ten-turns/lab?shot=walk\|stumble\|haul\|two\|long-ear&t=&night=`) |
 | `components/ten-turns/play/` | `choreography.ts` (beats for every moment), `director.ts` (the beat queue), `keys.ts`, `demo.ts` |
 | `components/ten-turns/scene/` | `view.ts` (the `SceneFrame` contract), `camera.ts` (the pit's perspective) |
 | `components/ten-turns/styles/` | `style.ts` (the interface), `index.ts` (the list), `storybook/` (the one style so far) |
@@ -91,6 +108,18 @@ stateDiagram-v2
     Terminal --> Menu
     Records --> Menu
     Settings --> Menu
+```
+
+A Lifeline pit (`LifelineScreen.tsx`); the tutorial's "take back a step" returns from either state to your move:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Player
+    Player --> Busy: step, or stay put
+    Busy --> Player: beats done
+    Busy --> Over: hauled out, caught or dusk
+    Busy --> Player: take back a step (first pit)
+    Over --> [*]
 ```
 
 A game in the pit (`PitScreen.tsx`):
@@ -129,6 +158,36 @@ the kit's seeded RNG, the checks with their own seeds and the solver with exact 
 - `PitPlan.rules = "classic"` turns the same engine into Classic: no locks, no hat, the rabbit swinging along the wall
   (`rabbitStep` from `classic.ts`). The Tactics and Classic engines are one code path.
 
+## Lifeline's engine
+
+`lifeline.ts` holds a `LifelineState`: the board (the pit, its open cells, the rim the friend walks round, the seeded
+stumbles and crouches), the turn, the player, whether they hold the rope, the rabbits (kind, temperament, cell,
+crouched), the friend (where on the rim, which way, rope up, the wobble warning), the hat, the yanks and the outcome.
+`playLifelineTurn(state, to)` plays a whole turn and returns the new state and the events, in order: `step`, `grab`,
+one `hop` per rabbit (`landed`, `bonk` off the hat, or `caught`), `crouch`, then `yank`, `haul` or `walk`, then
+`stumble` (the warning for next turn) or `dusk`. The rules are those of ADR 0017:
+
+- **The rim** is every pit cell that shares a side with the outside, in order round the circle (`rimOf`); the rope
+  hangs into one of them and the friend walks `pace` of them a turn.
+- **Landings.** `LANDINGS` gives each kind's offsets; a crouch adds the eight round it (`NIP`). `chooseLanding` lands
+  on you if it can; otherwise the temperament scores the cells (plain lines up its next hop, the stalker waits
+  between you and the rope's spot two walks on, the clever one leaves you the fewest safe steps), and the pit's seed
+  breaks ties (`tieBreak`), so nothing is random at play time.
+- **The hat**: a landing on you bonks off it; the rabbit goes back to where it hopped from and the turn goes on.
+- **Crouches and stumbles** are drawn from the pit's seed once (`schedule`), never two turns running; a crouch is
+  dropped if it would leave you no safe step (`settleCrouches`).
+- **The friend**: a rabbit ending its hop within `YANK_REACH` (1) of the rope cell sets off a yank: the rope goes up,
+  you drop if you held it, and the friend moves `YANK_BACKOFF` (2) cells on. A stumble flips the heading at the start
+  of a turn and shows as the wobble; the walk at the end of that turn goes the new way.
+
+`lifelineSolver.ts` walks forward a turn at a time over every position you could be in (the pit is deterministic, so
+positions merge by `positionKey`), and stops at the first escape: the quickest. Options throw away turns that lose
+the hat (`keepHat`), that cause a yank (`steady`) or that end too late (`by`), which proves the medals can be won.
+`lifelinePolicy.ts` has the stand-in players: the **sensible** player takes any safe step that still reaches the
+rope's earliest spot in time; the **risk-taker** does the same but spends the hat on a one-rabbit tile when that
+meets the rope two turns sooner; the **careless** player steps straight for the rope's current cell, avoiding only
+danger tiles. Each breaks ties at random, so many games of one pit stand for many people.
+
 ## The rabbit models
 
 There are three sets of rules, each checked against the others where they overlap:
@@ -153,6 +212,8 @@ Nobody plays against the player except the rabbit, whose rules are above. The AI
 - `tacticsSolver.ts` does the same for a Tactics pit against one rabbit, over (player, rabbit, hat, dazed), stored as
   `Float32Array`s; tools and carrots are left out. `scripts/check-ten-turns.ts` checks it against the engine at sampled
   positions.
+- `lifelineSolver.ts` and `lifelinePolicy.ts` do the same job for Lifeline (see Lifeline's engine above): every pit
+  escapable with all three medals, and each chapter's sensible escape rate near its target.
 - `tacticsPolicy.ts` plays real games: for every legal action (tools included) it runs the engine one turn ahead over
   every way the pounces can go, weighs each outcome by the solver's value, and adds a small credit for keeping a tool
   or the hat. Its survival rate is a lower bound on good play; every pit and Daily must clear a floor.
@@ -186,7 +247,16 @@ Game settings and stored with the save, and records, pits and dailies never depe
 | `fx.ts` | Soft shadows, landing shadows, dust, stars, motion lines, butterflies and fireflies, the paper finish |
 | `page.ts`, `lettering.ts` | The page turn to "You are free!", the storybook shout letters |
 | `release.ts` | The release: the rope ladder, the climb, the sun or moon rising, the sulking rabbit |
+| `rescuer.ts` | Lifeline's friend on the rim: hair puffs and headband, plum duffle coat, yellow scarf, coiled rope, lantern; front and back views; faces and poses (idle peek, walk, whoa, yank, haul, relief) |
+| `rope.ts` | The rope's path in the world (over the lip, down the wall, across the floor), its sag and sway, pulled up when yanked, hidden where the wall is; the knot |
+| `tiles.ts` | Danger tiles (wash, hatching per rabbit, dashed nip ring), the gold rope cell, the numbered rope spots, footprints on the grass, the ring under each figure |
 | `figure.ts`, `paint.ts`, `look.ts` | The inking technique (outline, fill, shade crescent, rim light), colour helpers and noise, the day and night palettes |
+
+Lifeline boards set `layout: "lifeline"`: `pitShape` makes a shallower bowl with an inked cell grid and room above
+the far rim for the friend, and `SIZES` draws every figure about a cell and a third tall, so each keeps to its cell.
+The friend's poses come from `friendPose` in `StorybookStyle.ts`; the Knight and Long-ear wear `look.coats`, the
+Long-ear with longer ears (`RabbitPose.ears`). The colours of the tiles, the rope cell and the footprints are
+`look.marks`, and the friend's are `look.friend`, each for day and night.
 
 The camera (`scene/camera.ts`) is a small perspective camera looking down at 54 degrees. The backdrop is painted once
 into an offscreen canvas per size, appearance and pit; every frame draws it, then the floor marks, then the upright
@@ -223,7 +293,9 @@ A play style is a way of playing the same pit. Classic and Tactics share everyth
 `components/ten-turns/sound.ts` synthesises everything with WebAudio through the kit's effects bus, so the top bar's
 mute and volume apply: a meadow bed (a moving breeze, birds by day, crickets by night) and the effects step, thump,
 rustle, sting (before the first pounce of a turn), again (before each chained pounce), squish, crunch, chime, bonk,
-toss, dig, pop and munch. The choreography cues them by name (`SoundName`), so a style never plays sound.
+toss, dig, pop and munch, and Lifeline's footsteps (two soft scuffs), creak (the rope pulled tight), whoa (a
+wordless squeak that slides up and tumbles down), haul (a thump and a rising chord) and dusk (a falling hum and a
+far-off hoot). The choreography cues them by name (`SoundName`), so a style never plays sound.
 
 ## Kit integration
 
@@ -239,11 +311,16 @@ toss, dig, pop and munch. The choreography cues them by name (`SoundName`), so a
 ## Tests
 
 - `npm run check:ten-turns`: the 1970s module against the program's behaviour, the survival tables, Classic's fair
-  start, the Tactics solver against the engine, every pit and 24 Daily Pits survivable by the policy. About 25 s on
-  eight cores; `--quick` for less.
+  start, the Tactics solver against the engine, every pit and 24 Daily Pits survivable by the policy, and Lifeline:
+  every pit escapable with the hat on and with all three medals, nobody careful ever caught, each chapter's sensible
+  escape rate within 8 points of its target and the careless one at least 20 points lower. About 100 s on eight
+  cores (1,000 games per Lifeline pit and player); `--quick` for less.
+- `tests/unit/ten-turns-lifeline.test.ts`: every Lifeline rule (landing patterns, the crouch and the nip, the warning
+  before a stumble, the yank reach and backoff, one hop on the rope, dusk, the hat, medals, replay).
 - `tests/unit/ten-turns-detokenize.test.ts`: the detokenizer.
-- `tests/e2e/ten-turns.spec.ts` (config `playwright.ten-turns.config.ts`, port 3220): Classic and Tactics by mouse
-  and by keyboard alone, tools, the drop, the Daily, the terminal, settings and every way out.
+- `tests/e2e/ten-turns.spec.ts` (config `playwright.ten-turns.config.ts`, port 3220): Classic, Tactics and Lifeline
+  by mouse and by keyboard alone, tools, the drop, the Daily, the terminal, settings and every way out; Lifeline's
+  refused step, take-back, Enter to confirm, and its screenshots at 1280 × 720 and 1920 × 1080 by day and night.
 - `npm run shots` covers every screen at 1280 × 720 and 1920 × 1080 in both appearances.
 
 ## Known limits
@@ -253,3 +330,5 @@ toss, dig, pop and munch. The choreography cues them by name (`SoundName`), so a
 - The Daily Pit is generated in the browser, one to three seconds in a Web Worker, then kept for the day in local
   storage. A browser without module workers can't open it.
 - One style ships in 10a; the other three are listed as coming.
+- Lifeline has no daily yet: its pits are tuned by hand from the search in NOTES.md, and a daily would need that
+  search (about a second a pit) to run in the browser with the same targets.

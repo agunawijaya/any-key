@@ -12,7 +12,7 @@ export const quiet = {
   "anykey.keyring.save": { ...keyring, data: { ...keyring.data, hintsDismissed: [...keyring.data.hintsDismissed, "ten-turns"] } },
 };
 
-export type TestSettings = { playStyle: "classic" | "tactics"; style: "storybook"; intent: "on" | "request" | "off"; keys: "qwerty" | "azerty" | "qwertz"; speed: "relaxed" | "normal" | "brisk" };
+export type TestSettings = { playStyle: "classic" | "tactics" | "lifeline"; style: "storybook"; intent: "on" | "request" | "off"; keys: "qwerty" | "azerty" | "qwertz"; speed: "relaxed" | "normal" | "brisk"; confirmMoves: "off" | "on" };
 
 /** Storage for a player who has chosen these settings (Classic, QWERTY and the plan always shown unless given). */
 export const withSettings = (settings: Partial<TestSettings> = {}) => ({

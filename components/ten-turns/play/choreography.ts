@@ -27,7 +27,7 @@ export type Cue =
   | { kind: "pip"; rabbit: number; count: number; chance: number; again: boolean }
   | { kind: "sound"; name: SoundName };
 
-export type SoundName = "step" | "thump" | "rustle" | "sting" | "again" | "squish" | "crunch" | "chime" | "bonk" | "toss" | "dig" | "pop" | "munch";
+export type SoundName = "step" | "thump" | "rustle" | "sting" | "again" | "squish" | "crunch" | "chime" | "bonk" | "toss" | "dig" | "pop" | "munch" | "footsteps" | "creak" | "whoa" | "haul" | "dusk";
 
 export type Choreo = { scene: Scene; reduced: boolean; cue: (cue: Cue) => void };
 
