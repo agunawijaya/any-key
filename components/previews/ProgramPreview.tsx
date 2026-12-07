@@ -1,7 +1,11 @@
 import { gameById } from "@/lib/catalog";
 import { ComingSoonPreview } from "./ComingSoonPreview";
+import { DartDarePreview } from "./DartDarePreview";
+import { FlipwirePreview } from "./FlipwirePreview";
+import { GreatRemainderPreview } from "./GreatRemainderPreview";
 import { DontCraterPreview } from "./DontCraterPreview";
 import { LongMemoryPreview } from "./LongMemoryPreview";
+import { MugwumpCoPreview } from "./MugwumpCoPreview";
 import { MusicPreview } from "./MusicPreview";
 import { OuttaPreview } from "./OuttaPreview";
 import { OverShortPreview } from "./OverShortPreview";
@@ -31,6 +35,14 @@ export function ProgramPreview({ id }: { id: string }) {
       return <TenTurnsPreview />;
     case "sol-y-sombra":
       return <SolYSombraPreview />;
+    case "dart-dare":
+      return <DartDarePreview />;
+    case "flipwire":
+      return <FlipwirePreview />;
+    case "great-remainder":
+      return <GreatRemainderPreview />;
+    case "mugwump-co":
+      return <MugwumpCoPreview />;
     default: {
       const game = gameById(id);
       return game ? <ComingSoonPreview game={game} /> : null;

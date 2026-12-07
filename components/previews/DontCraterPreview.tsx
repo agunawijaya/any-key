@@ -38,6 +38,14 @@ export function DontCraterPreview() {
           <path d="M227 112 h20 v12 h-20z" fill="#6a48ff" />
           <path d="M227 112 h8 v12 h-8z" fill="#ffd23d" />
         </g>
+        <g className={styles.astronaut} aria-hidden>
+          <circle cx="0" cy="-15" r="3" fill="#e8b341" />
+          <rect x="-3" y="-12" width="6" height="9" rx="1.5" fill="#f4f1ea" />
+          <line x1="-2" y1="-3" x2="-3" y2="0" stroke="#f4f1ea" strokeWidth="2" strokeLinecap="round" />
+          <line x1="2" y1="-3" x2="3" y2="0" stroke="#f4f1ea" strokeWidth="2" strokeLinecap="round" />
+          <line x1="-3" y1="-8" x2="-7" y2="-5" stroke="#f4f1ea" strokeWidth="1.5" strokeLinecap="round" />
+          <line x1="3" y1="-8" x2="7" y2="-5" stroke="#f4f1ea" strokeWidth="1.5" strokeLinecap="round" />
+        </g>
         <g className={styles.drop}>
           <MiniLander />
         </g>

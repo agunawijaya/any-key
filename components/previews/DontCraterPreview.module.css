@@ -20,8 +20,9 @@
     transform: translate(200px, -30px);
   }
   58%,
-  88% {
+  94% {
     transform: translate(200px, 122px);
+    opacity: 1;
   }
   100% {
     transform: translate(200px, 122px);
@@ -87,7 +88,7 @@
     transform: scaleY(0);
   }
   70%,
-  92% {
+  94% {
     opacity: 1;
     transform: scaleY(1);
   }
@@ -96,11 +97,40 @@
   }
 }
 
+.astronaut {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  opacity: 0;
+  animation: walk var(--loop) ease-out infinite;
+}
+
+@keyframes walk {
+  0%,
+  68% {
+    opacity: 0;
+    transform: translate(200px, 122px) scale(0.5);
+  }
+  74% {
+    opacity: 1;
+    transform: translate(200px, 122px) scale(1);
+  }
+  80%,
+  94% {
+    opacity: 1;
+    transform: translate(184px, 122px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(184px, 122px) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .drop,
   .drop :global(.dc-flame),
   .dust,
-  .flag {
+  .flag,
+  .astronaut {
     animation: none;
   }
 
@@ -108,7 +138,12 @@
     transform: translate(200px, 122px);
   }
 
-  .flag {
+  .flag,
+  .astronaut {
     opacity: 1;
+  }
+
+  .astronaut {
+    transform: translate(184px, 122px) scale(1);
   }
 }

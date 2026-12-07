@@ -7,6 +7,9 @@ import { fireAt, formulaElevation, playClassicByFormula, waitForGun } from "../e
 import { playToTheEnd, settled, takeTheTutorial, tutorialToTheReins } from "../e2e/two-humps-helpers";
 import { dropByClick, stepPads } from "../e2e/ten-turns-helpers";
 import { downCards, finishCards, passCards, playAfternoon, SEEDS } from "../e2e/sol-y-sombra-helpers";
+import { handover as dartHandover, playToResults as playDartsToResults, throwCards as dartCards } from "../e2e/dart-dare-helpers";
+import { byMouse as mugwumpByMouse, findHurkle, findMugwumps, startHunt as startMugwumpHunt } from "../e2e/mugwump-co-helpers";
+import { boomerangLands, liarCaught, toTheMenu } from "../e2e/great-remainder-helpers";
 
 /*
  * Every route and key screen, light and dark, at a laptop and a desktop size,
@@ -26,7 +29,7 @@ const SIZES = [
 ];
 const THEMES = ["light", "dark"] as const;
 
-type Screen = { name: string; path: string; hall?: "wall" | "orbit" | "device"; go?: (page: Page) => Promise<void> };
+type Screen = { name: string; path: string; hall?: "wall" | "orbit" | "device"; go?: (page: Page) => Promise<void>; /** For screens reached by playing a whole game. */ timeout?: number };
 
 const SCREENS: Screen[] = [
   { name: "hall-wall", path: "/", hall: "wall" },
@@ -357,6 +360,18 @@ const SCREENS: Screen[] = [
     },
   },
   { name: "ten-turns-settings", path: "/ten-turns", go: (page) => page.getByRole("button", { name: /^Game settings$/ }).click() },
+  { name: "ten-turns-lifeline-chapters", path: "/ten-turns", go: openLifeline },
+  {
+    name: "ten-turns-lifeline-turn",
+    path: "/ten-turns",
+    go: async (page) => {
+      await openLifeline(page);
+      await page.getByRole("button", { name: /^Hello Up There/ }).click();
+      await page.keyboard.press("d");
+      await page.getByRole("button", { name: /^Stay put/ }).waitFor();
+      await page.waitForTimeout(800);
+    },
+  },
   { name: "sol-y-sombra-menu", path: "/sol-y-sombra", go: (page) => page.waitForTimeout(3000) },
   {
     name: "sol-y-sombra-paseo",
@@ -428,7 +443,211 @@ const SCREENS: Screen[] = [
     },
   },
   { name: "sol-y-sombra-settings", path: "/sol-y-sombra", go: (page) => page.getByRole("button", { name: /^Game settings$/ }).click() },
+  { name: "dart-dare-menu", path: "/dart-dare", go: (page) => page.waitForTimeout(3000) },
+  { name: "dart-dare-party-setup", path: "/dart-dare", go: (page) => page.getByRole("button", { name: /^Party/ }).click() },
+  { name: "dart-dare-rivals", path: "/dart-dare", go: (page) => page.getByRole("button", { name: /^Vs CPU/ }).click() },
+  {
+    name: "dart-dare-handover",
+    path: "/dart-dare",
+    go: async (page) => {
+      await page.getByRole("button", { name: /^Party/ }).click();
+      await page.getByRole("button", { name: /Start the party/ }).click();
+      await dartHandover(page).waitFor();
+    },
+  },
+  { name: "dart-dare-cards", path: "/dart-dare", go: (page) => toTheDartCards(page) },
+  {
+    name: "dart-dare-aim",
+    path: "/dart-dare",
+    go: async (page) => {
+      await toTheDartCards(page);
+      await page.keyboard.press("3");
+      await page.waitForTimeout(900);
+    },
+  },
+  {
+    name: "dart-dare-results",
+    path: "/dart-dare",
+    go: async (page) => {
+      await page.evaluate(() => localStorage.setItem("anykey.dart-dare.save", JSON.stringify({ version: 1, data: { settings: { venue: "lantern-festival", meter: "one-click", steady: true, turbo: true, follow: false } } })));
+      await page.reload();
+      // A solo Sprint reaches its results card in a dozen darts, quick enough for every size.
+      await page.getByRole("button", { name: /^Solo Sprint/ }).click();
+      await page.getByRole("button", { name: /^Sprint for par/ }).click();
+      await playDartsToResults(page, "keys", 540_000);
+      await page.waitForTimeout(600);
+    },
+    timeout: 600_000,
+  },
+  { name: "dart-dare-sprint", path: "/dart-dare", go: (page) => page.getByRole("button", { name: /^Solo Sprint/ }).click() },
+  {
+    name: "dart-dare-1978",
+    path: "/dart-dare",
+    go: async (page) => {
+      await page.getByRole("button", { name: /^1978 mode/ }).click();
+      for (const line of ["2", "ADA", "BO", "3", "0", "2", "1"]) {
+        await page.keyboard.type(line);
+        await page.keyboard.press("Enter");
+      }
+      await page.waitForTimeout(800);
+    },
+  },
+  { name: "dart-dare-records", path: "/dart-dare", go: (page) => page.getByRole("button", { name: /Records and settings/ }).click() },
+  { name: "flipwire-menu", path: "/flipwire", go: (page) => page.waitForTimeout(3000) },
+  { name: "flipwire-classic", path: "/flipwire", go: (page) => playFlipwire(page, /^Classic Wiring/, ["2", "5", "9", "m", "3", "7"]) },
+  { name: "flipwire-campaign", path: "/flipwire", go: (page) => page.getByRole("button", { name: /^Hidden Circuits/ }).click() },
+  { name: "flipwire-light-boards", path: "/flipwire", go: (page) => page.getByRole("button", { name: /^Light Boards/ }).click() },
+  {
+    name: "flipwire-honeycomb",
+    path: "/flipwire",
+    go: async (page) => {
+      await page.getByRole("button", { name: /^Light Boards/ }).click();
+      await page.getByRole("button", { name: /Honeycomb/ }).click();
+      await page.waitForTimeout(800);
+    },
+  },
+  { name: "flipwire-daily", path: "/flipwire", go: (page) => playFlipwire(page, /^Daily Wiring/, ["1", "4"]) },
+  {
+    name: "flipwire-1970s",
+    path: "/flipwire",
+    go: async (page) => {
+      await page.getByRole("button", { name: /^1970s mode/ }).click();
+      for (const entry of ["3", "3", "0", "-1"]) {
+        await page.keyboard.type(entry);
+        await page.keyboard.press("Enter");
+      }
+    },
+  },
+  { name: "flipwire-settings", path: "/flipwire", go: (page) => page.getByRole("button", { name: /^Game settings$/ }).click() },
+  ...(["neon", "lanterns", "glow-sea"] as const).map((style) => ({
+    name: `flipwire-${style}`,
+    path: "/flipwire",
+    go: async (page: Page) => {
+      await page.evaluate((s) => localStorage.setItem("anykey.flipwire.save", JSON.stringify({ version: 1, data: { settings: { style: s, autoMark: "proven", undo: true } } })), style);
+      await page.reload({ waitUntil: "networkidle" });
+      await playFlipwire(page, /^Classic Wiring/, ["1", "4", "6", "8"]);
+    },
+  })),
+  { name: "mugwump-co-menu", path: "/mugwump-co", go: (page) => page.waitForTimeout(6000) },
+  { name: "mugwump-co-pick", path: "/mugwump-co", go: (page) => page.getByRole("button", { name: /Go hunting/ }).click() },
+  {
+    name: "mugwump-co-ripples",
+    path: "/mugwump-co",
+    go: async (page) => {
+      await startMugwumpHunt(page, "mugwump");
+      await mugwumpByMouse(page)(2, 3);
+      await page.waitForTimeout(4500);
+      await mugwumpByMouse(page)(6, 6);
+      await page.waitForTimeout(2600);
+    },
+  },
+  {
+    name: "mugwump-co-vane",
+    path: "/mugwump-co",
+    go: async (page) => {
+      await startMugwumpHunt(page, "hurkle");
+      await mugwumpByMouse(page)(4, 5);
+      await page.waitForTimeout(3500);
+    },
+  },
+  {
+    name: "mugwump-co-results",
+    path: "/mugwump-co",
+    go: async (page) => {
+      await startMugwumpHunt(page, "mugwump");
+      await findMugwumps(page, mugwumpByMouse(page));
+      await page.getByRole("dialog", { name: "Results" }).waitFor({ timeout: 30_000 });
+    },
+  },
+  {
+    name: "mugwump-co-journal",
+    path: "/mugwump-co",
+    go: async (page) => {
+      await startMugwumpHunt(page, "hurkle");
+      await findHurkle(page, mugwumpByMouse(page));
+      await page.getByRole("dialog", { name: "Results" }).waitFor({ timeout: 30_000 });
+      await page.keyboard.press("j");
+      await page.getByRole("button", { name: "Hurkle", exact: true }).click();
+      await page.waitForTimeout(600);
+    },
+  },
+  { name: "mugwump-co-settings", path: "/mugwump-co", go: (page) => page.getByRole("button", { name: /^Game settings$/ }).click() },
+  { name: "great-remainder-door", path: "/great-remainder" },
+  { name: "great-remainder-menu", path: "/great-remainder", go: toTheMenu },
+  {
+    name: "great-remainder-book",
+    path: "/great-remainder",
+    go: async (page) => {
+      await toTheMenu(page);
+      await page.getByRole("button", { name: /^The Show/ }).click();
+    },
+  },
+  { name: "great-remainder-show", path: "/great-remainder", go: boomerangLands },
+  {
+    name: "great-remainder-reveal",
+    path: "/great-remainder",
+    go: async (page) => {
+      await boomerangLands(page);
+      await page.getByRole("button", { name: /Yes, that’s it/ }).click();
+      await page.getByRole("button", { name: /How did you do that/ }).click();
+      await page.getByRole("button", { name: /^Next/ }).click();
+      await page.getByRole("button", { name: /^Next/ }).click();
+      await page.getByRole("button", { name: "Turn it to 73 for me" }).click();
+      await page.getByText("73 turns. Now read the pointers: 1, 3, 3.").waitFor({ timeout: 10_000 });
+    },
+  },
+  { name: "great-remainder-liar", path: "/great-remainder", go: liarCaught },
+  {
+    name: "great-remainder-duel",
+    path: "/great-remainder",
+    go: async (page) => {
+      await toTheMenu(page);
+      await page.getByRole("button", { name: /^Mind Duel/ }).click();
+      await page.getByRole("button", { name: "Deal me in" }).click();
+      for (const key of ["9", "8", "7"]) await page.keyboard.press(key);
+    },
+  },
+  {
+    name: "great-remainder-riddle",
+    path: "/great-remainder",
+    go: async (page) => {
+      await toTheMenu(page);
+      await page.getByRole("button", { name: /^Daily Riddle/ }).click();
+    },
+  },
+  {
+    name: "great-remainder-1978",
+    path: "/great-remainder",
+    go: async (page) => {
+      await toTheMenu(page);
+      await page.getByRole("button", { name: /^1978 mode/ }).click();
+      for (const reply of ["0", "5", "0"]) {
+        await page.keyboard.type(reply);
+        await page.keyboard.press("Enter");
+      }
+      await page.getByText(/YOUR NUMBER WAS 105/).waitFor({ timeout: 5000 });
+    },
+  },
 ];
+
+/** Flipwire: open a mode from the game menu and press a few levers. */
+async function playFlipwire(page: Page, mode: RegExp, keys: string[]) {
+  await page.getByRole("button", { name: mode }).click();
+  await page.waitForTimeout(500);
+  for (const key of keys) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(250);
+  }
+  await page.waitForTimeout(1500);
+}
+
+/** Dart Dare: a Vs CPU game against Clutch, to the throw cards. */
+async function toTheDartCards(page: Page) {
+  await page.getByRole("button", { name: /^Vs CPU/ }).click();
+  await page.getByRole("button", { name: /^Throw against/ }).click();
+  await dartCards(page).waitFor();
+  await page.waitForTimeout(800);
+}
 
 /** Sol y Sombra: into the ring, past the paseo, the bull's entrance and the crews' work, to the first cards. */
 async function toTheCards(page: Page) {
@@ -454,6 +673,12 @@ async function openChapters(page: Page) {
   await page.getByRole("button", { name: /^Play Tactics/ }).click();
 }
 
+/** Ten Turns: Lifeline chosen on the menu, and its chapter map. */
+async function openLifeline(page: Page) {
+  await page.locator("label", { has: page.getByRole("radio", { name: /^Lifeline/ }) }).click();
+  await page.getByRole("button", { name: /^Play Lifeline/ }).click();
+}
+
 /** Ten Turns: First Drop's rabbit hides at (6, 6) and the drop cursor starts at (0, -6). */
 async function dropOnFirstRabbit(page: Page) {
   for (let i = 0; i < 6; i++) await page.keyboard.press("d");
@@ -465,6 +690,7 @@ for (const screen of SCREENS) {
   for (const theme of THEMES) {
     for (const size of SIZES) {
       test(`${screen.name} · ${theme} · ${size.name}`, async ({ page }) => {
+        if (screen.timeout) test.setTimeout(screen.timeout);
         await page.setViewportSize({ width: size.width, height: size.height });
         await seed(page, { ...keyringSeed, "anykey.hall": screen.hall ?? "wall" }, theme);
         await page.goto(screen.path, { waitUntil: "networkidle" });

@@ -12,8 +12,12 @@ This file is excluded from formatters (`.prettierignore`) so parallel sessions d
 | Two Humps | `two-humps` | Playable | 6 of 6 | 15 (5 common, 7 rare, 3 legendary) | Daily Crossing, numbered from 2026-10-09 | 03 two-humps (2026-10-09) |
 | Same Trick Twice | `long-memory` | Playable | 6 of 6 | 11 (5 common, 4 rare, 2 legendary) | Daily Endgame, numbered from 2026-10-09 | 09 long-memory (2026-10-09) |
 | Over / Short | `over-short` | Playable | 6 of 6 | 20 (5 common, 12 rare, 3 legendary) | Daily Barrage, numbered from 2026-10-10 | 07b over-short (2026-10-11) |
-| Ten Turns in the Pit | `ten-turns` | Playable | 6 of 6 | 13 (4 common, 7 rare, 2 legendary) | Daily Pit, numbered from 2026-10-10 | 10a ten-turns (2026-10-10) |
+| Ten Turns in the Pit | `ten-turns` | Playable | 6 of 6 | 18 (6 common, 9 rare, 3 legendary) | Daily Pit, numbered from 2026-10-10 | 10d ten-turns Lifeline (2026-12-05) |
 | Sol y Sombra | `sol-y-sombra` | Playable | 6 of 6 | 8 (3 common, 4 rare, 1 legendary; 1 secret) | None yet (the Daily in 11c) | 11a sol-y-sombra (2026-10-10) |
+| Dart Dare | `dart-dare` | Playable | 6 of 6 | 13 (5 common, 6 rare, 2 legendary; 1 secret) | Daily Dare, numbered from 2026-12-07 | 04a dart-dare (2026-12-07) |
+| Flipwire | `flipwire` | Playable | 6 of 6 | 17 (6 common, 8 rare, 3 legendary; 1 secret) | Daily Wiring, numbered from 2026-12-07 | 08a–08c flipwire (2026-12-07) |
+| Mugwump & Co. | `mugwump-co` | Playable | 6 of 6 | 10 (3 common, 6 rare, 1 legendary; 1 secret) | None yet (the Daily Hunt in 06b) | 06a mugwump-co (2026-12-07) |
+| The Great Remainder | `great-remainder` | Playable | 6 of 6 | 8 (4 common, 3 rare, 1 legendary; 1 secret) | Daily Riddle, numbered from 2026-12-07 | 05a great-remainder (2026-12-07) |
 
 ## Polish candidates
 
@@ -148,6 +152,10 @@ prompts. Items it did fix are not listed.
 - The release scene (surviving a pit) is not in `npm run shots`: reaching it takes a whole game; the hero frames in
   `docs/ten-turns/media/hero/` show it.
 - The Arena play style (real time) is prompt 10b; three more looks are prompt 10c.
+- Lifeline (10d): fifteen pits, each proved escapable with all three medals; the sensible stand-in player gets out
+  88, 73, 60 and 51 % of the time by chapter (targets 85, 70, 60, 50). Rules changed from the prompt by simulation
+  are in ADR 0017. No Daily Lifeline yet: its pits come from a search that would have to run in the browser.
+- Lifeline has a lab page for its hero frames, `/ten-turns/lab` (not indexed).
 - Owner question: the Hall card and the inspired-by line credit Philip Stanway from the book's notes as reproduced on
   the Internet Archive; the printed page has not been read yet.
 
@@ -162,3 +170,45 @@ prompts. Items it did fix are not listed.
   once through.
 - Arena (real time) and the Stylized 3D style are prompt 11b; Career, the Course Camarguaise, the Recortes and the
   Daily are 11c.
+
+### Dart Dare
+
+- The kit's `players` field allows only "1" and "1–2"; Dart Dare seats eight in a party (kit candidate: "1–8").
+- The 1978 rec room and the space station venues are prompt 04b; 1978 mode sits at the festival until then.
+- The board is drawn planar-affine; a true projective board would only matter at steeper camera angles.
+- The 1975 DEC printing that catalogues name as the program's first appearance has not been seen.
+
+### Flipwire
+
+- The Hall's demo board always uses the Brass Switchboard; it could follow the player's chosen style.
+- Kit candidates: a GF(2) solver (`lib/flipwire/gf2.ts`), `useClock` (a clock that runs only while something
+  moves), and a way for a game to add its own controls to the shell's in-play Settings sheet (Flipwire adds a
+  "Board style" pause item instead).
+
+### Mugwump & Co.
+
+- Only the Naturalist's Field Guide world exists; Dusk Pond and Glow Forest (06c) show as "soon" in Settings.
+- Snark, the two new creatures, Mixed Safari, the Daily Hunt and the 1970s mode are prompt 06b; the Snark has a
+  waiting page in the journal and a "coming soon" card.
+- The e2e suite ran against the shared dev server: a production build on port 3216 would have replaced `.next`
+  under another session's running `next start`.
+- Owner question: RTB BASIC's `RND` with a negative argument (does Snark always hide in the same place?); no manual
+  found. See `docs/mugwump-co/NOTES.md`.
+- Kit candidates: `scratchLayer`/`stamp` (reusable offscreen canvases), `inkLine` and `wash` (hand-drawn strokes and
+  watercolour), the candidate-set solver pattern, and `typing.ts` (typing a grid square by its numbers).
+
+### The Great Remainder
+
+- Acts 2 to 6 (Mind Cards, The Undo Machine, 21 Cards, Always 1089, Doomsday) are "In rehearsal" pages in the book
+  until prompts 05b and 05c; Speed Apprentice and Perform are 05b.
+- All three magicians (Madame Vesper, The Old Professor, Kit Marigold) stay, as a player setting: the owner's choice
+  at the hero checkpoint, against the brief's "one variant, not a setting".
+- The e2e suite ran against the shared dev server through a relay on port 3215: a production build would have
+  replaced `.next` under other sessions' running servers.
+- The flight's gold dust is still light against the matinee's pale sunburst; the bow pose reads a little like a
+  shrug; Kit's quiff can read as a bun from the back row.
+- Owner question: the 1978 date is the brief's; no dated printing of the listing was seen.
+- Kit candidates: `mod`/`rebuild`/`weightsFor` (`lib/great-remainder/arithmetic.ts`), `useAfter` and `usePoseTween`
+  (`components/great-remainder/theatre/motion.ts`), `useEscBack` for game-menu pages (`components/great-remainder/hooks.ts`),
+  and a way for a game to add its own controls to the shell's Settings sheet (the hint, entry and pacing settings
+  live in Records and settings instead).

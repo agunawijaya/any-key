@@ -155,6 +155,10 @@
   animation: bob 7s ease-in-out infinite;
 }
 
+.activeScene {
+  animation-duration: 4.2s;
+}
+
 @keyframes bob {
   50% {
     transform: translateY(-12px);
@@ -168,6 +172,116 @@
   background: radial-gradient(circle, color-mix(in srgb, var(--c1) 45%, transparent) 0, transparent 62%);
   transform: translateZ(-200px) scale(1.2);
   opacity: 0.8;
+  transition: background 300ms ease, opacity 300ms ease, transform 300ms ease;
+}
+
+.activeScene .halo {
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 72%, transparent) 0, transparent 58%);
+  transform: translateZ(-200px) scale(1.55);
+  opacity: 1;
+  animation: haloPulse 2.4s ease-in-out infinite;
+}
+
+@keyframes haloPulse {
+  50% {
+    opacity: 0.72;
+    transform: translateZ(-200px) scale(1.62);
+  }
+}
+
+.previewFloat {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 180%;
+  height: 120%;
+  transform: translate(-50%, -104%) scale(0.72) rotateX(-6deg) rotateY(4deg) translateZ(120px);
+  opacity: 0;
+  z-index: 100;
+  pointer-events: none;
+  perspective: 1200px;
+  transform-style: preserve-3d;
+  transition:
+    opacity 360ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.previewFloatActive {
+  opacity: 1;
+  transform: translate(-50%, -115%) scale(1) rotateX(-6deg) rotateY(4deg) translateZ(120px);
+  transition:
+    opacity 420ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.previewFrame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 26px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a0a12;
+  border: 3px solid color-mix(in srgb, var(--accent) 85%, #fff);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
+    0 0 40px color-mix(in srgb, var(--accent) 45%, transparent),
+    0 24px 60px -16px rgb(0 0 0 / 0.55);
+}
+
+.previewFrame::before {
+  content: "";
+  position: absolute;
+  inset: -22%;
+  border-radius: 42px;
+  background: color-mix(in srgb, var(--accent) 75%, transparent);
+  filter: blur(60px);
+  opacity: 0.8;
+  z-index: -1;
+  animation: screenGlow 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes screenGlow {
+  to {
+    opacity: 1;
+    filter: blur(78px);
+  }
+}
+
+.previewFrame::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 30px;
+  padding: 3px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 90%, #fff), color-mix(in srgb, var(--accent) 50%, transparent) 50%, color-mix(in srgb, var(--accent) 90%, #fff));
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
+:global(:root[data-theme="dark"]) .previewFrame {
+  border-color: color-mix(in srgb, var(--accent) 90%, #fff);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent) 50%, transparent),
+    0 0 50px color-mix(in srgb, var(--accent) 55%, transparent),
+    0 24px 70px -14px rgb(0 0 0 / 0.7);
+}
+
+.previewFrame > * {
+  position: relative;
+  z-index: 1;
+  min-width: 100%;
+  min-height: 100%;
+  width: auto;
+  height: auto;
+  flex-shrink: 0;
 }
 
 .sphere {
@@ -177,6 +291,27 @@
   overflow: hidden;
   background: radial-gradient(circle at 36% 32%, var(--c1), var(--c2) 62%, color-mix(in srgb, var(--c2) 45%, #0a0420) 100%);
   box-shadow: 0 30px 80px -20px color-mix(in srgb, var(--c2) 70%, transparent);
+  transition: opacity 260ms ease;
+}
+
+.emblem {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 38%;
+  height: 38%;
+  transform: translate(-50%, -50%);
+  color: #fff;
+  opacity: 0.88;
+  filter: drop-shadow(0 2px 10px rgb(0 0 0 / 0.45));
+  z-index: 5;
+  transition: opacity 260ms ease, transform 260ms ease, color 260ms ease;
+  pointer-events: none;
+}
+
+.activeScene .emblem {
+  opacity: 0.12;
+  transform: translate(-50%, -50%) scale(0.92);
 }
 
 .bands {
@@ -522,5 +657,20 @@
 
   .hint {
     margin-bottom: 24px;
+  }
+
+  .previewFloat {
+    width: 150%;
+    height: 110%;
+    transform: translate(-50%, -102%) scale(0.72) rotateX(-6deg) rotateY(4deg);
+  }
+
+  .previewFloatActive {
+    transform: translate(-50%, -110%) scale(1) rotateX(-6deg) rotateY(4deg);
+  }
+
+  .previewFrame {
+    border-radius: 18px;
+    border-width: 2px;
   }
 }

@@ -5,6 +5,7 @@ import { games } from "@/lib/catalog";
 import { isPlayable, yearLabel, type GameManifest } from "@/lib/kit/manifest";
 import { Sticker } from "@/components/ui/Sticker";
 import { ChevronIcon } from "@/components/kit/icons";
+import { ProgramPreview } from "@/components/previews/ProgramPreview";
 import styles from "./OrbitView.module.css";
 
 const TURN = Math.PI * 2;
@@ -113,6 +114,7 @@ export function OrbitView() {
                 key={p.id}
                 type="button"
                 className={styles.slot}
+                data-active={i === selected}
                 style={
                   {
                     // Rounded so the server and the browser write the same style.
@@ -127,7 +129,7 @@ export function OrbitView() {
                 aria-current={i === selected}
                 onClick={() => select(i)}
               >
-                <Planet program={p} />
+                <Planet program={p} active={i === selected} />
               </button>
             );
           })}
@@ -191,15 +193,28 @@ export function OrbitView() {
   );
 }
 
-function Planet({ program }: { program: GameManifest }) {
+function Planet({ program, active }: { program: GameManifest; active: boolean }) {
   const [c1, c2, c3] = program.palette;
   return (
-    <div className={styles.scene} style={{ "--c1": c1, "--c2": c2, "--c3": c3 } as React.CSSProperties}>
+    <div
+      className={`${styles.scene} ${active ? styles.activeScene : ""}`}
+      style={{ "--c1": c1, "--c2": c2, "--c3": c3, "--accent": program.accent } as React.CSSProperties}
+    >
       <div className={styles.halo} />
       <div className={styles.sphere}>
         <span className={styles.bands} />
         <span className={styles.storms} />
         <span className={styles.shade} />
+      </div>
+      <svg className={styles.emblem} viewBox="0 0 24 24" aria-hidden>
+        <path d={program.emblem} fill="currentColor" />
+      </svg>
+      <div className={`${styles.previewFloat} ${active ? styles.previewFloatActive : ""}`} aria-hidden={!active}>
+        {active && (
+          <div className={styles.previewFrame}>
+            <ProgramPreview id={program.id} />
+          </div>
+        )}
       </div>
       <div className={styles.plane}>
         <div className={styles.moonTrack} />

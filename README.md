@@ -60,6 +60,10 @@ Every game works the same way (`docs/NAVIGATION.md`):
 | **Over / Short** (`/over-short`) | `GUNNER.BAS`, Tom Kloos / Creative Computing, 1973, and its IBM PC remake `CANNON.BAS` | Playable |
 | **Ten Turns in the Pit** (`/ten-turns`) | `RABBIT.BAS` (Man-Eating Rabbit), Philip Stanway / Creative Computing, 1979 | Playable |
 | **Sol y Sombra** (`/sol-y-sombra`) | `BULLFGHT.BAS` (Bull), Creative Computing, 1978 | Playable |
+| **Dart Dare** (`/dart-dare`) | `BULLSEYE.BAS` (Bullseye), David H. Ahl / Creative Computing, 1978 | Playable |
+| **Flipwire** (`/flipwire`) | `FLIPFLOP.BAS` (Flipflop), Michael Cass / Creative Computing, 1978 | Playable |
+| **The Great Remainder** (`/great-remainder`) | `NICOMA.BAS` (Nicoma), Creative Computing, 1978 | Playable |
+| **Mugwump & Co.** (`/mugwump-co`) | `MUGWUMP.BAS` (Mugwump), Bob Albrecht / People's Computer Company, 1973, with Hurkle and Snark | Playable |
 
 ### Bop Box
 
@@ -151,8 +155,10 @@ on the same screen or one of three computer commanders; the Daily Barrage is one
 You, a round pit and one very hungry rabbit. Take a step; it pounces, and maybe pounces again, one chance in two,
 then one in three, then one in four; last ten turns and a rope ladder comes down. Play Classic, the 1970s game with
 its bugs fixed and its luck made fair, or twenty Tactics pits in five chapters, where an arc shows where the rabbit's
-next pounce will land and you have rocks, burrows, tunnels, carrots, stones and a bobble hat that saves you once.
-There is a shareable Daily Pit, proved fair before it is offered, and a 1970s mode that runs the original turn for
+next pounce will land and you have rocks, burrows, tunnels, carrots, stones and a bobble hat that saves you once. Or
+play Lifeline, fifteen pits where a nervous friend walks the rim with a rope: every cell a rabbit could land on is
+painted on the floor, a Knight lands in an L and a Long-ear three in a line, and you have ten turns to reach the rope
+before the light goes. There is a shareable Daily Pit, proved fair before it is offered, and a 1970s mode that runs the original turn for
 turn on a green terminal, the bug that drags you to the middle row included. It is all drawn as a picture book in
 Canvas 2D: a sunny meadow in the light theme, a moonlit pit with fireflies in the dark. The docs are in
 `docs/ten-turns/`.
@@ -167,6 +173,47 @@ honour or the shoulders through the great gate. No blood, no death: the bull res
 matador, his crew, the bull and the cloth cape are a rig moving in 3D, drawn as a 1900s poster come alive: an
 afternoon in the light theme, an evening festival under lamps in the dark. The 1970s mode plays the 1978 program
 question for question, its inverted assistants and ignored kill choice included. The docs are in `docs/sol-y-sombra/`.
+
+### Dart Dare
+
+Three throws, one average, a lot of nerve. Fast, Controlled and Underarm all average exactly 18 points a dart, as
+they did in 1978; what differs is how wild they are. Pick one, stop a needle that swings on an arc with your arm, and
+the camera rides beside the dart in slow motion to the board. First to 200, with up to eight friends passing the
+dart around one screen, against four rivals who each have their own idea of risk (Clutch plays by the numbers), up a
+Sprint ladder of par targets, or in the Daily Dare. The meter is tuned so average timing meets the 1978 chances
+exactly and no throw becomes the right answer. The Lantern Festival is a bright fair by day and hundreds of paper
+lanterns by night. 1978 mode plays the original on a terminal for up to twenty, with the underarm throw it never
+threw and the crash on the eleventh winner. The docs are in `docs/dart-dare/`.
+
+### Flipwire
+
+Every switch is wired to a secret. Press a lever and its lamp changes, and so does another one somewhere; as each
+press proves a pair, the frost behind the glass melts along that path and a copper wire lights from end to end.
+One switch isn't on the panel at all, and pressing the same lever twice in a row uses a second, different wiring:
+both quirks of the 1978 program, made into things to find. Play Classic Wiring against the twelve-press standard,
+thirty hand-wired Hidden Circuits in six chapters (pairs, ghosts, echoes, rings, webs and everything mixed), twelve
+Light Boards with their wiring in plain sight, or the Daily Wiring; every board is proven solvable and its par
+worked out by GF(2) elimination. Four looks: the Brass Switchboard, Neon Tubes, Paper Lanterns and Glow Sea, each by
+day and by night. 1970s mode plays the original formula for formula. The docs are in `docs/flipwire/`.
+
+### The Great Remainder
+
+Think of a number. Any number. A stage magician on a lithograph-poster stage asks for its remainders by 3, 5 and 7,
+and after a drum roll the number flies out of the brass dials in a gold-dusted arc and lands on a card in the
+magician's hand. Then the curtain opens on a cabinet of meshing gears that do the trick, and the magician teaches you
+to do it yourself. Two acts of the book of tricks are on stage (Boomerang and the Liar's Gear, where two spare gears
+catch any single lie); five more are in rehearsal. Pick Madame Vesper, The Old Professor or Kit Marigold, duel the
+magician for a hidden number up to 1,000, solve a remainder riddle every day, or meet the 1978 program on a
+teletype, fake thinking and all. The docs are in `docs/great-remainder/`.
+
+### Mugwump & Co.
+
+Something's hiding. Several somethings. Toss a pebble into a marsh drawn in ink and watercolour and coloured rings
+spread across the page, each stopping exactly as far away as one hidden mugwump; where a mugwump's rings cross,
+fireflies gather. Plant a weathervane and it spins, settles towards the hurkle, and the ground it rules out fades
+away as if erased. Every find peeks out and is sketched into a naturalist's Field Journal, whose pages fill in as you
+find more. The 1970s rules, distances rounded honestly, on 10×10, 15×15 or 20×20, with a shy variant; by morning
+and by night. Snark's lantern and two new creatures are next. The docs are in `docs/mugwump-co/`.
 
 ## Project layout
 
@@ -193,11 +240,13 @@ lib/long-memory/     Same Trick Twice: three rule sets, the 1978 program, the Le
 components/long-memory/ Same Trick Twice menu, WebGL2 board and seed physics, Memory Book, match screen, 1970s terminal
 lib/over-short/      Over / Short: ballistic models, engagements, Classic, Campaign missions, Field Artillery, duel, Daily Barrage, the 1970s terminals, bots, progress
 components/over-short/ Over / Short menus, firing screens, Canvas 2D battlefield and observer's view, duel, terminals, eras, sound
-lib/ten-turns/       Ten Turns in the Pit: the 1970s program, Classic, the Tactics engine, 20 pits, solvers, Daily Pit, progress
-components/ten-turns/ Ten Turns in the Pit menu, pit screen, choreography, the style layer and the Storybook, 1970s terminal
+lib/ten-turns/       Ten Turns in the Pit: the 1970s program, Classic, the Tactics engine, 20 pits, Lifeline and its 15 pits, solvers, Daily Pit, progress
+components/ten-turns/ Ten Turns in the Pit menu, pit and Lifeline screens, choreography, the style layer and the Storybook, 1970s terminal
 lib/sol-y-sombra/    Sol y Sombra: the 1978 program, the Classic corrida, the crowd's verdict, bots, the plaza, the crowd, progress
 lib/sol-y-sombra/rig/ Sol y Sombra's rig: IK skeletons, booked footsteps, the bull, the cloth cape, passes and beats
 components/sol-y-sombra/ Sol y Sombra menu, the afternoon and its HUD, the stage and director, the Vintage Poster style, sound, 1970s terminal
+lib/dart-dare/       Dart Dare: the 1978 odds, the meter's timing model, rules, rivals and Clutch's table, Sprint, Daily Dare, the 1978 program, progress
+components/dart-dare/ Dart Dare menu, setup, the throw screen and its director, the 3D booth scene, the venues, sound, 1978 terminal
 docs/ARCHITECTURE.md How the app is built, and the folder map of every game
 docs/NAVIGATION.md   The navigation standard
 docs/adr/            Architecture decisions
@@ -237,8 +286,9 @@ npm run check:lander     # 1979 maths; every world, mission, Daily Drop and Free
 npm run check:two-humps  # Two Humps' balance against its targets, every Expedition leg, the Daily, and the 1982 program's numbers
 npm run check:long-memory # Same Trick Twice's rule sets, the 1978 program against PC-BASIC recordings, the Learner, the Scholar, every Daily Endgame
 npm run check:over-short # Over / Short's models against the 1973 formula and the lag rule, every Campaign mission and Field Artillery shoot winnable, the duel's balance, every Daily Barrage, the 1970s terminals against PC-BASIC runs
-npm run check:ten-turns  # Ten Turns' 1970s module against the program, the survival tables, every pit and Daily Pit survivable
+npm run check:ten-turns  # Ten Turns' 1970s module against the program, the survival tables, every pit and Daily Pit survivable, Lifeline's proofs and targets
 npm run check:sol-y-sombra # Sol y Sombra's 1970s formulas and quirks, the cards' odds against the engine, every bull and crew winnable
+npm run check:dart-dare  # Dart Dare's meter against the 1978 chances at every skill, Clutch against pure strategies, the 1978 program's quirks
 npm run build:soundfont -- path/to/MuseScore_General.sf3   # rebuild public/soundfont/bopbox.sf3
 ```
 
