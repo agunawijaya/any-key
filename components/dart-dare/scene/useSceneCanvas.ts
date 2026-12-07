@@ -67,6 +67,8 @@ export function useSceneCanvas(scene: ThrowScene | null, options: Options = {}) 
       last = now;
       if (optionsRef.current.asleep || !onScreen || document.hidden) return;
       if (!optionsRef.current.frozen) scene.advance(dt);
+      // Which venue is on screen, for tests and anyone inspecting the page.
+      if (canvas.dataset.venue !== scene.venue.id) canvas.dataset.venue = scene.venue.id;
       optionsRef.current.onFrame?.(scene);
       if (ready) scene.paint(ctx);
     };

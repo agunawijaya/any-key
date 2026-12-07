@@ -4,7 +4,7 @@ import { oneClickNeedle, proAccuracy, proNeedle, proPower, type ProStage } from 
 import type { ThrowStyle } from "@/lib/dart-dare/odds";
 import { modelledRelease, needleStart, resolveThrow, type NeedleStart, type ThrowResult } from "@/lib/dart-dare/throw";
 import { createRng, type Rng } from "@/lib/kit/rng";
-import type { Venue, VenueFrame } from "../venues/venue";
+import { GROUND_MOTION, type Moments, type Venue, type VenueFrame, type VenueMotion } from "../venues/venue";
 import { boardPoint, paintBoard, withAlpha } from "./board";
 import { add, Camera, mix, normalize, scale, sub, vec, type Vec3 } from "./camera";
 import { DART_LENGTH, paintDart, type DartLook } from "./dart";
@@ -65,7 +65,16 @@ type InFlight = {
   look: DartLook;
 };
 
-type Dart = { tip: Vec3; back: Vec3; age: number; look: DartLook; fall: { v: Vec3; spin: number; turn: number } | null };
+type Dart = {
+  tip: Vec3;
+  back: Vec3;
+  age: number;
+  look: DartLook;
+  /** Off the board and moving: falling, or drifting away weightless, until `life` runs out. */
+  fall: { v: Vec3; spin: number; turn: number; gravity: number; life: number } | null;
+  /** A miss stuck in the wall: it doesn't rock with the board. */
+  inWall?: boolean;
+};
 
 export type SceneOptions = {
   seed: string;
@@ -105,6 +114,8 @@ export class ThrowScene {
   private win: { colour: string; age: number } | null = null;
   private handAway = 1;
   private throws = 0;
+  /** The venue clock's time at the last dart of each kind. */
+  private moments: Moments = { release: null, thunk: null, bullseye: null, miss: null };
   private effectsRng: Rng;
   private readonly listeners = new Set<(outcome: ThrowOutcome) => void>();
 
@@ -125,6 +136,10 @@ export class ThrowScene {
 
   setVenue(venue: Venue) {
     this.venue = venue;
+  }
+
+  private get motion(): VenueMotion {
+    return this.venue.motion ?? GROUND_MOTION;
   }
 
   configure(options: Partial<Omit<SceneOptions, "seed">>) {
@@ -246,6 +261,7 @@ export class ThrowScene {
       trail: [],
       look: this.dartLook,
     };
+    this.moments.release = this.worldTime;
     this.venue.react({ kind: "release" }, this.effects, this.effectsRng, this.dark);
   }
 
@@ -291,8 +307,11 @@ export class ThrowScene {
   }
 
   private pathAt(f: InFlight, s: number): Vec3 {
-    const lift = 0.14 + Math.abs(f.to.x - f.from.x) * 0.05;
-    return add(mix(f.from, f.to, s), vec(0, Math.sin(Math.PI * s) * lift, 0));
+    const { float } = this.motion;
+    const lift = 0.14 + Math.abs(f.to.x - f.from.x) * 0.05 + float;
+    // A floaty venue bends the path into a lazy S; both ends stay where they are.
+    const sway = float * 0.45 * Math.sin(2 * Math.PI * s);
+    return add(mix(f.from, f.to, s), vec(sway, Math.sin(Math.PI * s) * lift, 0));
   }
 
   advance(dt: number) {
@@ -329,7 +348,7 @@ export class ThrowScene {
     this.shake = Math.max(0, this.shake - worldDt * 3);
     this.handAway = this.aim ? Math.max(0, this.handAway - dt * 3.2) : Math.min(1, this.handAway + dt * 2.4);
     for (const d of this.darts) this.stepDart(d, worldDt);
-    this.darts = this.darts.filter((d) => !d.fall || d.age < 2.2);
+    this.darts = this.darts.filter((d) => !d.fall || d.age < d.fall.life);
   }
 
   private land(f: InFlight) {
@@ -338,30 +357,47 @@ export class ThrowScene {
     const travel = normalize(sub(f.to, f.from));
     const back = normalize(add(scale(travel, -1), vec(0.2, 0.3, 0)));
     if (outcome.spot.missed) {
-      this.darts.push({ tip: f.to, back, age: 0, look: f.look, fall: { v: vec((f.to.x - BOARD_CENTRE.x) * 2, 1.1, -1.4), spin: 9, turn: 0 } });
+      this.darts.push(this.missedDart(f, back));
+      this.moments.miss = this.worldTime;
       this.venue.react({ kind: "miss", at: f.to }, this.effects, this.effectsRng, this.dark);
     } else {
       this.darts.push({ tip: f.to, back, age: 0, look: f.look, fall: null });
       this.rock.velocity += (outcome.spot.x > 0 ? -1 : 1) * (0.25 + outcome.scored.points / 160);
       if (!this.options.reducedMotion) this.shake = 0.35 + outcome.scored.points / 120;
+      this.moments.thunk = this.worldTime;
       this.venue.react({ kind: "thunk", points: outcome.scored.points, at: f.to }, this.effects, this.effectsRng, this.dark);
       if (outcome.scored.points === 40) {
         this.ripples.push(0);
         this.excitement = 1;
+        this.moments.bullseye = this.worldTime;
         if (!this.options.reducedMotion) this.venue.react({ kind: "bullseye", at: f.to }, this.effects, this.effectsRng, this.dark);
       }
     }
     for (const listener of this.listeners) listener(outcome);
   }
 
+  /** A dart off the board, as the venue's motion has it: falling to the counter, stuck in the wall, or floating off. */
+  private missedDart(f: InFlight, back: Vec3): Dart {
+    const sideways = f.to.x - BOARD_CENTRE.x;
+    switch (this.motion.miss) {
+      case "stick":
+        return { tip: vec(f.to.x, f.to.y, OPENING.back - 0.02), back, age: 0, look: f.look, fall: null, inWall: true };
+      case "drift":
+        // It pings off the wall and floats back towards the room, turning slowly, until it is out of sight.
+        return { tip: f.to, back, age: 0, look: f.look, fall: { v: vec(sideways * 0.35, 0.16, -0.32), spin: 1.4, turn: 0, gravity: 0, life: 7 } };
+      case "drop":
+        return { tip: f.to, back, age: 0, look: f.look, fall: { v: vec(sideways * 2, 1.1, -1.4), spin: 9, turn: 0, gravity: 9.8, life: 2.2 } };
+    }
+  }
+
   private stepDart(d: Dart, dt: number) {
     d.age += dt;
     if (!d.fall) return;
-    d.fall.v.y -= 9.8 * dt;
+    d.fall.v.y -= d.fall.gravity * dt;
     d.tip = add(d.tip, scale(d.fall.v, dt));
     d.fall.turn += d.fall.spin * dt;
     d.back = normalize(vec(Math.sin(d.fall.turn), Math.cos(d.fall.turn) * 0.6, -Math.cos(d.fall.turn)));
-    if (d.tip.y < OPENING.counter + 0.02) {
+    if (d.fall.gravity > 0 && d.tip.y < OPENING.counter + 0.02) {
       // Clatter onto the counter: a short bounce, then still.
       d.tip = vec(d.tip.x, OPENING.counter + 0.02, d.tip.z);
       d.fall.v = vec(d.fall.v.x * 0.4, Math.abs(d.fall.v.y) * 0.25, d.fall.v.z * 0.4);
@@ -408,6 +444,7 @@ export class ThrowScene {
       excitement: this.excitement,
       winnerColour: this.win?.colour ?? null,
       winAge: this.win?.age ?? null,
+      since: this.since(),
       paintSkyEffects: () => this.effects.paintSky(ctx, this.camera, this.worldTime),
     };
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -437,10 +474,20 @@ export class ThrowScene {
     this.paintAimMeter(ctx);
   }
 
+  private since(): Moments {
+    const age = (at: number | null) => (at === null ? null : this.worldTime - at);
+    const m = this.moments;
+    return { release: age(m.release), thunk: age(m.thunk), bullseye: age(m.bullseye), miss: age(m.miss) };
+  }
+
   private paintStuck(ctx: CanvasRenderingContext2D, d: Dart) {
     // A fresh dart quivers in the board for half a second.
     const quiver = d.age < 0.7 && !this.options.reducedMotion ? Math.sin(d.age * 70) * Math.exp(-d.age * 7) * 0.12 : 0;
     const back = normalize(add(d.back, vec(quiver, quiver * 0.5, 0)));
+    if (d.inWall) {
+      paintDart(ctx, this.camera, d.tip, back, 0.6, d.look, this.dark);
+      return;
+    }
     const rocked = boardPoint(BOARD_CENTRE, (d.tip.x - BOARD_CENTRE.x) / BOARD_RADIUS, (d.tip.y - BOARD_CENTRE.y) / BOARD_RADIUS, this.rock.angle);
     paintDart(ctx, this.camera, vec(rocked.x, rocked.y, d.tip.z), back, 0.6, d.look, this.dark);
   }
@@ -451,7 +498,9 @@ export class ThrowScene {
     const ahead = normalize(sub(this.pathAt(f, Math.min(1, s + 0.01)), at));
     const tip = add(at, scale(ahead, DART_LENGTH * 0.5));
     if (!this.options.reducedMotion) this.paintTrail(ctx, f.trail, f.look.flight);
-    paintDart(ctx, this.camera, tip, scale(ahead, -1), s * 16, f.look, this.dark);
+    // Weightless, the dart barely turns on its way.
+    const turns = 16 / (1 + this.motion.float * 6);
+    paintDart(ctx, this.camera, tip, scale(ahead, -1), s * turns, f.look, this.dark);
   }
 
   /** A ribbon of light behind the flights, widest at the dart and tapering to nothing. */

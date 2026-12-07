@@ -16,6 +16,7 @@ import { useAutofocus } from "../hooks";
 import { MedalIcon } from "../icons";
 import { RivalFace, type Mood } from "../RivalFace";
 import { SceneView } from "../SceneView";
+import { VenuePicker } from "../VenuePicker";
 import { MEDAL_COLOURS } from "../Setup";
 import { useGameSound } from "../sound";
 import { GameDirector, type DirectorEvent, type Phase, type Session } from "./director";
@@ -54,8 +55,10 @@ export function Game({ session, settings, onExit, onAgain, onFinish, onNextStep 
   const [paused, setPaused] = useState(false);
   const [unlocked, setUnlocked] = useState<string[]>([]);
   const [said, setSaid] = useState("");
+  const [pickingVenue, setPickingVenue] = useState(false);
   const { match, phase } = view;
-  const hidden = paused || shell.tab === "story";
+  // The venue picker holds the game like the pause menu does: the scene stops and the keys go to the dialog.
+  const hidden = paused || pickingVenue || shell.tab === "story";
   const handoverRef = useRef<HTMLButtonElement>(null);
   useAutofocus(handoverRef, phase.kind === "handover" && !hidden ? view.version : 0);
 
@@ -87,7 +90,13 @@ export function Game({ session, settings, onExit, onAgain, onFinish, onNextStep 
     paused,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
-    items: phase.kind === "results" ? [] : [{ label: "Start this game over", onSelect: onAgain }],
+    items:
+      phase.kind === "results"
+        ? []
+        : [
+            { label: "Start this game over", onSelect: onAgain },
+            { label: "Venue", onSelect: () => (setPaused(false), setPickingVenue(true)) },
+          ],
     losesProgress: phase.kind !== "results" && match.log.length > 0,
     roundName: "this game",
     onMenu: onExit,
@@ -202,6 +211,7 @@ export function Game({ session, settings, onExit, onAgain, onFinish, onNextStep 
       <p className={styles.srOnly} aria-live="polite">
         {said}
       </p>
+      {pickingVenue && <VenuePicker setting="venue" current={settings.venue} onClose={() => setPickingVenue(false)} />}
     </div>
   );
 }

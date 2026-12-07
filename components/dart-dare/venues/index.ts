@@ -1,17 +1,17 @@
 import { lanternFestival } from "./lantern-festival/festival";
+import { recRoom } from "./rec-room/recRoom";
+import { spaceStation } from "./space-station/station";
 import type { Venue } from "./venue";
 
 /*
- * Every venue a player can pick in Settings. A venue is a preference, never
- * an unlock: the list is the same for everyone from the first visit. Prompt
- * 04b adds the 1978 rec room and the space station here.
+ * Every venue a player can pick, in Settings or from the pause menu. A venue
+ * is a preference, never an unlock: the list is the same for everyone from
+ * the first visit. 1978 mode has its own pick, the rec room unless changed.
  */
 
-export const VENUES: readonly Venue[] = [lanternFestival];
+export const VENUES: readonly Venue[] = [lanternFestival, recRoom, spaceStation];
 
 export const DEFAULT_VENUE = lanternFestival;
 
 export const venueById = (id: string): Venue => VENUES.find((v) => v.id === id) ?? DEFAULT_VENUE;
 
-/** Where 1978 mode sits: the rec room once it exists, the festival until then. */
-export const VENUE_1978 = (): Venue => venueById("rec-room");

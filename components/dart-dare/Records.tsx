@@ -142,10 +142,18 @@ export function Records({ progress, onBack }: { progress: Progress; onBack: () =
             <Segmented
               name="venue"
               legend="Venue"
-              hint="Where you throw. Every venue has the same board and the same chances; the 1978 rec room and the space station are on their way."
+              hint="Where you throw. Every venue has the same board and the same chances, and you can change it mid-game from the pause menu."
               value={s.venue}
               choices={VENUES.map((v) => ({ value: v.id, label: v.name }))}
               onChange={(venue) => set({ venue })}
+            />
+            <Segmented
+              name="venue1978"
+              legend="1978 mode venue"
+              hint="Where the 1978 terminal's darts land. It starts in the rec room."
+              value={s.venue1978}
+              choices={VENUES.map((v) => ({ value: v.id, label: v.name }))}
+              onChange={(venue1978) => set({ venue1978 })}
             />
             <Segmented
               name="meter"

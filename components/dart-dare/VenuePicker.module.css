@@ -1,0 +1,88 @@
+/* The venue picker: one row per venue, the chosen one ringed in the game's red. */
+
+.choices {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin: 0 0 6px;
+  padding: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  opacity: 0.85;
+}
+
+.choice {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 12px;
+  align-items: center;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1.5px solid var(--dd-line, rgb(90 40 20 / 0.25));
+  cursor: pointer;
+}
+
+.choice[data-checked="true"] {
+  border-color: var(--dd-red, #c8402c);
+  background: color-mix(in srgb, var(--dd-red, #c8402c) 9%, transparent);
+}
+
+.choice input {
+  accent-color: var(--dd-red, #c8402c);
+}
+
+.choice:has(input:focus-visible) {
+  outline: 3px solid var(--dd-gold, #b77a07);
+  outline-offset: 2px;
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--dd-ink, #2d1b14) 8%, transparent);
+}
+
+.choice > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+
+.choice b {
+  font-size: 16px;
+}
+
+.choice small {
+  font-size: 13.5px;
+  line-height: 1.4;
+  opacity: 0.85;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.done {
+  min-height: 44px;
+  padding: 8px 18px;
+  border-radius: 12px;
+  border: 2px solid var(--dd-red, #c8402c);
+  background: var(--dd-red, #c8402c);
+  color: var(--dd-on-red, #fff7ea);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.done:focus-visible {
+  outline: 3px solid var(--dd-gold, #b77a07);
+  outline-offset: 3px;
+}

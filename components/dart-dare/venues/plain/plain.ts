@@ -11,6 +11,7 @@ import { vec } from "../../scene/camera";
 export const plainVenue: Venue = {
   id: "plain",
   name: "Practice wall",
+  blurb: "A bare wall for the meter lab.",
   skin: (dark) => (dark ? FESTIVAL_NIGHT : FESTIVAL_DAY),
   boardLight: ({ dark }) => (dark ? { spot: 0.7, sun: 0, ambient: 0.7, tint: "#fff1d6" } : { spot: 0, sun: 0.25, ambient: 1, tint: "#fffaf0" }),
 

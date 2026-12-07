@@ -13,8 +13,9 @@ see where it lands. The round is always played to the end, so the last thrower g
 | Any key | Click | Take the dart on the "Pass the dart" card |
 | `Ctrl` + `C` | The Ctrl+C key | Break out of an endless game in 1978 mode |
 
-Esc, the pause button and the Keyring follow the collection's standard. On the results card, `R` plays again and
-`H` goes back to the Hall.
+Esc, the pause button and the Keyring follow the collection's standard. The pause menu has **Venue**, to move the
+game to another venue without changing anything else. On the results card, `R` plays again and `H` goes back to the
+Hall.
 
 ## The rules
 
@@ -52,7 +53,8 @@ In **Records and settings** on the game menu:
 
 | Setting | What it changes |
 |---|---|
-| Venue | Where you throw. Every venue has the same board and the same chances |
+| Venue | Where you throw: the Lantern Festival, the 1978 Rec Room or the Space Station. Every venue has the same board and the same chances. Also in the pause menu, mid-game |
+| 1978 mode venue | Where the 1978 terminal's darts land: the rec room unless you pick another. Also in 1978 mode's pause menu |
 | Meter | One-click (stop once) or Pro two-click (power, then aim). The chances at average timing are the same |
 | Steady hands | The meter stops itself with average timing; you only choose the throw |
 | Turbo rivals | Rivals throw quickly from the oche, without the flight camera |

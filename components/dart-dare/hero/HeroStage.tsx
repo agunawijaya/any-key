@@ -4,6 +4,7 @@ import { useState } from "react";
 import { roundFont, signFont } from "../fonts";
 import type { ThrowScene } from "../scene/ThrowScene";
 import { useSceneCanvas } from "../scene/useSceneCanvas";
+import { venueById } from "../venues";
 import { SHOTS, type Shot } from "./shots";
 import styles from "./HeroStage.module.css";
 
@@ -13,8 +14,10 @@ import styles from "./HeroStage.module.css";
  * so a screenshot catches exactly that frame.
  */
 
-function stage(shot: Shot, frozen: string | null) {
-  const { scene, script } = shot.create();
+function stage(shot: Shot, venueId: string, frozen: string | null, reducedMotion: boolean) {
+  const { scene, script } = shot.create(venueById(venueId));
+  // Set before the timeline runs: a celebration started with full motion would keep its fireworks.
+  scene.configure({ reducedMotion });
   // The pre-roll has to know the appearance: day and night celebrate differently.
   scene.setDark(document.documentElement.dataset.theme === "dark");
   const stillAt = frozen === null ? null : frozen === "still" ? shot.still : Number(frozen);
@@ -28,12 +31,12 @@ function stage(shot: Shot, frozen: string | null) {
   return { scene, stillAt, onFrame: (s: ThrowScene) => (stillAt === null ? script(s, s.time) : undefined) };
 }
 
-export function HeroStage({ shot: name, frozen }: { shot: string; frozen: string | null }) {
-  const [run] = useState(() => stage(SHOTS[name] ?? SHOTS.flight, frozen));
+export function HeroStage({ shot: name, venue, frozen, reducedMotion }: { shot: string; venue: string; frozen: string | null; reducedMotion: boolean }) {
+  const [run] = useState(() => stage(SHOTS[name] ?? SHOTS.flight, venue, frozen, reducedMotion));
   const canvasRef = useSceneCanvas(run.scene, { frozen: run.stillAt !== null, onFrame: run.onFrame });
   return (
     <div className={`${styles.stage} ${signFont.variable} ${roundFont.variable}`}>
-      <canvas ref={canvasRef} className={styles.canvas} aria-label="Dart Dare at the Lantern Festival" />
+      <canvas ref={canvasRef} className={styles.canvas} aria-label={`Dart Dare: ${venueById(venue).name}`} />
     </div>
   );
 }

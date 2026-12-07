@@ -6,12 +6,13 @@ import { useReducedMotion } from "@/components/kit/hooks";
 import { usePlayScreen, useShell } from "@/components/kit/shell-context";
 import { BOARD_RINGS } from "@/lib/dart-dare/landing";
 import { Bullseye1978, MAX_WINNERS, type Happening } from "@/lib/dart-dare/original";
-import { after1978, updateProgress, withAchievement } from "@/lib/dart-dare/progress";
+import { after1978, updateProgress, useProgress, withAchievement } from "@/lib/dart-dare/progress";
 import { createRng } from "@/lib/kit/rng";
 import { dartFor, handFor, PARTY_COLOURS } from "./looks";
 import { SceneView } from "./SceneView";
 import { ThrowScene } from "./scene/ThrowScene";
-import { VENUE_1978 } from "./venues";
+import { venueById } from "./venues";
+import { VenuePicker } from "./VenuePicker";
 import styles from "./Terminal1978.module.css";
 
 const vt = VT323({ weight: "400", subsets: ["latin"] });
@@ -118,7 +119,10 @@ export function Terminal1978({ onExit }: Props) {
   const [, setSecretsVersion] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
-  const [scene] = useState(() => new ThrowScene(VENUE_1978(), { seed: "1978", follow: false, reducedMotion }));
+  const venue1978 = useProgress().settings.venue1978;
+  const [pickingVenue, setPickingVenue] = useState(false);
+  const [scene] = useState(() => new ThrowScene(venueById(venue1978), { seed: "1978", follow: false, reducedMotion }));
+  useEffect(() => scene.setVenue(venueById(venue1978)), [scene, venue1978]);
   const [dartRng] = useState(() => createRng("1978/spots"));
 
   const show = useCallback(
@@ -158,10 +162,10 @@ export function Terminal1978({ onExit }: Props) {
 
   // Back from the pause menu, the dialog hands focus back to the bar's button first; take it after that.
   useEffect(() => {
-    if (paused) return;
+    if (paused || pickingVenue) return;
     const id = requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(id);
-  }, [paused, machine, machine.phase]);
+  }, [paused, pickingVenue, machine, machine.phase]);
 
   // Nobody playing: a new empty round every so often, until Ctrl+C.
   useEffect(() => {
@@ -197,6 +201,7 @@ export function Terminal1978({ onExit }: Props) {
           setPaused(false);
         },
       },
+      { label: "Venue", onSelect: () => (setPaused(false), setPickingVenue(true)) },
     ],
     losesProgress: machine.phase === "throw" && machine.round > 0,
     roundName: "this 1978 game",
@@ -294,7 +299,7 @@ export function Terminal1978({ onExit }: Props) {
         </div>
 
         <div className={styles.booth}>
-          <SceneView scene={scene} className={styles.canvas} label="The booth: each 1978 dart lands here as it is thrown." frozen={paused} />
+          <SceneView scene={scene} className={styles.canvas} label="The booth: each 1978 dart lands here as it is thrown." frozen={paused || pickingVenue} />
         </div>
       </div>
 
@@ -310,6 +315,7 @@ export function Terminal1978({ onExit }: Props) {
           <p className={styles.hiddenNote}>Try throw 3. Try 0. Try more than ten players crossing 200 together, or twenty-one names.</p>
         )}
       </section>
+      {pickingVenue && <VenuePicker setting="venue1978" current={venue1978} onClose={() => setPickingVenue(false)} />}
     </div>
   );
 }

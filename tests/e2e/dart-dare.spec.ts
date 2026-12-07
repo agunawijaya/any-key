@@ -145,6 +145,40 @@ test.describe("Dart Dare", () => {
     await expect(page.getByText("HOW MANY THROWERS?")).toBeVisible();
   });
 
+  test("the venue changes mid-game from the pause menu, and nothing else does", async ({ page }) => {
+    await start(page, { steady: true, turbo: true });
+    const venue = (id: string) => page.locator(`canvas[data-venue="${id}"]`);
+    await page.getByRole("button", { name: /^Vs CPU/ }).click();
+    await page.getByRole("button", { name: /^Throw against/ }).click();
+    await expect(venue("lantern-festival")).toBeVisible();
+    await page.keyboard.press("1");
+    await expect(throwCards(page)).toBeVisible({ timeout: 20_000 });
+    const standings = page.getByRole("list", { name: "Standings" });
+    const before = await standings.innerText();
+    await page.getByRole("button", { name: /Pause/ }).click();
+    await pauseMenu(page).getByRole("button", { name: "Venue" }).click();
+    const picker = page.getByRole("dialog", { name: "Venue" });
+    await picker.locator("label", { has: page.getByRole("radio", { name: /^Space Station/ }) }).click();
+    await expect(venue("space-station")).toBeAttached();
+    await picker.getByRole("button", { name: "Back to the game" }).click();
+    await expect(picker).toBeHidden();
+    expect(await standings.innerText()).toBe(before);
+    expect((await saved(page)).settings).toMatchObject({ venue: "space-station", venue1978: "rec-room" });
+    await expect(throwCards(page)).toBeVisible();
+    await playToResults(page, "keys");
+    await expect(results(page).getByRole("table")).toContainText("Clutch");
+    await results(page).getByRole("button", { name: /^Game menu/ }).click();
+    // 1978 mode keeps its own venue: the rec room, until changed from its own pause menu.
+    await page.getByRole("button", { name: /^1978 mode/ }).click();
+    await expect(venue("rec-room")).toBeVisible();
+    await page.getByRole("button", { name: /Pause/ }).click();
+    await pauseMenu(page).getByRole("button", { name: "Venue" }).click();
+    await page.getByRole("dialog", { name: "Venue" }).locator("label", { has: page.getByRole("radio", { name: /^Lantern Festival/ }) }).click();
+    await page.keyboard.press("Escape");
+    await expect(venue("lantern-festival")).toBeVisible();
+    expect((await saved(page)).settings).toMatchObject({ venue: "space-station", venue1978: "lantern-festival" });
+  });
+
   test("settings are kept, and browser Back mid-game asks first", async ({ page }) => {
     await start(page);
     await page.getByRole("button", { name: /Records and settings/ }).click();

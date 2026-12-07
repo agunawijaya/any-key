@@ -79,3 +79,30 @@ export const MedalIcon = ({ size = 24, colour }: IconProps & { colour: string })
     <circle cx="12" cy="15" r="4" fill="none" stroke="rgb(255 255 255 / 0.55)" strokeWidth={1.2} />
   </svg>
 );
+
+/** A paper lantern on its string: the Lantern Festival. */
+export const LanternIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <path d="M12 2v3M9 5h6M9 19h6M12 19v3" />
+    <ellipse cx="12" cy="12" rx="6.5" ry="7" />
+    <path d="M12 5c-2.4 2-2.4 12 0 14M12 5c2.4 2 2.4 12 0 14" />
+  </Svg>
+);
+
+/** A green-screen monitor on its keyboard: the 1978 Rec Room. */
+export const MonitorIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <rect x="4" y="3" width="16" height="12" rx="2" />
+    <rect x="7" y="5.5" width="10" height="7" rx="1" />
+    <path d="M2.5 20.5l2-4h15l2 4z" />
+  </Svg>
+);
+
+/** A ringed planet and a star: the Space Station. */
+export const OrbitIcon = (p: IconProps) => (
+  <Svg {...p}>
+    <circle cx="11" cy="13" r="5.5" />
+    <path d="M5.6 14.6C2.4 16.8 1.6 18.6 3 19.3c1.9 1 7.4-.9 12.3-4.3 4.9-3.3 7.7-7 6.2-8-1-.7-3 .1-5.4 1.6" />
+    <path d="M19 2.5v3M17.5 4h3" />
+  </Svg>
+);

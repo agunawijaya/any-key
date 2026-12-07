@@ -177,3 +177,125 @@ not answered, so the model stays as proposed.
   Fast.
 - The target is a big fairground board (1.44 m across, 4.3 m away), so it holds the frame with the booth and the sky
   around it.
+
+## Venues (prompt 04b)
+
+### Hero frames (stage 1)
+
+`docs/dart-dare/media/hero/<venue>-<moment>-<appearance>.jpg`, all 1920 × 1080, drawn live by the real scene at
+`/dart-dare/lab?shot=<moment>&venue=<rec-room|space-station>&t=still`. The bullseye stills are taken a little later
+than the festival's (`t=2.6` in the rec room, `t=2.1` on the station) so the green screen's cheer and the status
+ring's wave are on screen.
+
+| Moment | 1978 Rec Room | Space Station |
+|---|---|---|
+| `flight` | The follow camera beside the dart, the panelled room opening up behind the cork board: the green screen in the corner, the lava lamp, the rug, by day the sun shaft from the high window | The dart drifting in past the bulkhead, the dome's windows round it and the Earth's limb across the upper panes |
+| `win` | A dot-matrix "WINNER!" banner unrolls under the beam, scribbled in the winner's colour; the screen reads "200! WINNER"; party poppers and streamers | Pip, the crew's plush, tumbles across the upper windows in the winner's scarf; paper scraps float off the board and never fall; the LED strip and the status ring take the winner's colour |
+| `bullseye` (extra) | The screen jolts, then types "WOW!" and "BULLSEYE" in block letters | The status ring flares and rings of light run out across the padding |
+| `aim` (extra) | The arm and the meter over each venue, to check the meter reads on panelling and on a sunlit Earth | |
+
+The venue interface grew two members for these (to be written up in the ADR): `VenueFrame.since`, the seconds since
+the last release, thunk, bullseye and miss, so a venue with no memory of its own can still be cheering two seconds
+later; and `Venue.motion`, how loose darts move there (a miss drops, sticks in the wall or drifts off weightless; a
+floaty flight bends into a lazy S with both ends fixed). Both are picture only.
+
+### Critique rounds
+
+1978 Rec Room:
+
+1. First pass. The room read at once, but the high window looked like a light box (its deep reveal was pale), the
+   ceiling boards were the brightest thing in the day frame, the desk lamp's shade sat on the win banner, its beam
+   ended in a hard line across the board at night, the beanbag read as a basketball, and the shag rug was noise.
+2. The window reveal went into shadow and got shallower; the ceiling was toned down; the lamp moved to the cork
+   board's left corner and the banner narrowed to clear it; the beam now fades out instead of ending; the beanbag is
+   slumped mustard vinyl with two lumps and a hollow; the rug is clean rainbow arches with the pile in each band's
+   colour.
+3. The bullseye frame moved later, so the screen shows its cheer rather than only the flicker.
+4. The rug got a sun over its rainbow to fill its bare top; a stained-glass swag lamp breaks up the beamed ceiling.
+5. A painted casing round the window, so it reads as a window in the panelling; the knots in the wood were redrawn
+   long and faint (round ones read as little targets).
+
+Space Station:
+
+1. First pass. The radial dome worked. The Earth's limb was tipped too far, and the continents and clouds were laid
+   out at the wrong scale: from 420 km most of the view is ground within a thousand kilometres, so the windows showed
+   bare ocean or giant blurs. The night side was nearly black, the sun patches on the padding read as glitches, and
+   the status lights were dark squares.
+2. The nadir sits 57° below the view, tipped 5°, so the limb arcs across the upper windows; the map was re-laid at the
+   right scale; the night ocean is moonlit; one soft band of sun sweeps the padding; the status lights are brighter.
+3. Eleven smaller lands, 110 cloud clusters and a cyclone in the left windows; the window faces darken towards the
+   rim; the indicator lights in the corners (noise) went.
+4. A shallow-sea halo round every coast and patches of desert and forest inland; city lights as clustered pinpricks
+   with glowing centres; storms flash more often (the cyclone lights up in the night win frame).
+5. The bullseye's ping across the padding; a blue rim light on Pip at night; after a win the bulkhead's LED strip takes
+   the winner's colour.
+
+### Approved
+
+The owner and the architect approved the stage 1 frames on 7 December 2026: both venues "read beautifully in light
+and dark; the flight and win frames are exactly the spirit we wanted". Decided: the shag rug stays on the wall; Pip
+stays as drawn, name and all; the screen's words stay ("DART / DARE / 1978", "WOW! BULLSEYE", "200! WINNER"). The
+review message ended there, so the board paints stay as proposed (harvest gold, burnt orange, cream and avocado in
+the rec room; gold, safety orange, white and deep blue on the station).
+
+### Settings
+
+The games' venue (`venue`) and 1978 mode's (`venue1978`, the rec room unless changed) are separate settings, both
+in Records and settings and both in their pause menus (**Venue**, which opens a picker of the three with a line on
+each). The picker holds the game like the pause menu does: the scene stops and the keys go to the dialog.
+
+### Sound
+
+Each venue's sounds live in its folder and are built from the shared recipes in `sound.ts` (ARCHITECTURE has the
+table). The rec room's bed includes the line whine of a 1970s picture tube, 15,734 Hz, kept very quiet; younger ears
+hear it, as they did then. The station's panel beeps come every 6.4 seconds while its bed plays. Nobody has listened to
+these yet: the levels are matched to the festival's on paper and want a listen.
+
+### The game screens (stages 3 to 7)
+
+Every Dart Dare screen in both new venues (menu, throw cards, aim, a landing, records, 1978 mode, the venue picker),
+light and dark, 1280 × 720 and 1920 × 1080, from the shared dev server.
+
+1. All the screens read in both venues and both sizes; the cards, the rail and the hints sit over the scene as they
+   do at the festival. The station's icon in the venue picker (a horizon, a star, dots) read as a smiling face: it is
+   a ringed planet now.
+2. Reduced motion, frame by frame (`/dart-dare/lab?shot=win&venue=…&t=still&reduced`): the banner is down at once,
+   with no poppers or streamers; the screen shows its cheer whole; the station's status ring lights all at once;
+   Pip hangs still. Two things still moved and now don't: the record player's stylus hop after a miss and the
+   screen typing "BULLSEYE" letter by letter. Pip's still position covered the bulkhead's top edge; he hangs in the
+   upper left window now.
+3. Frame time: clouds and city lights off screen are skipped (most of the map is out of the windows at any moment),
+   which keeps the station's night side as cheap as its day side.
+
+### Performance
+
+The scene's whole frame (advance and paint) timed inside the page, the hero shots played live at 1920 × 1080:
+
+| Venue | Real window, GPU: frame work, mean (p95) | Headless, no GPU: frame work, mean (p95) |
+|---|---|---|
+| Lantern Festival (for comparison) | 2.1 to 2.9 ms (3.3 to 5.0) | 5.1 to 7.8 ms (8.0 to 11.9) |
+| 1978 Rec Room | 1.6 to 1.9 ms (2.2 to 2.9) | 3.4 to 3.9 ms (5.1 to 6.0) |
+| Space Station | 1.7 to 1.9 ms (2.2 to 2.4) | 4.7 to 5.7 ms (6.9 to 7.9) |
+
+In a real window with the GPU the frame rate followed the display (54 to 75 fps across the probe, with the shared
+dev server and other sessions busy on the same machine); no venue's frame comes near the 16.7 ms a 60 fps frame
+allows. Headless without a GPU, Chromium rasterises a 1920 × 1080 canvas in software and every venue crawls (2.6 to
+6.6 fps, the festival slowest): the main e2e suite's GPU-less browser will see the same as it does at the festival.
+The probe is `%TEMP%/dd04b/perf.cjs` (scratch, not in the repo): it wraps `requestAnimationFrame` to time each frame.
+
+### Tests
+
+- `tests/unit/dart-dare-venues.test.ts`: the Daily, a four-rival table and a party of three, each played to its
+  results in all three venues and with the venue changed halfway, come out identical dart for dart: the log, the
+  scores, the winners, every landing spot and the frame each dart lands on.
+- `tests/e2e/dart-dare.spec.ts` gained "the venue changes mid-game from the pause menu, and nothing else does": a game
+  against Clutch moves to the station from the pause menu with the standings untouched and plays on to its results;
+  then 1978 mode opens in the rec room and moves to the festival from its own pause menu, leaving the games' venue
+  alone.
+- The calibration, CPU, daily and 1978 checks (`npm run check:dart-dare`, the engine and original tests) pass
+  unchanged.
+- `npm run shots` has five new entries: each venue's menu and aim, and the venue picker. All twenty shots pass
+  against the dev server; their images come from the next production run (dev-server pictures carry Next's dev
+  badge, so none were kept).
+- The e2e spec ran against the shared dev server through a scratch config (another session's `next start` was
+  serving the production build, which a rebuild would have pulled from under it): 10 of 10 passed.

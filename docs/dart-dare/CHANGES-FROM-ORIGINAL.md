@@ -34,7 +34,10 @@ that is always finished before anyone wins.
 - Thirteen keycaps through the Keyring.
 - The Lantern Festival by day and night, signature moments for a throw, a bullseye, a miss and a win, and
   synthesised sound.
-- A venue setting: more venues (a 1978 rec room and a space station) come later.
+- Two more venues, the 1978 Rec Room and the Space Station, each with its own light, sounds and celebrations,
+  changeable mid-game from the pause menu. They change only the picture: the same seeded game plays out dart for
+  dart the same in all three.
+- 1978 mode's booth stands in the rec room, beside a home computer of the kind the program was typed into.
 
 ## Left out
 

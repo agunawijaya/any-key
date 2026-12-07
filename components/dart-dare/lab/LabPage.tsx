@@ -13,5 +13,5 @@ export function LabPage() {
   if (search === null) return null;
   const params = new URLSearchParams(search);
   const shot = params.get("shot");
-  return shot ? <HeroStage shot={shot} frozen={params.get("t")} /> : <MeterLab />;
+  return shot ? <HeroStage shot={shot} venue={params.get("venue") ?? "lantern-festival"} frozen={params.get("t")} reducedMotion={params.has("reduced")} /> : <MeterLab />;
 }

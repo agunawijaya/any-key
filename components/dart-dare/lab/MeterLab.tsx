@@ -10,6 +10,8 @@ import { DEFAULT_DART, ThrowScene, type ThrowOutcome } from "../scene/ThrowScene
 import { useSceneCanvas } from "../scene/useSceneCanvas";
 import { lanternFestival } from "../venues/lantern-festival/festival";
 import { plainVenue } from "../venues/plain/plain";
+import { recRoom } from "../venues/rec-room/recRoom";
+import { spaceStation } from "../venues/space-station/station";
 import type { Venue } from "../venues/venue";
 import styles from "./MeterLab.module.css";
 
@@ -20,7 +22,7 @@ import styles from "./MeterLab.module.css";
  * average-timing model to show the calibration holds.
  */
 
-const VENUES: Record<string, Venue> = { plain: plainVenue, festival: lanternFestival };
+const VENUES: Record<string, Venue> = { plain: plainVenue, festival: lanternFestival, "rec-room": recRoom, "space-station": spaceStation };
 const OUTCOMES: Points[] = [40, 30, 20, 10, 0];
 
 type Tally = Record<Points, number>;
@@ -192,8 +194,11 @@ export function MeterLab() {
           <label>
             Venue{" "}
             <select value={venueId} onChange={(e) => setVenueId(e.target.value)}>
-              <option value="plain">Practice wall</option>
-              <option value="festival">Lantern Festival</option>
+              {Object.entries(VENUES).map(([id, v]) => (
+                <option key={id} value={id}>
+                  {v.name}
+                </option>
+              ))}
             </select>
           </label>
           <span className={styles.themes}>

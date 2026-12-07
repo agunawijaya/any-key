@@ -15,6 +15,8 @@ import { betterMedal, medalFor, SPRINT_PARS, type Medal } from "./sprint";
 export type DartSettings = {
   /** A venue id; the venues themselves live with the screens. */
   venue: string;
+  /** Where 1978 mode's booth stands: the rec room unless the player picks another. */
+  venue1978: string;
   meter: MeterType;
   steady: boolean;
   /** Rival darts fly fast and skip the follow camera. */
@@ -43,7 +45,7 @@ export type Progress = {
   lineup: RivalId[];
 };
 
-export const DEFAULT_SETTINGS: DartSettings = { venue: "lantern-festival", meter: "one-click", steady: false, turbo: false, follow: true };
+export const DEFAULT_SETTINGS: DartSettings = { venue: "lantern-festival", venue1978: "rec-room", meter: "one-click", steady: false, turbo: false, follow: true };
 
 const EMPTY: Progress = {
   plays: 0,

@@ -7,6 +7,7 @@ import { paintBackWall, paintBoothFront, type BoothMood } from "./booth";
 import { paintFarLanterns, paintNearLanterns } from "./lanterns";
 import { DAY, NIGHT, type FestivalPalette } from "./palette";
 import { paintSky, paintWheel, sunPosition } from "./sky";
+import { festivalSounds } from "./sound";
 import { paintCrowd, paintGround, paintStalls } from "./street";
 
 /*
@@ -116,6 +117,8 @@ function paintNightLight(ctx: CanvasRenderingContext2D, camera: Camera) {
 export const lanternFestival: Venue = {
   id: "lantern-festival",
   name: "Lantern Festival",
+  blurb: "A booth at the fair: bunting and a crowd by day, a thousand paper lanterns by night.",
+  sounds: festivalSounds,
   skin: (dark) => (dark ? FESTIVAL_NIGHT : FESTIVAL_DAY),
   boardLight: (frame) =>
     frame.dark

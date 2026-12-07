@@ -1,16 +1,16 @@
 import { ThrowScene } from "../scene/ThrowScene";
-import { lanternFestival } from "../venues/lantern-festival/festival";
+import type { Venue } from "../venues/venue";
 
 /*
- * The hero frames: the three moments the art is judged by, played by the real
- * scene at the festival. Each shot scripts its throws on a timeline; `still`
+ * The hero frames: the moments the art is judged by, played by the real
+ * scene at any venue. Each shot scripts its throws on a timeline; `still`
  * is the moment the picture is taken, `loop` how long the live version runs.
  */
 
 export type Shot = {
   still: number;
   loop: number;
-  create(): { scene: ThrowScene; script: (scene: ThrowScene, at: number) => void };
+  create(venue: Venue): { scene: ThrowScene; script: (scene: ThrowScene, at: number) => void };
 };
 
 const RIVALS = [
@@ -32,8 +32,8 @@ function cue() {
   };
 }
 
-function festivalScene(seed: string) {
-  const scene = new ThrowScene(lanternFestival, { seed, follow: true, reducedMotion: false });
+function heroScene(venue: Venue, seed: string) {
+  const scene = new ThrowScene(venue, { seed, follow: true, reducedMotion: false });
   scene.dress(HAND, PLAYER);
   scene.plant({ x: -0.5, y: 0.31, missed: false }, RIVALS[0], -0.05);
   scene.plant({ x: 0.36, y: -0.52, missed: false }, RIVALS[1], 0.04);
@@ -49,8 +49,8 @@ export const SHOTS: Record<string, Shot> = {
   aim: {
     still: 0.35,
     loop: 6,
-    create() {
-      const scene = festivalScene("hero-aim");
+    create(venue) {
+      const scene = heroScene(venue, "hero-aim");
       scene.beginAim("underarm", "one-click", { startAt: -0.35 });
       return { scene, script: () => {} };
     },
@@ -59,8 +59,8 @@ export const SHOTS: Record<string, Shot> = {
   flight: {
     still: releaseAt + 0.2,
     loop: 4,
-    create() {
-      const scene = festivalScene("hero-flight");
+    create(venue) {
+      const scene = heroScene(venue, "hero-flight");
       scene.beginAim("fast", "one-click");
       const at = cue();
       return {
@@ -73,8 +73,8 @@ export const SHOTS: Record<string, Shot> = {
   bullseye: {
     still: releaseAt + FLIGHT + 0.32,
     loop: 5,
-    create() {
-      const scene = festivalScene("hero-bullseye");
+    create(venue) {
+      const scene = heroScene(venue, "hero-bullseye");
       scene.beginAim("controlled", "one-click");
       const at = cue();
       return {
@@ -87,8 +87,8 @@ export const SHOTS: Record<string, Shot> = {
   win: {
     still: 2.5,
     loop: 8,
-    create() {
-      const scene = festivalScene("hero-win");
+    create(venue) {
+      const scene = heroScene(venue, "hero-win");
       scene.plant({ x: 0.05, y: -0.06, missed: false }, PLAYER, 0.02);
       const at = cue();
       return { scene, script: (s, now) => at("win", now, 0.3, () => s.celebrate("#e2483d")) };

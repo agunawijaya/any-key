@@ -21,6 +21,24 @@ when it lands, and a bullseye sends a ring of light out of the gold and a burst 
 Miss, and the dart clatters off the frame while the crowd goes "ooh". Win, and fireworks go up over the festival
 at night, or streamers and balloons fill the sky by day, and the booth's sign glows in your colour.
 
+## Three places to throw
+
+The board and the chances are the same everywhere; only the place changes, and you can change it in the middle of
+a game.
+
+- **The Lantern Festival.** A booth at the fair: striped awnings, bunting and a crowd in the sun, or a thousand paper
+  lanterns and a spotlight at night.
+- **The 1978 Rec Room.** A basement with walnut panelling, a beamed ceiling, a lava lamp, a shag rug on the wall and
+  the family's score sheets pinned all over the cork board. In the corner a home computer's green screen shows the
+  game's title. By day the afternoon sun slants in from a window up by the lawn, dust turning in it; by night a desk
+  lamp lights the board and the screen and the lava lamp glow. A bullseye makes the screen jolt and print a cheer in
+  block letters; a miss sticks in the panelling and the record skips; a win drops a dot-matrix banner across the
+  board. 1978 mode plays here unless you move it.
+- **The Space Station.** An observation dome in orbit, the target strapped to a padded bulkhead in a ring of
+  windows, the Earth turning below: blue and white on the day side, cities, storms and a green thread of airglow on
+  the night side. Nothing has weight: the dart drifts in on a lazy curve, a miss pings off the bulkhead and floats
+  away, and the win sends Pip, the crew's plush bear, tumbling past the windows.
+
 ## What's new
 
 - **A throw meter** for each throw, tuned so a player with average timing gets exactly the 1978 chances. Sharper
@@ -31,7 +49,8 @@ at night, or streamers and balloons fill the sky by day, and the booth's sign gl
   Wildcard and Clutch, a **Solo Sprint** ladder of par targets with medals, and a **Daily Dare**.
 - **The lost throw restored**: the 1978 program offered an underarm throw and never actually threw it.
 - **1978 mode**: the original rules on a terminal, up to twenty players, with every quirk kept.
-- **The Lantern Festival**, by day and by night, with more venues to come.
+- **Three venues**, each by day and by night: the Lantern Festival, the 1978 Rec Room and the Space Station, each
+  with its own sounds and its own way of celebrating.
 - Everything else is in [CHANGES-FROM-ORIGINAL.md](CHANGES-FROM-ORIGINAL.md).
 
 ## The original

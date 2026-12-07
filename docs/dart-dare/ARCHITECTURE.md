@@ -26,8 +26,9 @@ behind one interface, so a daily is the same game in every venue.
 | `components/dart-dare/play/director.ts` | `GameDirector`: turns, handovers, rival darts, landings, rounds, the win |
 | `components/dart-dare/play/Game.tsx` and its parts | The throw screen, the rail, the throw cards, the results |
 | `components/dart-dare/scene/` | `ThrowScene` (the camera, board, darts, hand, meter, effects), the demo loop |
-| `components/dart-dare/venues/` | The `Venue` interface, the registry, the Lantern Festival, the plain lab wall |
-| `components/dart-dare/sound.ts` | Synthesised sound |
+| `components/dart-dare/venues/` | The `Venue` interface, the registry, shared drawing helpers (`paint.ts`), the Lantern Festival, the 1978 Rec Room, the Space Station, the plain lab wall |
+| `components/dart-dare/VenuePicker.tsx` | Choosing a venue from the pause menu: the games' venue, or 1978 mode's own |
+| `components/dart-dare/sound.ts` | The synthesiser, the recipes every venue shares, and playing the venue's sounds from a game's events |
 | `components/dart-dare/lab/`, `hero/` | The meter lab and the hero frames (`/dart-dare/lab`) |
 
 ## State machines
@@ -102,9 +103,53 @@ All Canvas 2D, through a small pinhole camera (`scene/camera.ts`, ADR 0018). The
 (`dart.ts`), the arm (`hand.ts`), the meter arc (`meterArc.ts`) and the confetti, fireworks, streamers and balloons
 (`effects.ts`) belong to the scene; everything around the board belongs to the venue (ADR 0019).
 
-To add a venue: make a folder in `components/dart-dare/venues/<id>/` that exports a `Venue` (its skin, its board
-light, `paintBehind`, `paintBooth`, `paintFront` and `react`), and add it to `VENUES` in `venues/index.ts`. It
-appears in Settings. `VENUE_1978()` picks the venue for 1978 mode by the id `rec-room`, falling back to the festival.
+To add a venue: make a folder in `components/dart-dare/venues/<id>/` that exports a `Venue` (its id, name and a
+one-line `blurb`, its skin, its board light, `paintBehind`, `paintBooth`, `paintFront` and `react`, and if it needs
+them `motion` and `sounds`), and add it to `VENUES` in `venues/index.ts`. It appears in Settings and in the pause
+menu's venue picker. ADR 0019 and its amendment describe the interface; a venue only draws and sounds, it never
+decides anything.
+
+What a venue gets each frame (`VenueFrame`): the camera, the venue clock (`time`, which slows during the follow
+shot), the appearance, reduced motion, an excitement level, the winner's colour and the seconds since the win, and
+`since`: the seconds since the last release, thunk, bullseye and miss. A venue keeps no state of its own (one venue
+object serves every scene on the page), so everything it animates is a function of these clocks: the rec room's
+screen cheers while `since.bullseye` is under four and a half seconds, the station's status ring runs its wave
+while it is under 2.4.
+
+`motion` changes how loose darts move, never where they land: `drop` (the festival: a miss bounces off the frame
+and clatters onto the counter), `stick` (the rec room: a miss stays in the panelling) and `drift` (the station: a
+miss pings off and floats away, turning slowly, for seven seconds). `float` adds rise and a sideways S to the
+flight; both ends of the path are fixed, so the scene lands the dart on the spot the engine chose.
+
+The games' venue is `DartSettings.venue`; 1978 mode has its own, `venue1978`, the rec room unless changed. Both
+change live: the director swaps the scene's venue, and the 1978 terminal follows the saved setting.
+
+`venues/paint.ts` holds the helpers the newer venues share: tracing world polygons through the camera (exact in
+perspective), `inPlane` for drawing in a small plane's own units, glows, colour mixing, a seeded `hash`, a convex
+hull, and off-screen canvases for sprites drawn once.
+
+**The 1978 Rec Room** (`venues/rec-room/`): `layout.ts` places the room around the board (the camera never sees the
+floor, so everything worth seeing is on a wall, the console or the desk, or hangs from the ceiling); `palette.ts`
+the day and night colours and the board's 1978 paint; `room.ts` the beamed ceiling, the walnut panelling traced
+plank by plank, and the high window with its lawn, valance and casing; `corkBoard.ts` the cork (a pattern drawn
+once) and the family's score sheets, every word on them ours; `console.ts` the hi-fi console with its record player,
+whose stylus jumps on `since.miss`, and the magazines; `lavaLamp.ts` the lamp, whose wax runs on its own clock and
+hurries after a win; `computer.ts` the desk, the keyboard console, the cassette deck and the green screen, lettered
+in our own 5 × 7 dot font (`blockLetters.ts`); `banner.ts` the dot-matrix "WINNER!" that unrolls after a win;
+`decor.ts` the shag rug on the wall, the beanbag, the hanging spider plant and the stained-glass swag lamp;
+`lamp.ts` the swing-arm desk lamp that lights the board at night; `light.ts` the sun shaft with its dust by day and
+the night's dark corners; `recRoom.ts` puts them together; `sound.ts` its sounds.
+
+**The Space Station** (`venues/space-station/`): `layout.ts` the dome's geometry, an octagonal bulkhead with eight
+window faces sloping back towards the thrower; `palette.ts` its colours and the board's mission paint;
+`earth.ts` the Earth 420 km below, a real sphere seen through the camera's turn only (it is too far for the
+camera's travel to move it), with continents, coasts, clouds, a cyclone, city lights and lightning laid on a map
+that slides under the station at 6 km a second, the limb and the air, and the stars; `cupola.ts` the window faces,
+their glass and the module walls in the corners; `bulkhead.ts` the quilted padding (drawn once per appearance), its
+fittings, the sun band that sweeps it by day, the LED strip, the target's mount and the status ring with its
+bullseye ping; `cables.ts` the handrails, the drifting cables and the thrower's tether; `mascot.ts` Pip, the crew's
+plush, who tumbles past the windows after a win, and the paper scraps that float off the board and never fall;
+`station.ts` puts them together; `sound.ts` its sounds.
 
 The Lantern Festival: `palette.ts` holds the day and night colours; `sky.ts` the sky, sun, moon and Ferris wheel;
 `lanterns.ts` the lantern strands (sprites cached per colour and blur); `street.ts` the ground, stalls and crowd;
@@ -115,10 +160,20 @@ lantern gold). The rivals' faces are SVG in `RivalFace.tsx`; the throw charts in
 
 ## Sound
 
-`components/dart-dare/sound.ts` synthesises everything through the collection's effects bus: the whoosh, a thunk
-that deepens towards the gold, a clatter and a crowd "ooh" for a miss, a bell and cheer for a bullseye, fireworks
-(night) or a party horn (day) for a win, and a soft murmur of the fair while a game is on. `useGameSound` plays
-them from the director's events and goes quiet on pause.
+`components/dart-dare/sound.ts` holds the synthesiser (`Synth`: filtered noise bursts, gliding tones, looping noise
+and tones for beds, a worn record's crackle) and the recipes every venue shares: the whoosh, a thunk that deepens
+towards the gold, a cheer, a falling "ooh". Each venue composes its own `sounds` from them in its folder, and
+`useGameSound` plays the sounds of whichever venue is on screen from the director's events. The bed starts with the
+first throw, changes with the next throw if the venue changed, and stops on pause or behind the Story.
+
+| Venue | Bed | Miss | Bullseye | Win |
+|---|---|---|---|---|
+| Lantern Festival | The fair's murmur | A clatter off the frame and the crowd's "ooh" | A bell and a cheer | Fireworks by night, a party horn by day, a cheer |
+| 1978 Rec Room | Room tone, a record crackling, the tube's faint whine | A knock on the panelling, the stylus skidding, an "aww" | The computer's two-note beep and the family's cheer | The printer chattering out the banner, two party poppers, a cheer |
+| Space Station | The air handlers' hum, fan hiss, a soft double beep every few seconds | A ping off the bulkhead's edge, then only the hum | A soft chime rising through a chord | A longer chime and the crew cheering |
+
+Darts go into the festival's lacquer with a bright click, into cork with less of one, and on the station with a
+muffled thud.
 
 ## Kit integration
 
@@ -135,10 +190,13 @@ which runs the `demo(seed)` loop from `scene/demo.ts`.
 |---|---|---|
 | `npm run check:dart-dare` | `scripts/check-dart-dare.ts` | The 1978 chances meet at average timing (±2 points a ring, 18 ± 0.5) in both meters, with and without reduced motion; Fast is the widest throw and no throw dominates another at skills 0.4 to 2.5; dailies are deterministic; the rules; Clutch beats every pure strategy; the 1978 program's quirks |
 | Vitest | `tests/unit/dart-dare-engine.test.ts`, `dart-dare-original.test.ts` | Rules, streams, Clutch's direction, medals, keycaps, share text; golden 1978 behaviours |
-| Playwright | `tests/e2e/dart-dare.spec.ts`, `playwright.dart-dare.config.ts` (port 3214) | Every mode by mouse and keyboard, both meters, Steady hands, an eight-player handover, every exit |
+| Vitest | `tests/unit/dart-dare-venues.test.ts` | The Daily, a four-rival table and a party of three, played by the real director on the real scene at 60 frames a second, come out identical in all three venues, and when the venue changes halfway: every dart, score, winner, landing spot and landing frame |
+| Playwright | `tests/e2e/dart-dare.spec.ts`, `playwright.dart-dare.config.ts` (port 3214) | Every mode by mouse and keyboard, both meters, Steady hands, an eight-player handover, every exit; the venue changed mid-game from the pause menu with the standings untouched, and 1978 mode keeping its own venue |
 
 ## Known limits
 
 - The kit's `players` field knows only "1" and "1–2"; the manifest says "1–2" though a party seats eight.
 - The board is drawn planar-affine, not truly projective; at the follow camera's angles the error does not show.
-- Two venues (the 1978 rec room and the space station) arrive with prompt 04b.
+- The hero frames' bullseye stills are taken later in the rec room and on the station than at the festival
+  (`/dart-dare/lab?shot=bullseye&venue=rec-room&t=2.6`, `&venue=space-station&t=2.1`), so the screen's cheer and
+  the status ring's wave are in the picture.
