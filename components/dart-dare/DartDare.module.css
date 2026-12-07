@@ -1,0 +1,56 @@
+/* ---------- Chrome: a sunny fair by day, lantern-lit indigo after dark ---------- */
+
+.app {
+  --dd-paper: #fff7ea;
+  --dd-paper-2: #fbead0;
+  --dd-ink: #2d1b14;
+  --dd-ink-2: #6a4636;
+  --dd-red: #c8402c;
+  --dd-on-red: #fff7ea;
+  --dd-gold: #b77a07;
+  --dd-teal: #16716e;
+  --dd-line: rgb(90 40 20 / 0.2);
+  --dd-glass: rgb(255 249 238 / 0.9);
+  --dd-shadow: 0 24px 60px -28px rgb(60 20 0 / 0.55);
+  /* The kit's own tokens, so the top bar and the sheets wear the same paper. */
+  --bg: #fbf1df;
+  --bg-2: #f4e2c3;
+  --surface: #fffaf1;
+  --surface-2: #fbefda;
+  --ink: #2d1b14;
+  --ink-2: #6a4636;
+  --ink-3: #7d5a48;
+  --line: rgb(90 40 20 / 0.14);
+  --line-strong: rgb(90 40 20 / 0.28);
+  --accent: var(--dd-red);
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--dd-ink);
+}
+
+:root[data-theme="dark"] .app {
+  --dd-paper: #181538;
+  --dd-paper-2: #221d4a;
+  --dd-ink: #fbecd2;
+  --dd-ink-2: #d2bfa0;
+  --dd-red: #ff7a5c;
+  --dd-on-red: #23110b;
+  --dd-gold: #ffc456;
+  --dd-teal: #5fd1c4;
+  --dd-line: rgb(255 205 140 / 0.2);
+  --dd-glass: rgb(26 22 60 / 0.86);
+  --dd-shadow: 0 24px 60px -24px rgb(0 0 0 / 0.8);
+  --bg: #100d2a;
+  --bg-2: #181538;
+  --surface: #1c1842;
+  --surface-2: #241f50;
+  --ink: #fbecd2;
+  --ink-2: #d2bfa0;
+  --ink-3: #b3a184;
+  --line: rgb(255 205 140 / 0.14);
+  --line-strong: rgb(255 205 140 / 0.28);
+}
+
+.main {
+  position: relative;
+}

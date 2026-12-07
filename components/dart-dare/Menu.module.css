@@ -1,0 +1,279 @@
+.wordmark {
+  margin: 0;
+  font: 400 clamp(56px, 5.4vw, 108px) / 0.95 var(--dd-sign), cursive;
+  color: var(--dd-red);
+  text-shadow: 0 3px 0 color-mix(in srgb, var(--dd-red) 30%, transparent);
+}
+
+.tagline {
+  margin: 4px 0 14px;
+  font: 600 clamp(16px, 1.2vw, 20px) / 1.3 var(--dd-round), system-ui, sans-serif;
+  color: var(--dd-ink);
+}
+
+/* ---------- The three throws ---------- */
+
+.throws {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 10px 8px 8px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--dd-paper-2) 70%, transparent);
+  color: var(--dd-ink);
+}
+
+.throw {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+}
+
+.throwName {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 14px/1.1 var(--dd-round), system-ui, sans-serif;
+}
+
+.throwAvg {
+  font: 600 11px/1 var(--font-geist-mono), monospace;
+  color: var(--dd-ink-2);
+}
+
+/* ---------- The ways to play ---------- */
+
+.modes {
+  display: grid;
+  gap: 7px;
+}
+
+.mode {
+  display: grid;
+  grid-template-columns: 42px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--dd-line);
+  background: color-mix(in srgb, var(--dd-paper) 60%, transparent);
+  color: var(--dd-ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.mode:hover {
+  transform: translateX(3px);
+  border-color: color-mix(in srgb, var(--dd-red) 60%, transparent);
+  background: color-mix(in srgb, var(--dd-red) 9%, var(--dd-paper));
+}
+
+.mode[data-primary] {
+  background: var(--dd-red);
+  border-color: transparent;
+  color: var(--dd-on-red);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--dd-red) 55%, #000);
+}
+
+.mode[data-primary]:hover {
+  background: color-mix(in srgb, var(--dd-red) 88%, #fff);
+}
+
+.mode:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.mode:focus-visible,
+.link:focus-visible {
+  outline: 3px solid var(--dd-gold);
+  outline-offset: 3px;
+}
+
+.modeIcon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--dd-red) 13%, transparent);
+  color: var(--dd-red);
+}
+
+.mode[data-primary] .modeIcon {
+  background: color-mix(in srgb, var(--dd-on-red) 18%, transparent);
+  color: var(--dd-on-red);
+}
+
+.modeText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.modeName {
+  font: 600 clamp(17px, 1.25vw, 21px) / 1.05 var(--dd-round), system-ui, sans-serif;
+}
+
+.modeBlurb {
+  font: 500 13px/1.35 var(--font-geist-sans), system-ui, sans-serif;
+  color: var(--dd-ink-2);
+}
+
+.mode[data-primary] .modeBlurb {
+  color: color-mix(in srgb, var(--dd-on-red) 88%, transparent);
+}
+
+.modeMeta {
+  max-width: 120px;
+  font: 600 11.5px/1.3 var(--font-geist-mono), monospace;
+  text-align: right;
+  color: var(--dd-ink-2);
+}
+
+.mode[data-primary] .modeMeta {
+  color: var(--dd-on-red);
+}
+
+/* ---------- Links and notes ---------- */
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 14px;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--dd-ink);
+  font: 600 14px/1 var(--font-geist-sans), system-ui, sans-serif;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--dd-red) 60%, transparent);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.trivia {
+  margin: 18px 0 0;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px dashed var(--dd-line);
+  font: italic 400 16px/1.45 var(--font-instrument), serif;
+  color: var(--dd-ink);
+}
+
+.trivia p {
+  margin: 0;
+}
+
+.triviaKicker {
+  margin-bottom: 6px !important;
+  font: 700 10.5px/1 var(--font-geist-mono), monospace;
+  font-style: normal;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--dd-red);
+}
+
+/* ---------- The manual, inside its sheet ---------- */
+
+.doc {
+  font: 400 15.5px/1.6 var(--font-geist-sans), system-ui, sans-serif;
+  color: var(--ink);
+}
+
+.doc h1 {
+  display: none;
+}
+
+.doc h2 {
+  margin: 1.4em 0 0.4em;
+  font: 600 22px/1.2 var(--dd-round), system-ui, sans-serif;
+}
+
+.doc h3 {
+  margin: 1.2em 0 0.3em;
+  font: 600 17px/1.3 var(--dd-round), system-ui, sans-serif;
+}
+
+.doc table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.8em 0;
+  font-size: 14px;
+}
+
+.doc th,
+.doc td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.doc code,
+.doc kbd {
+  padding: 1px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  font: 600 0.9em var(--font-geist-mono), monospace;
+}
+
+/* Short screens: tighten so every way to play fits without scrolling. */
+@media (max-height: 820px) and (min-width: 761px) {
+  .wordmark {
+    font-size: 54px;
+  }
+
+  .tagline {
+    margin-bottom: 10px;
+  }
+
+  .throws {
+    margin-bottom: 10px;
+    padding: 6px;
+  }
+
+  .modes {
+    gap: 5px;
+  }
+
+  .mode {
+    grid-template-columns: 36px 1fr auto;
+    padding: 6px 10px;
+  }
+
+  .modeIcon {
+    width: 36px;
+    height: 36px;
+  }
+
+  .modeBlurb {
+    font-size: 12.5px;
+  }
+
+  .trivia {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .modeMeta {
+    display: none;
+  }
+
+  .mode {
+    grid-template-columns: 40px 1fr;
+  }
+}
