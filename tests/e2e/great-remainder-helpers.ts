@@ -37,3 +37,89 @@ export async function liarCaught(page: Page) {
   await page.keyboard.press("Enter");
   await page.getByText(/Caught you!/).waitFor({ timeout: 15_000 });
 }
+
+/** Opens an act's Show from the game menu. */
+async function openAct(page: Page, act: RegExp) {
+  await toTheMenu(page);
+  await page.getByRole("button", { name: /^The Show/ }).click();
+  await page.getByRole("button", { name: act }).click();
+}
+
+/** Mind Cards' Show up to the lock springing open on 45. */
+export async function mindCardsOpen(page: Page) {
+  await openAct(page, /Mind Cards/);
+  await page.keyboard.press(" ");
+  for (const key of ["y", "n", "y", "y", "n", "y"]) await page.keyboard.press(key);
+  await page.getByText("Your number was 45! Am I right?").waitFor({ timeout: 15_000 });
+  await page.waitForTimeout(1200);
+}
+
+/** The Undo Machine's Show, 12 given back, mid-way through the climb uphill. */
+export async function undoClimbing(page: Page) {
+  await openAct(page, /Undo Machine/);
+  await page.keyboard.press(" ");
+  await page.keyboard.press(" ");
+  await page.getByLabel("What did you end with?").fill("12");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(4200);
+}
+
+/** The Undo Machine's 1978 version, told it was wrong twice: the lightning. */
+export async function undoStorm(page: Page) {
+  await openAct(page, /Undo Machine/);
+  await page.getByRole("button", { name: "Run the 1978 version" }).click();
+  for (const reply of ["YES", "12", "NO", "50", "NO"]) {
+    await page.keyboard.type(reply);
+    await page.keyboard.press("Enter");
+  }
+  await page.waitForTimeout(1300);
+}
+
+/** 21 Cards' Show: the first deal, waiting for a column. */
+export async function cardsDealt(page: Page) {
+  await openAct(page, /21 Cards/);
+  await page.keyboard.press(" ");
+  await page.getByRole("button", { name: /It’s here/ }).first().waitFor({ timeout: 15_000 });
+  await page.waitForTimeout(500);
+}
+
+/** 21 Cards' Show to the finale: the middle card risen. */
+export async function cardsFinale(page: Page) {
+  await cardsDealt(page);
+  for (let deal = 0; deal < 3; deal++) {
+    await page.getByRole("button", { name: /It’s here/ }).first().waitFor({ timeout: 15_000 });
+    await page.keyboard.press("2");
+  }
+  await page.getByText(/Is that your card\?/).waitFor({ timeout: 15_000 });
+  await page.waitForTimeout(800);
+}
+
+/** Every act mastered, saved, and the page reloaded: Speed Apprentice opens. */
+export async function masterEveryAct(page: Page) {
+  const mastered = { showSeen: true, revealSeen: true, lessonsPassed: [], performances: 3, cleanPerformances: 3, mastered: true };
+  const acts = Object.fromEntries(["boomerang", "mind-cards", "undo-machine", "twenty-one", "liars-gear"].map((id) => [id, mastered]));
+  await page.evaluate(
+    (a) => localStorage.setItem("anykey.great-remainder.save", JSON.stringify({ version: 1, data: { magicianChosen: true, settings: { magician: "vesper", hints: "on-request", entry: "dials", pacing: "brisk" }, acts: a } })),
+    acts,
+  );
+  await page.reload({ waitUntil: "networkidle" });
+  await page.waitForTimeout(700);
+}
+
+/** A Speed Apprentice round under way. */
+export async function speedRound(page: Page) {
+  await masterEveryAct(page);
+  await page.getByRole("button", { name: /^Speed Apprentice/ }).click();
+  await page.getByRole("button", { name: "Start the clock" }).click();
+  await page.waitForTimeout(900);
+}
+
+/** Perform with the six cards, four of them marked and revealed. */
+export async function performCards(page: Page) {
+  await toTheMenu(page);
+  await page.getByRole("button", { name: /^Perform/ }).click();
+  await page.getByRole("tab", { name: "Six cards" }).click();
+  for (const key of ["1", "3", "4", "6"]) await page.keyboard.press(key);
+  await page.keyboard.press(" ");
+  await page.waitForTimeout(1600);
+}

@@ -90,4 +90,11 @@ export const liarEngine: ActEngine<LiarGiven, LiarAnswer> = {
     const correct = reply.liar === answer.liar && reply.number === answer.number;
     return { correct, near: !correct && reply.liar === answer.liar };
   },
+  speedExercise(band, rng) {
+    // Five gears every time; the bands widen the range and, at the top, always hide a fib.
+    const moduli = [...CORRECTING];
+    const number = rng.int(1, band === "warm-up" ? 30 : BOOMERANG_CYCLE - 1);
+    const liar = band !== "lightning" && rng.float() < 1 / 3 ? null : rng.int(0, moduli.length - 1);
+    return { given: { moduli, remainders: audienceAnswers(number, moduli, liar, rng) }, answer: { liar, number } };
+  },
 };

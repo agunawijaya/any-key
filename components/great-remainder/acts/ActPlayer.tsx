@@ -1,17 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { afterPerformance, apprenticeOpen, type ActId } from "@/lib/great-remainder/acts";
-import { boomerangEngine } from "@/lib/great-remainder/boomerang";
-import { liarEngine } from "@/lib/great-remainder/liar";
-import { actById } from "@/lib/great-remainder/acts";
+import { actById, afterPerformance, apprenticeOpen, type ActId } from "@/lib/great-remainder/acts";
 import { updateAct, updateProgress, useProgress, withAchievement } from "@/lib/great-remainder/progress";
 import { usePlayScreen } from "@/components/kit/shell-context";
 import { useDark, useMagician, useStageVisible } from "../hooks";
 import { LockIcon } from "../icons";
 import { sfx, startMurmur } from "../sound";
 import ui from "../ui/ui.module.css";
-import { ACT_SCREENS } from "./registry";
+import { ACT_ENGINES, ACT_SCREENS } from "./registry";
 import type { ActContext, ActPart } from "./types";
 
 /*
@@ -20,7 +17,6 @@ import type { ActContext, ActPart } from "./types";
  * keycaps are recorded here, so the act's screens only report what happened.
  */
 
-const ENGINES = { boomerang: boomerangEngine, "liars-gear": liarEngine } as const;
 const PART_NAMES: Record<ActPart, string> = { show: "The Show", reveal: "The Reveal", apprentice: "Apprentice" };
 
 type Props = { id: ActId; start?: ActPart; onBook: () => void; onMenu: () => void };
@@ -36,7 +32,7 @@ export function ActPlayer({ id, start = "show", onBook, onMenu }: Props) {
   const act = actById(id);
   const actProgress = progress.acts[id];
   const screens = ACT_SCREENS[id];
-  const engine = ENGINES[id as keyof typeof ENGINES];
+  const engine = ACT_ENGINES[id];
 
   // The house murmurs quietly while an act is on.
   useEffect(() => (running && !paused ? startMurmur(0.03) : undefined), [running, paused]);

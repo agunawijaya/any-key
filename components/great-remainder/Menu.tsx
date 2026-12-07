@@ -13,7 +13,7 @@ import { CardFan } from "./art/Props";
 import { POSES } from "./art/magician/rig";
 import styles from "./GreatRemainder.module.css";
 import { useDark, useMagician, useStageVisible } from "./hooks";
-import { BookIcon, DuelIcon, RiddleIcon, TerminalIcon } from "./icons";
+import { BookIcon, DuelIcon, RiddleIcon, SpotlightIcon, StopwatchIcon, TerminalIcon } from "./icons";
 import menu from "./menu.module.css";
 import { Theatre } from "./theatre/Theatre";
 import { Scene } from "./ui/Scene";
@@ -30,11 +30,13 @@ type Props = {
   onDuel: () => void;
   onDaily: () => void;
   onTerminal: () => void;
+  onSpeed: () => void;
+  onPerform: () => void;
   onRecords: () => void;
   onCast: () => void;
 };
 
-export function Menu({ progress, howTo, onBook, onDuel, onDaily, onTerminal, onRecords, onCast }: Props) {
+export function Menu({ progress, howTo, onBook, onDuel, onDaily, onTerminal, onSpeed, onPerform, onRecords, onCast }: Props) {
   const hydrated = useHydrated();
   const dark = useDark();
   const magician = useMagician();
@@ -99,6 +101,24 @@ export function Menu({ progress, howTo, onBook, onDuel, onDaily, onTerminal, onR
             Daily Riddle <span className={menu.modeMeta}>{today ? (todayDone ? (todayDone.solved ? `Solved in ${todayDone.tries}` : "Tomorrow, then") : `#${today.number}`) : ""}</span>
           </span>
           <span className={menu.modeBlurb}>{todayDone ? "Done for today. Again for practice?" : "One remainder riddle a day, the same for everyone."}</span>
+        </button>
+        <button type="button" className={menu.mode} onClick={onSpeed}>
+          <span className={menu.modeIcon} aria-hidden>
+            <StopwatchIcon />
+          </span>
+          <span className={menu.modeName}>
+            Speed Apprentice <span className={menu.modeMeta}>{mastered ? `Best ${Math.max(...Object.values(progress.speed.bests))}` : "Master a trick first"}</span>
+          </span>
+          <span className={menu.modeBlurb}>Every trick you&rsquo;ve mastered, against a ninety-second clock.</span>
+        </button>
+        <button type="button" className={menu.mode} onClick={onPerform}>
+          <span className={menu.modeIcon} aria-hidden>
+            <SpotlightIcon />
+          </span>
+          <span className={menu.modeName}>
+            Perform <span className={menu.modeMeta}>{progress.perform.reveals ? `${progress.perform.reveals} shown` : "For a live audience"}</span>
+          </span>
+          <span className={menu.modeBlurb}>The apparatus full screen, for a crowd in the room, with a crib only you can see.</span>
         </button>
         <button type="button" className={menu.mode} onClick={onTerminal}>
           <span className={menu.modeIcon} aria-hidden>

@@ -88,9 +88,20 @@ export function Records({ progress, onBack, onCast }: { progress: Progress; onBa
             </dd>
           </div>
           <div>
+            <dt>Speed Apprentice</dt>
+            <dd>
+              {progress.speed.rounds ? `Best ${progress.speed.bests["warm-up"]} · ${progress.speed.bests.nimble} · ${progress.speed.bests.lightning} (warm-up, nimble, lightning) · longest run ${progress.speed.bestStreak}` : "No rounds yet"}
+            </dd>
+          </div>
+          <div>
+            <dt>Perform</dt>
+            <dd>{progress.perform.reveals ? `${progress.perform.reveals} tricks shown to an audience` : "No audience yet"}</dd>
+          </div>
+          <div>
             <dt>1978 mode</dt>
             <dd>
               {progress.original.rounds} rounds{progress.original.negatives ? ` · ${progress.original.negatives} below zero` : ""}
+              {progress.storms ? ` · ${progress.storms} ${progress.storms === 1 ? "storm" : "storms"} in a teacup` : ""}
             </dd>
           </div>
         </dl>

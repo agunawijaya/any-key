@@ -39,9 +39,9 @@ export const ACTS: readonly ActSpec[] = [
     ready: true,
     masteryKeycap: "gearhead",
   },
-  { id: "mind-cards", number: 2, title: "Mind Cards", secret: "Binary", teaser: "Point at the cards your number is on.", ready: false },
-  { id: "undo-machine", number: 3, title: "The Undo Machine", secret: "Inverse operations", teaser: "Do sums to a number; I'll undo them.", ready: false },
-  { id: "twenty-one", number: 4, title: "21 Cards", secret: "Base three", teaser: "Pick a card from three rows.", ready: false },
+  { id: "mind-cards", number: 2, title: "Mind Cards", secret: "Binary", teaser: "Tell me which cards your number is on.", ready: true, masteryKeycap: "binary-mind" },
+  { id: "undo-machine", number: 3, title: "The Undo Machine", secret: "Inverse operations", teaser: "Do six sums to a number; I'll run them backwards.", ready: true, masteryKeycap: "run-it-backwards" },
+  { id: "twenty-one", number: 4, title: "21 Cards", secret: "Base three", teaser: "Remember one card. Point at its column, three times.", ready: true, masteryKeycap: "middle-card" },
   { id: "always-1089", number: 5, title: "Always 1089", secret: "Digit algebra", teaser: "Reverse, subtract, reverse, add.", ready: false },
   { id: "doomsday", number: 6, title: "Doomsday", secret: "Day-of-the-week arithmetic", teaser: "Name a date; I'll name the weekday.", ready: false },
   {
@@ -77,10 +77,17 @@ export type Verdict = {
   near?: boolean;
 };
 
+/** Speed Apprentice's three bands, from gentle to fierce. */
+export const SPEED_BANDS = ["warm-up", "nimble", "lightning"] as const;
+export type SpeedBand = (typeof SPEED_BANDS)[number];
+
 /**
  * What an act's engine provides. `Given` is what the player is shown (the
  * audience's remainders), `Answer` what they reply (a number, or a gear and
  * a number). Exercises are seeded, so a performance can be replayed.
+ *
+ * An act that can be asked as a quick question gives `speedExercise` too;
+ * Speed Apprentice then draws on it once the act is mastered (ADR 0031).
  */
 export type ActEngine<Given, Answer> = {
   id: ActId;
@@ -89,6 +96,8 @@ export type ActEngine<Given, Answer> = {
   masteryPerformances: number;
   exercise(stage: Stage, rng: Rng): { given: Given; answer: Answer };
   judge(given: Given, answer: Answer, reply: Answer): Verdict;
+  /** One quick question for Speed Apprentice at the given band. */
+  speedExercise?(band: SpeedBand, rng: Rng): { given: Given; answer: Answer };
 };
 
 /* ---------- The player's place in the book ---------- */

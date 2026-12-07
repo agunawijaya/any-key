@@ -92,3 +92,18 @@ export const CardIcon = (p: IconProps) => (
     <path d="M12 8.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6L12 14.5l-2.4 1.2.5-2.6-1.9-1.8 2.6-.4z" />
   </Icon>
 );
+
+export const StopwatchIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <circle cx="12" cy="13.5" r="7.5" />
+    <path d="M12 13.5V9.5M10 3.5h4M12 3.5V6M18.5 6.5l1.5-1.5" />
+  </Icon>
+);
+
+export const SpotlightIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M9 3.5h6l-1 4h-4z" />
+    <path d="M10 7.5L5 19.5h14l-5-12" />
+    <path d="M3.5 20.5h17" />
+  </Icon>
+);

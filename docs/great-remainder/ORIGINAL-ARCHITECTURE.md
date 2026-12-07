@@ -92,8 +92,50 @@ Any Microsoft-style BASIC runs it as listed: a period machine in an emulator, or
 line numbers. Type the three remainders, answer YES or NO in capitals, and press the interpreter's break key to stop.
 In this game, 1978 mode plays the same rules on a teletype, with Esc as the way out.
 
+## The second listing: the Undo Machine's chain (`CHIEF.BAS`)
+
+Act 3 takes its arithmetic from a second Creative Computing listing of 51 lines. Its host character, built on an
+ethnic stereotype, is not described here or anywhere in the game (see CHANGES-FROM-ORIGINAL.md); this section is
+about the logic only.
+
+| Lines | What they do |
+|---|---|
+| 2–6 | Title and publisher |
+| 10–50 | The host's introduction; asks whether the player is ready, and makes a remark unless the reply is exactly YES |
+| 60–90 | The six sums (add 3, ÷ 5, × 8, ÷ 5, add 5, − 1), and asks for the result |
+| 100–110 | The guess: (result + 1 − 5) × 5 ÷ 8 × 5 − 3, the chain undone; asks whether it is right |
+| 120–130 | YES jumps to line 500, which does not exist |
+| 140–250 | Anything else: asks for the starting number and prints the chain worked forward from it |
+| 260–290 | Asks whether the player believes it now; YES jumps to the missing line 500 |
+| 295–470 | Anything else: a lightning bolt typed out of X's, a row of #, a parting remark |
+| 480–520 | Ends (510, a goodbye, is never reached) |
+
+```mermaid
+flowchart TD
+  A["Title (2–6)"] --> B["Ready? (20–30)"]
+  B -- "exactly YES" --> D
+  B -- "anything else" --> C["A remark (50)"] --> D["The six sums; INPUT result B (60–90)"]
+  D --> E["C = (B + 1 − 5) × 5 / 8 × 5 − 3 (100)"]
+  E --> F{"Right? (110–130)"}
+  F -- "YES" --> X["GOTO 500: no such line, the program stops with an error"]
+  F -- "anything else" --> G["INPUT start K; print K+3, /5, ×8, /5 +5, −1 (140–250)"]
+  G --> H{"Believe me now? (260–290)"}
+  H -- "YES" --> X
+  H -- "anything else" --> I["Lightning of X's (295–450), a remark (470)"] --> J["END (520)"]
+```
+
+**The inverse.** Line 100 is the chain run backwards with each step replaced by its opposite: + 1 undoes − 1, − 5
+undoes + 5, × 5 undoes ÷ 5, ÷ 8 undoes × 8, × 5 undoes ÷ 5, − 3 undoes + 3. Because the steps are applied last first,
+the formula is the whole inverse function in one line.
+
+**The quirks.** Any opening reply runs the trick; the fifth instruction is vague about what to add (the code adds 5);
+most starting numbers turn into decimals on the way (only those 3 short of a multiple of 25 stay whole); YES leads to
+a missing line; small-letter "yes" counts as no; the forward working is never compared with the player's result.
+Each is checked in [NOTES.md](NOTES.md).
+
 ## Sources
 
 - The listing itself (`NICOMA.BAS`), read-only, outside the repository.
+- The second listing (`CHIEF.BAS`), read-only, outside the repository, for Act 3's arithmetic only.
 - For the interpreter's behaviour on `INPUT` (re-asking when a reply is not a number), the general behaviour of
   Microsoft BASIC interpreters of the period; we did not run the listing on period hardware.

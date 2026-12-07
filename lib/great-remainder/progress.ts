@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { forgetGame } from "@/lib/kit/forget";
 import { createProgress, withoutAchievements } from "@/lib/kit/progress";
 import { createStore } from "@/lib/kit/save";
-import { ACTS, FRESH_ACT, type ActId, type ActProgress } from "./acts";
+import { ACTS, FRESH_ACT, SPEED_BANDS, type ActId, type ActProgress, type SpeedBand } from "./acts";
 import type { DuelLevel } from "./duel";
 import { greatRemainderManifest } from "./manifest";
 
@@ -27,8 +27,16 @@ export type Progress = {
   duel: { level: DuelLevel; played: number; won: number; streak: number; bestStreak: number; grandWins: number };
   daily: Record<string, DailyRecord>;
   original: { rounds: number; negatives: number };
+  /** Speed Apprentice: rounds run, the best score per band, the longest run of right answers. */
+  speed: { rounds: number; bests: Record<SpeedBand, number>; bestStreak: number };
+  /** Perform: tricks revealed to a live audience. */
+  perform: { reveals: number };
+  /** Times the 1978 Undo Machine's lightning has struck. */
+  storms: number;
   achievements: string[];
 };
+
+const NO_BESTS = Object.fromEntries(SPEED_BANDS.map((band) => [band, 0])) as Record<SpeedBand, number>;
 
 const freshActs = () => Object.fromEntries(ACTS.map((act) => [act.id, FRESH_ACT])) as Record<ActId, ActProgress>;
 
@@ -39,6 +47,9 @@ const EMPTY: Progress = {
   duel: { level: "apprentice", played: 0, won: 0, streak: 0, bestStreak: 0, grandWins: 0 },
   daily: {},
   original: { rounds: 0, negatives: 0 },
+  speed: { rounds: 0, bests: NO_BESTS, bestStreak: 0 },
+  perform: { reveals: 0 },
+  storms: 0,
   achievements: [],
 };
 
@@ -59,6 +70,8 @@ export const greatRemainderStore = createStore<Saved>(greatRemainderManifest.id,
       acts,
       duel: { ...EMPTY.duel, ...saved.duel },
       original: { ...EMPTY.original, ...saved.original },
+      speed: { ...EMPTY.speed, ...saved.speed, bests: { ...NO_BESTS, ...saved.speed?.bests } },
+      perform: { ...EMPTY.perform, ...saved.perform },
     };
   },
 });
@@ -116,3 +129,25 @@ export function afterOriginalRound(p: Progress, answer: number): Progress {
   const next = { ...p, original: { rounds: p.original.rounds + 1, negatives: p.original.negatives + (answer < 0 ? 1 : 0) } };
   return answer < 0 ? withAchievement(next, "seance-1978") : next;
 }
+
+/** A run of right answers this long, above the warm-up band, earns Speed Demon. */
+export const SPEED_DEMON_STREAK = 10;
+
+/** A Speed Apprentice round finished: its score, and the longest run of right answers in it. */
+export function afterSpeedRound(p: Progress, band: SpeedBand, score: number, streak: number): Progress {
+  const next: Progress = {
+    ...p,
+    speed: {
+      rounds: p.speed.rounds + 1,
+      bests: { ...p.speed.bests, [band]: Math.max(p.speed.bests[band], score) },
+      bestStreak: Math.max(p.speed.bestStreak, streak),
+    },
+  };
+  return band !== "warm-up" && streak >= SPEED_DEMON_STREAK ? withAchievement(next, "speed-demon") : next;
+}
+
+/** A trick revealed in Perform mode, in front of whoever is watching. */
+export const afterPerformReveal = (p: Progress): Progress => withAchievement({ ...p, perform: { reveals: p.perform.reveals + 1 } }, "opening-night");
+
+/** The 1978 Undo Machine was told it was wrong twice, and the lightning struck. */
+export const afterStorm = (p: Progress): Progress => withAchievement({ ...p, storms: p.storms + 1 }, "storm-in-a-teacup");

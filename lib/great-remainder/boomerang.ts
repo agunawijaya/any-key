@@ -83,4 +83,8 @@ export const boomerangEngine: ActEngine<BoomerangGiven, number> = {
     const matches = given.divisors.filter((d, i) => ((reply % d) + d) % d === given.remainders[i]).length;
     return { correct: false, near: matches >= given.divisors.length - 1 };
   },
+  speedExercise(band, rng) {
+    const given = band === "warm-up" ? twoGears(rng) : threeGears(band === "nimble" ? 50 : SHOW_RANGE.max)(rng);
+    return { given, answer: rebuild(given.remainders, given.divisors) };
+  },
 };

@@ -7,9 +7,10 @@ import { SHOTS } from "./shots";
 import styles from "./HeroStage.module.css";
 
 /*
- * The hero frames, live. `?shot=magician|lineup|boomerang|curtain` picks
- * one, `?variant=vesper|orlando|marigold` the magician, and `?t=` freezes
- * it at a moment (`t=still` for the shot's own still).
+ * The hero frames, live. `?shot=` picks one (05a: magician, lineup,
+ * boomerang, curtain; 05b: mindcards, undo, deal, twentyone, deck),
+ * `?variant=vesper|orlando|marigold` the magician, and `?t=` freezes it at
+ * a moment (`t=still` for the shot's own still).
  */
 
 const noSubscription = () => () => {};

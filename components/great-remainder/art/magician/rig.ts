@@ -135,6 +135,16 @@ export const POSES = {
     leftLeg: { hip: 14, knee: -6 },
     face: { brows: 1, look: { x: 1, y: 0.2 }, lids: 1, mouth: "smirk" },
   },
+  /** One hand raised high, the other spread over the table: something is about to float. */
+  conjure: {
+    lean: -5,
+    head: -12,
+    right: { shoulder: 62, elbow: 26, wrist: 18, hand: "open" },
+    left: { shoulder: 138, elbow: 16, wrist: -16, hand: "open" },
+    rightLeg: { hip: 10, knee: -5 },
+    leftLeg: { hip: 4, knee: -2 },
+    face: { brows: 0.9, look: { x: -0.8, y: -0.7 }, lids: 1, mouth: "o" },
+  },
   /** The bow, hand on heart. */
   bow: {
     lean: 0,

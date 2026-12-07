@@ -13,6 +13,13 @@ the act: the audience calls out remainders and you read their minds.
 | Hold ← or → | Drag the big gear round | Turn the gear machine's crank |
 | 2 to 9 | The brass gear tokens | Mind Duel: ask for the remainder by that number |
 | N | The name box | Mind Duel: jump to the box to name the number |
+| Y / N | Yes and No buttons | Mind Cards: is your number on the card shown? |
+| 1 to 6 | The card buttons | Mind Cards Reveal: switch a card on or off |
+| 1, 2, 3 | A column's banner or its "It's here" button | 21 Cards: the column your card is in |
+| T, M, U | On top, In the middle, Underneath | 21 Cards Apprentice: where the volunteer's column goes |
+| Hold Shift | | Perform: show your crib |
+| Space | | Perform: reveal |
+| Backspace | | Perform: clear the apparatus |
 
 Esc, the pause button and the Keyring shortcut work as in every Any Key game. In 1978 mode, Esc is the only way out.
 
@@ -29,6 +36,24 @@ right ones name yours.
 **The Reveal.** Step through the explanation with Next. You can turn the crank at any time; the pointers always show
 the turn count's remainders.
 
+**Mind Cards.** Think of a number from 1 to 63. The magician holds up six cards one at a time (the same numbers are
+printed large in the playbill); say Yes if your number is on the card, No if it isn't. In the Apprentice track the
+volunteer points at the cards their number is on, and you add the cards' first numbers. The last lesson and the
+performances use a seventh card, 64, for numbers up to 127.
+
+**The Undo Machine.** Think of a whole number and, in private, add 3, divide by 5, multiply by 8, divide by 5, add 5
+and take away 1. Type only what you end with: decimals are fine (7.2, or 7,2, or 36/5). Paper, a pencil or a
+calculator are allowed. To keep every step whole, start with 22, 47, 72 or 97. In the Apprentice track you're given
+a chain of sums and where it ended, and you name where it started: undo the last sum first. **Run the 1978 version**
+from the Show plays the 1978 program's rules on a strip of printer paper: answer in capitals, and see what a YES
+does.
+
+**21 Cards.** Remember one of the twenty-one cards as they land, and point at its column (1, 2 or 3) after each of
+three deals. Every card is listed by name in the playbill. In the Apprentice track you deal: the volunteer says
+which column, and you decide whether it goes on top, in the middle or underneath. With 21 cards, the middle each
+time puts the card 11th. With 27 cards, the volunteer asks for a place: write that place, counted from 0, in base
+three, and use its digits from last to first (0 on top, 1 in the middle, 2 underneath).
+
 **The Apprentice track.** Lessons first, each passed by enough right answers in a row. Then performances: one
 audience, one answer. Three performances without a hint master the act and earn its keycap.
 
@@ -39,6 +64,8 @@ audience, one answer. Three performances without a hint master the act and earn 
 | The Show | The book of tricks. Each act's Show, Reveal and Apprentice track. Every Show is open from the start; an act's Apprentice track opens once you have seen its Show. |
 | Mind Duel | The magician hides a number. Each question ("what's left when you divide it by 7?") and each guess costs a card. Name the number before your cards run out. Apprentice: up to 100, divide by 2 to 9, six cards. Journeyman: up to 500, 2 to 12, five cards. Grand Master: up to 1,000, 2 to 9, five cards, with none to spare. |
 | Daily Riddle | One remainder riddle a day, the same for everyone, with six tries. |
+| Speed Apprentice | Ninety seconds of quick questions from every trick you have mastered (Boomerang, Mind Cards, The Undo Machine, The Liar's Gear). Warm-up, Nimble or Lightning. Right answers score; a wrong one breaks your run and shows the answer. Opens once you have mastered a trick. |
+| Perform | For a real audience in the room. The stage fills the screen with the apparatus: the gear dials, the six cards or the 21 cards. You work it with the keys or the mouse; hold Shift to see a small crib low on the right-hand drape (the answer), and press Space to reveal it with a flourish. "Full screen" hides everything else. Nothing is sent anywhere. |
 | 1978 mode | The original program on a teletype, quirks and all. Type the remainders, then answer YES or NO in capitals. |
 
 ## Settings
@@ -59,7 +86,8 @@ flights become a quick change and the gears stay still unless you turn them.
 ## Scoring
 
 There are no points. Lessons count right answers in a row; performances count clean ones (no hint). Mind Duel keeps
-your wins and your winning streak. The Daily Riddle counts tries.
+your wins and your winning streak. The Daily Riddle counts tries. Speed Apprentice keeps your best score at each
+speed and your longest run of right answers.
 
 ## Daily
 
@@ -86,6 +114,12 @@ The Great Remainder · Daily Riddle #4
 | Duelist | Legendary | Beat the magician at a Grand Master Mind Duel |
 | Riddler | Rare | Solve seven Daily Riddles |
 | 1978 Seance | Secret | Something about a number below zero in 1978 mode |
+| Binary Mind | Rare | Read three minds with the Mind Cards without a hint |
+| Run It Backwards | Rare | Undo three chains of sums without a hint |
+| Middle Card | Rare | Send three cards to the places their owners asked for, without a hint |
+| Speed Demon | Rare | Ten right in a row in Speed Apprentice, above the warm-up |
+| Opening Night | Common | Perform a trick for a real audience in Perform mode |
+| Storm in a Teacup | Secret | Something about telling the 1978 Undo Machine it was wrong |
 
 ## Tips
 
@@ -97,3 +131,6 @@ The Great Remainder · Daily Riddle #4
 4. In Mind Duel, big divisors that share nothing (5, 7, 8 and 9) split the numbers fastest. The whispered hint
    always suggests the question that leaves the fewest numbers in the worst case.
 5. In 1978 mode, try remainders of 0, 5 and 0. Then try a negative one.
+6. Mind Cards: the 32 card holds 32 to 63, so a number under 32 is never on it. Add the heads biggest first.
+7. The Undo Machine: (end − 4) × 25 ÷ 8 − 3 is the whole 1978 chain undone in one go.
+8. 21 Cards with 27: place 20 is 19 from the top, 201 in base three, so middle, top, bottom.

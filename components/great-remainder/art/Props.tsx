@@ -15,12 +15,11 @@ const CARD = { w: 86, h: 122 };
 /** A card standing on its bottom edge's middle; blank faces wait for a number. */
 export function Card({ inks, face, number, tilt = 0 }: { inks: Inks; face: boolean; number?: string; tilt?: number }) {
   const { w, h } = CARD;
-  const clip = `card${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <g transform={`rotate(${tilt}) translate(${-w / 2} ${-h})`}>
-      <rect width={w} height={h} rx={8} fill={face ? "#fbf4e2" : inks.red} stroke={inks.ink} strokeWidth={3.4} />
       {face ? (
         <g>
+          <rect width={w} height={h} rx={8} fill="#fbf4e2" stroke={inks.ink} strokeWidth={3.4} />
           <rect x={6} y={6} width={w - 12} height={h - 12} rx={5} fill="none" stroke={inks.red} strokeWidth={2} />
           {number ? (
             <text x={w / 2} y={h / 2 + 4} textAnchor="middle" dominantBaseline="central" fontFamily={FONT_STACKS.banner} fontSize={52} fill={inks.red}>
@@ -31,15 +30,26 @@ export function Card({ inks, face, number, tilt = 0 }: { inks: Inks; face: boole
           )}
         </g>
       ) : (
-        <g>
-          <rect x={7} y={7} width={w - 14} height={h - 14} rx={5} fill="none" stroke={inks.goldLight} strokeWidth={2.4} />
-          <clipPath id={clip}>
-            <rect x={9} y={9} width={w - 18} height={h - 18} rx={4} />
-          </clipPath>
-          <path d={backLattice(w, h)} stroke={inks.goldLight} strokeWidth={1.4} opacity={0.6} clipPath={`url(#${clip})`} />
-          <path d={star(w / 2, h / 2, 14, 6, 8)} fill={inks.goldLight} stroke={inks.ink} strokeWidth={1.4} />
+        <g transform={`translate(${w / 2} ${h / 2})`}>
+          <CardBack inks={inks} w={w} h={h} />
         </g>
       )}
+    </g>
+  );
+}
+
+/** The back every card in the show shares: red stock, a gold lattice and a star. Centred on its middle. */
+export function CardBack({ inks, w, h }: { inks: Inks; w: number; h: number }) {
+  const clip = `card${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  return (
+    <g transform={`translate(${-w / 2} ${-h / 2})`}>
+      <rect width={w} height={h} rx={8} fill={inks.red} stroke={inks.ink} strokeWidth={3.4} />
+      <rect x={7} y={7} width={w - 14} height={h - 14} rx={5} fill="none" stroke={inks.goldLight} strokeWidth={2.4} />
+      <clipPath id={clip}>
+        <rect x={9} y={9} width={w - 18} height={h - 18} rx={4} />
+      </clipPath>
+      <path d={backLattice(w, h)} stroke={inks.goldLight} strokeWidth={1.4} opacity={0.6} clipPath={`url(#${clip})`} />
+      <path d={star(w / 2, h / 2, 14, 6, 8)} fill={inks.goldLight} stroke={inks.ink} strokeWidth={1.4} />
     </g>
   );
 }

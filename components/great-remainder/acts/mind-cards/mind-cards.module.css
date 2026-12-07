@@ -1,0 +1,153 @@
+/* A Mind Card printed in the playbill, big enough to find a number on at a glance. */
+
+.sheet {
+  --suit: var(--gr-red);
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 2px solid var(--gr-ink);
+  border-radius: 14px;
+  background: var(--gr-card);
+  box-shadow: 4px 4px 0 var(--gr-ink);
+}
+
+:root[data-theme="dark"] .sheet {
+  border-color: var(--gr-gold);
+  box-shadow: 4px 4px 0 #000;
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: -10px -12px 10px;
+  padding: 8px 14px;
+  border-bottom: 2px solid var(--gr-ink);
+  border-radius: 12px 12px 0 0;
+  background: var(--suit);
+  color: #fff8e6;
+  font:
+    400 15px/1 var(--gr-banner),
+    Georgia,
+    serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.seal {
+  display: grid;
+  place-items: center;
+  min-width: 46px;
+  height: 46px;
+  padding: 0 6px;
+  border: 2px solid var(--gr-ink);
+  border-radius: 999px;
+  background: var(--gr-gold);
+  color: #9c1d24;
+  font:
+    400 22px/1 var(--gr-banner),
+    Georgia,
+    serif;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns, 4), 1fr);
+  gap: 2px 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font:
+    400 clamp(17px, 1.45vw, 22px) / 1.25 var(--gr-banner),
+    Georgia,
+    serif;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.grid li:first-child {
+  color: var(--suit);
+}
+
+.dense {
+  font-size: clamp(13px, 1.05vw, 16px);
+}
+
+/* The cards an audience pointed at, as little chips with their heads. */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: grid;
+  justify-items: center;
+  min-width: 64px;
+  padding: 6px 8px 8px;
+  border: 2px solid var(--gr-ink);
+  border-radius: 10px;
+  background: var(--gr-card);
+}
+
+.chip span {
+  font:
+    italic 400 13px/1.1 var(--gr-print),
+    Georgia,
+    serif;
+  color: var(--gr-ink-2);
+}
+
+.chip strong {
+  font:
+    400 26px/1.1 var(--gr-banner),
+    Georgia,
+    serif;
+}
+
+.chip[data-off] {
+  opacity: 0.45;
+}
+
+/* The Reveal's switches: one per card, to build any number. */
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.switch {
+  min-width: 54px;
+  min-height: 44px;
+  border: 2px solid var(--gr-ink);
+  border-radius: 10px;
+  background: var(--gr-card);
+  color: var(--gr-ink);
+  font:
+    400 18px/1 var(--gr-banner),
+    Georgia,
+    serif;
+  cursor: pointer;
+}
+
+.switch[aria-pressed="true"] {
+  background: var(--gr-gold);
+  color: #1d1411;
+}
+
+.switch:focus-visible {
+  outline: 3px solid var(--gr-plum);
+  outline-offset: 2px;
+}
+
+.binary {
+  margin: 0;
+  font:
+    400 34px/1.1 var(--gr-banner),
+    Georgia,
+    serif;
+  letter-spacing: 0.18em;
+  font-variant-numeric: tabular-nums;
+}

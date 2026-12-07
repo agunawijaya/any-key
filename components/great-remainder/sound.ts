@@ -140,6 +140,66 @@ export const sfx = {
     noiseHit({ type: "bandpass", freq: 2400, sweepTo: 900, q: 0.9, level: 0.08, attack: 0.05, decay: 0.22 });
   }),
 
+  /** Cards riffled together: a quick patter of snaps, slowing. */
+  riffle: safely((seconds: number = 0.7) => {
+    const snaps = Math.floor(seconds * 40);
+    for (let i = 0; i < snaps; i++) {
+      const at = (i / snaps) * seconds * (0.7 + 0.3 * (i / snaps));
+      noiseHit({ at, type: "bandpass", freq: 3200 + Math.random() * 1500, q: 1.6, level: 0.07, decay: 0.018 });
+    }
+  }),
+
+  /** One card dealt onto the cloth. */
+  deal: safely(() => {
+    noiseHit({ type: "bandpass", freq: 2600, sweepTo: 1200, q: 1.1, level: 0.12, decay: 0.07 });
+    noiseHit({ at: 0.03, type: "lowpass", freq: 500, level: 0.06, decay: 0.04 });
+  }),
+
+  /** A card turned over: a soft flick. */
+  flip: safely(() => {
+    noiseHit({ type: "highpass", freq: 2200, sweepTo: 5000, level: 0.08, decay: 0.09 });
+  }),
+
+  /** Liquid moving through the pipes: bubbles rising in pitch, `seconds` long. */
+  gurgle: safely((seconds: number = 1.2) => {
+    const bubbles = Math.floor(seconds * 14);
+    for (let i = 0; i < bubbles; i++) {
+      const at = Math.random() * seconds;
+      const freq = 220 + Math.random() * 260;
+      tone({ at, freq, to: freq * 1.9, type: "sine", level: 0.07, decay: 0.07 });
+    }
+    noiseHit({ type: "lowpass", freq: 300, level: 0.05, attack: seconds * 0.3, decay: seconds * 0.7 });
+  }),
+
+  /** A brass valve turning over: a heavy clunk. */
+  clunk: safely((at: number = 0) => {
+    tone({ at, freq: 140, to: 70, type: "triangle", level: 0.26, decay: 0.16 });
+    noiseHit({ at, type: "bandpass", freq: 900, q: 2, level: 0.12, decay: 0.08 });
+  }),
+
+  /** A lock's tumbler clicking into place. */
+  tumbler: safely((at: number = 0) => {
+    tone({ at, freq: 1900, to: 1500, type: "square", level: 0.05, decay: 0.03, attack: 0.001 });
+    noiseHit({ at, type: "highpass", freq: 4000, level: 0.06, decay: 0.03 });
+  }),
+
+  /** The shackle springing open. */
+  spring: safely(() => {
+    tone({ freq: 420, to: 980, type: "triangle", level: 0.14, decay: 0.22 });
+    noiseHit({ type: "bandpass", freq: 2600, q: 3, level: 0.1, decay: 0.12 });
+  }),
+
+  /** A tame bolt of lightning: a crackle and a rumble. */
+  zap: safely(() => {
+    for (let i = 0; i < 9; i++) noiseHit({ at: i * 0.025, type: "highpass", freq: 2500 + Math.random() * 3000, level: 0.2, decay: 0.04 });
+    noiseHit({ at: 0.1, type: "lowpass", freq: 180, level: 0.35, attack: 0.05, decay: 1.4 });
+  }),
+
+  /** The stopwatch: a dry tick. */
+  clock: safely(() => {
+    tone({ freq: 2400, type: "square", level: 0.025, decay: 0.012, attack: 0.001 });
+  }),
+
   /** The 1978 terminal's key click. */
   key: safely(() => {
     tone({ freq: 1800, type: "square", level: 0.03, decay: 0.02, attack: 0.001 });

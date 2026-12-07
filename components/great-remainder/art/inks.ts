@@ -35,6 +35,47 @@ export type Inks = {
   printText: string;
   /** A gear that agrees with what it was told: verdigris green. */
   good: string;
+  /** One ink per Mind Card, from the 1-card up to the 64-card. */
+  suits: readonly string[];
+  /** The Undo Machine's liquid, which carries the number through the pipes. */
+  elixir: string;
+  elixirLight: string;
+  elixirShade: string;
+  /** A playing card's face, and the small print on it. */
+  cardFace: string;
+  cardText: string;
+  /** Laid over a card the trick has passed by, to push it back into the stage. */
+  dimmer: string;
+  /** A lamp, or a tumbler, that is off. */
+  lampOff: string;
+  lampOffText: string;
+  /** The sparks that run along a stream of light from a card to the lock. */
+  streamSpark: string;
+  /** How strongly a lit card's rays show against the backdrop. */
+  haloRays: number;
+  /** The dark recess behind a lock's tumbler before it has turned. */
+  lockWell: string;
+  /** The Undo Machine's walnut board, its grain and the words painted on it. */
+  walnut: string;
+  walnutGrain: string;
+  boardText: string;
+  /** The glass of a bulb or the riser, and the question mark in an empty bulb. */
+  bulbGlass: string;
+  bulbEmptyText: string;
+  /** The narrow banners that hold the dealt columns of cards. */
+  banner: string;
+  bannerShade: string;
+  /** The 1978 lightning's letters and their glow; the teacup's tea, steam and soot. */
+  bolt: string;
+  boltGlow: string;
+  teaInCup: string;
+  steam: string;
+  soot: string;
+  /** Speed Apprentice's score slate and its chalk. */
+  slate: string;
+  chalk: string;
+  /** Polished steel, for a lock's shackle: light, middle, shadow. */
+  steel: [string, string, string];
 };
 
 export const MATINEE: Inks = {
@@ -64,6 +105,33 @@ export const MATINEE: Inks = {
   gloom: 0,
   printText: "#1d1411",
   good: "#2f7a55",
+  suits: ["#1f6670", "#2f7a55", "#b0701c", "#7d3c98", "#24346e", "#c0282f", "#a4471f"],
+  elixir: "#2aa39b",
+  elixirLight: "#8fe3d8",
+  elixirShade: "#166660",
+  cardFace: "#fbf4e2",
+  cardText: "#2a1d17",
+  dimmer: "#d6c193",
+  lampOff: "#4a3328",
+  lampOffText: "#a5845c",
+  streamSpark: "#c0282f",
+  haloRays: 0.7,
+  lockWell: "#2a1a12",
+  walnut: "#3b2216",
+  walnutGrain: "#5a3a26",
+  boardText: "#f3e6c8",
+  bulbGlass: "#bcd6d1",
+  bulbEmptyText: "#5f817c",
+  banner: "#24346e",
+  bannerShade: "#16214a",
+  bolt: "#ffd23a",
+  boltGlow: "#fff3a6",
+  teaInCup: "#8a4f22",
+  steam: "#ffffff",
+  soot: "#5b5560",
+  slate: "#2c3a35",
+  chalk: "#f2efe4",
+  steel: ["#f4f3ee", "#b7bbc1", "#686c75"],
 };
 
 export const EVENING: Inks = {
@@ -93,6 +161,33 @@ export const EVENING: Inks = {
   gloom: 0.62,
   printText: "#f1dcae",
   good: "#3f9a6c",
+  suits: ["#2a7f8a", "#3a8f62", "#c98a2a", "#9550b3", "#34488f", "#c8323a", "#b5542a"],
+  elixir: "#35c9bb",
+  elixirLight: "#b5fff2",
+  elixirShade: "#1a6e68",
+  cardFace: "#f8efd8",
+  cardText: "#2a1d17",
+  dimmer: "#0b0810",
+  lampOff: "#211a2b",
+  lampOffText: "#7d6d92",
+  streamSpark: "#fff1c4",
+  haloRays: 0.22,
+  lockWell: "#120d18",
+  walnut: "#24140e",
+  walnutGrain: "#3d2618",
+  boardText: "#f1dcae",
+  bulbGlass: "#2c434a",
+  bulbEmptyText: "#7a9aa1",
+  banner: "#1f2a55",
+  bannerShade: "#121a38",
+  bolt: "#ffe14d",
+  boltGlow: "#fff6b8",
+  teaInCup: "#7a431c",
+  steam: "#d9e2f0",
+  soot: "#4a4552",
+  slate: "#1e2926",
+  chalk: "#e8e4d6",
+  steel: ["#eceef3", "#9ba1ac", "#474b56"],
 };
 
 export const inksFor = (dark: boolean) => (dark ? EVENING : MATINEE);

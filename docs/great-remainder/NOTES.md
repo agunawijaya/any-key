@@ -1,6 +1,8 @@
 # The Great Remainder: notes
 
-The lab book: what we verified about the 1978 program and its history, how, and the exhaustive checks behind every trick. Line numbers are the BASIC listing's. The listing itself stays outside the repository; everything here is in our own words.
+The lab book: what we verified about the 1978 programs and their history, how, and the exhaustive checks behind every trick. Line numbers are the BASIC listings'. The listings themselves stay outside the repository; everything here is in our own words.
+
+Two listings feed the game: `NICOMA.BAS` (the Boomerang, Act 1, and 1978 mode) and `CHIEF.BAS` (the Undo Machine's arithmetic, Act 3, and its 1978 version). Mind Cards (Act 2) and 21 Cards (Act 4) have no listing behind them; their mathematics is checked below.
 
 ## Verified facts about the original
 
@@ -27,6 +29,34 @@ All read from `NICOMA.BAS` (28 lines, Creative Computing's dialect of Microsoft-
 - **Nicomachus, not verified.** Nicomachus of Gerasa (c. AD 60–120) wrote the *Introduction to Arithmetic* (Greek *Arithmētikē eisagōgē*); he wrote no work called *Arithmetica* (that title belongs to Diophantus). Some 20th-century texts say the 3-5-7 problem appears in Nicomachus, but we found no passage, and Oliver Knill's survey of the theorem's history (*A Multivariable Chinese Remainder Theorem*, arXiv 1206.5114) reports that its authors could not find it either and that the current consensus makes Sunzi the first known source. So the program's credit is at best second-hand, and its "Arithmetica" is the wrong book title. The game says "older than the Roman Empire" for the idea of remainders, credits the puzzle to Sunzi, and mentions the Nicomachus claim only as the 1978 program's own.
 - **"Older than the Roman Empire".** The brief's teaser says the magician reads minds "with arithmetic older than the Roman Empire". The oldest known source of the trick, Sunzi, is later than the start of the Roman Empire (27 BC), so our copy says the trick is "more than fifteen hundred years old" instead. This is listed in CHANGES-FROM-ORIGINAL.md.
 
+## Verified facts about the 1978 Undo Machine program (`CHIEF.BAS`)
+
+Read from `CHIEF.BAS` (51 lines, the same Microsoft-style dialect), for Act 3 and its 1978 version.
+
+1. **Credits.** The title block names the program and Creative Computing of Morristown, New Jersey (lines 2–4). No author, no date.
+2. **The host.** Lines 10–20 introduce the program as a character built on an ethnic stereotype, and line 50 insults the player in the same voice. None of it is reproduced anywhere in the game, not even in its 1978 version; see CHANGES-FROM-ORIGINAL.md.
+3. **Any answer runs the trick.** Line 30 asks whether the player is ready (`INPUT A$`). Line 40 skips line 50 only for exactly `YES`; any other reply prints line 50's remark and then falls through to line 60. Either way the trick runs.
+4. **The chain.** Lines 60–70 give six steps: add 3, divide by 5, multiply by 8, divide by 5 and "add the same", take away 1. The fifth step is ambiguous in English (add 5? add the same amount again?). The arithmetic on line 180 adds 5, so that is what the game's chain does.
+5. **The guess is the chain undone.** Line 100 computes C = (B + 1 − 5) × 5 / 8 × 5 − 3 from the player's result B: every step's opposite, last step first. Tidied up, C = (B − 4) × 25 ÷ 8 − 3. `check:great-remainder` and `tests/unit/great-remainder-acts.test.ts` run every start from −50 to 200 through the chain and back, exactly (with fractions, not decimals), and through this formula.
+6. **Most starts go through fractions.** Two divisions by 5 come out even only when the start plus 3 is a multiple of 25. From 1 to 100 that is 22, 47, 72 and 97 only (checked for every start from −50 to 200). Start with 7 and the chain runs 7, 10, 2, 16, 3.2, 8.2, 7.2.
+7. **Agreeing stops the program with an error.** On YES to "am I right?" line 130 jumps to line 500; on YES to "do you believe me?" line 290 does the same. The listing has no line 500: the next line is 510, the goodbye. A Microsoft-style BASIC stops a jump to a missing line with an "undefined line" error, so the program ends in an error message, and line 510 is never reached by any path. (From the listing and the documented behaviour of such interpreters; we did not run it on period hardware.)
+8. **Small-letter yes is a no.** Lines 130 and 290 compare with `YES` exactly. Anything else, `yes` and `Yes` included, is taken as a no.
+9. **It never checks.** Told it was wrong, it asks for the starting number (lines 140–150), works the chain forward from it (lines 155–190) and prints each step (lines 200–250), but never compares the end of that chain with the result the player gave on line 90.
+10. **The finale.** Told it was wrong twice, it prints a lightning bolt made of the letter X placed with `TAB` (lines 330–440), a row of `#` under it (line 450), a parting threat (line 470), and ends (lines 480 and 520). It runs only once; nothing loops back.
+11. **Precision.** BASIC of the period kept single-precision numbers. Emulated with JavaScript's `Math.fround` after every operation, the guess for a result of 7.2 is 6.999999046… inside the machine, and prints as 7 at six significant figures. Our 1978 version does exactly this; the emulation, not a period machine, is our source.
+
+## Mind Cards: the mathematics
+
+Card k (k = 0 to 5) carries every number from 1 to 63 whose binary form has a 1 in place k; its first number, the head, is 2^k. A number is on exactly the cards of its 1s, so adding their heads rebuilds it. With a seventh card (64) the range is 1 to 127. Each card of six carries 32 numbers; each card of seven, 64. Gottfried Leibniz published an account of binary arithmetic in 1703 (*Explication de l'arithmétique binaire*, Mémoires de l'Académie royale des sciences); we say only that in the Reveal.
+
+## 21 Cards: the mathematics
+
+A pile is listed top first. Dealing sends place p to column p mod 3, row ⌊p / 3⌋. Gathering with the chosen column in slot s (0 on top, 1 in the middle, 2 underneath) puts the card at place s × (cards per column) + ⌊p / 3⌋.
+
+- **Balanced base three (21 cards).** Write the card's distance from the middle place, d (−10 to 10), with three digits that are each −1, 0 or +1 (above, level, below) and worth 9, 3 and 1. A deal with the chosen column in the middle turns d into ⌊(d + 1) / 3⌋, which is d with its last digit dropped and a 0 in front. So every deal levels one digit, and after three deals the card is in the middle: place 11 of 21. The places the card can be in shrink from 21 to 7 to 3 to 1.
+- **Plain base three (27 cards, Gergonne).** With 27 cards the place after a deal is 9s + ⌊p / 3⌋: the old place's base-three digits shift down one and s becomes the first digit. After three deals the place is s₃s₂s₁ in base three, whatever the start. To send a card to place t (counted from 0), use t's base-three digits as the slots, last digit first.
+- **History.** Joseph Diaz Gergonne analysed the general version, any number of piles and deals, in "Recherches sur un tour de cartes", *Annales de mathématiques pures et appliquées* 4 (1813–1814), pp. 276–283 (secondary sources: A. Bolker, "Gergonne's card trick, positional notation, and radix sort", and the survey at arXiv:1809.04072). We did not read Gergonne's paper ourselves.
+
 ## Quirks and bugs
 
 | Quirk | Lines | Kept? |
@@ -38,6 +68,12 @@ All read from `NICOMA.BAS` (28 lines, Creative Computing's dialect of Microsoft-
 | Negative answers | 110 | In 1978 mode; finding one earns the secret keycap *1978 Seance*. |
 | Upper-case YES/NO only | 170–200 | In 1978 mode. |
 | No way out | 270 | In 1978 mode, with Esc added (pause menu). |
+| Undo Machine: any opening reply runs the trick | `CHIEF.BAS` 40–60 | In its 1978 version, with a harmless remark of our own in place of the insult. |
+| Undo Machine: "add the same" | `CHIEF.BAS` 70, 180 | Its 1978 version words the step just as vaguely, in new words, and a note says the program adds 5. The Show spells it out: add 5. |
+| Undo Machine: YES jumps to a missing line 500 | `CHIEF.BAS` 130, 290 | In its 1978 version: the printout stops with an error of our own wording. |
+| Undo Machine: small-letter yes is a no | `CHIEF.BAS` 130, 290 | In its 1978 version. |
+| Undo Machine: never checks the claimed start | `CHIEF.BAS` 140–250 | In its 1978 version, with a note beside the printout. |
+| Undo Machine: the lightning | `CHIEF.BAS` 295–470 | In its 1978 version: a bolt of typed X's of our own shape strikes a teacup on stage; no threat. The secret keycap *Storm in a Teacup*. |
 
 ## Exhaustive checks
 
@@ -53,6 +89,14 @@ All read from `NICOMA.BAS` (28 lines, Creative Computing's dialect of Microsoft-
 | Mind Duel: the solver wins every duel within its cards | Every secret at every level, the solver choosing the question with the smallest worst case | Apprentice 1–100 (÷2–9): worst 4 cards of 6; Journeyman 1–500 (÷2–12): worst 4 of 5; Grand Master 1–1000 (÷2–9): worst 5 of 5 |
 | Grand Master cannot be done in fewer than 5 | Any three divisors from 2–9 have a least common multiple of at most 504, so after three questions some answers still fit two numbers below 1000, and naming takes a card | 5 is the minimum: the level allows no slip |
 | Every Daily Riddle has exactly one answer in its range | Ten years of days from #1 (2026-12-07) | 3,653 of 3,653 |
+| Mind Cards: each card carries exactly the numbers with its binary digit | Every card of six (1–63) and of seven (1–127), number by number | 13 cards, every number placed right |
+| Mind Cards: the heads of a number's cards add up to it | Every number 1–63 on six cards, 1–127 on seven | 190 of 190 |
+| The Undo Machine: the chain undone brings every start home | Every start from −50 to 200 through the 1978 chain and back, exactly, and through the 1978 one-line formula | 251 of 251 |
+| The Undo Machine: whole all the way only when the start + 3 is a multiple of 25 | Every start from −50 to 200 | 22, 47, 72 and 97 in 1–100 |
+| The Undo Machine: the apprentice's random chains stay whole | 2,000 seeded chains of 1–7 sums | All whole, all undone |
+| The 1978 Undo program's golden behaviours | Its state machine, reply by reply | All hold (see the list above) |
+| 21 Cards: every card ends in the middle after three deals | Every start of 21 and of 27 cards, the rule checked against real deals and gathers | 48 of 48, a balanced digit levelled at every deal |
+| Gergonne: the slots send any card to any place | Every start × every target of 27 | 729 of 729 |
 
 Why 11 and 13: a spare gear must be larger than every gear it guards for a single change to push the rebuilt number out of range; 11 is the smallest prime above 7. One spare gear notices a lie but two suspects can explain it; a second spare gear (13) leaves exactly one. The check script holds both claims for exactly these moduli and the range 0–104.
 
@@ -66,12 +110,34 @@ than a production build) on WSL with software rendering:
 | Game menu, magician breathing and the sunburst turning | 60 | 17 ms |
 | Boomerang's flight (the number, its trail and about 420 dust motes) | 57 | 33 ms |
 
+Prompt 05b measured its signature moments the same way (`requestAnimationFrame` over three seconds, headless Chromium,
+1920 × 1080), on a production build served by `next start`:
+
+| Scene | Frames per second | Longest frame |
+|---|---|---|
+| Mind Cards: the cards flare, the gold pours, the lock opens | 60 | 17 ms |
+| The Undo Machine running backwards | 60 | 17 ms |
+| 21 Cards: the deal, cards in the air | 60 | 17 ms |
+| 21 Cards: the finale, the card rising | 60 | 17 ms |
+
+On the development server the same scenes ran at 50–58 fps before the static parts (card grids, picture cards, the
+machine's board and pipes) were memoised. With Chromium's ANGLE D3D11 flags in headless mode every scene runs slower,
+05a's idle menu included (34–50 fps), which points at that mode rather than the scenes; a check in a real browser is
+the honest test.
+
+## Checking the acts' engines
+
+Each act's exercises are drawn 300 times per lesson and per performance from a fixed seed in `check:great-remainder`, and the right answer must be judged right: Boomerang, Mind Cards, the Undo Machine, 21 Cards and The Liar's Gear.
+
 ## Regression checks
 
 - `scripts/check-great-remainder.ts`: the table above, exact (no tolerances), plus the 1978 golden behaviours (1500-turn loop, 105 → 0, 0·5·0 → 105, impossible remainders accepted and blamed, negatives, upper-case only, round after round).
 - `tests/unit/great-remainder.test.ts`: the 1978 golden tests, 73 from 1·3·3, the Liar's Gear naming a liar, and the first Daily Riddle pinned (3, 4, 5 leaving 2, 2, 1, between 120 and 179: 146).
+- `tests/unit/great-remainder-acts.test.ts`: the reverse-chain proof for every start from −50 to 200, the whole starts, exact reading of typed decimals, the 1978 Undo program's golden behaviours (any opening reply, the guess for 7.2, the missing line 500, never checking, the lightning), the Mind Cards' contents, 21 Cards' middle and Gergonne's slots.
 
 ## Open questions
+
+- Whether `CHIEF.BAS` was ever printed with a line 500 (a typesetting slip in our copy would explain it). Another printing of the listing would settle it; until then the game keeps the jump to nowhere as the listing has it.
 
 - The wall-clock length of the 1500-turn loop on the machines Creative Computing's readers used. Running the listing on an emulated period machine with a stopwatch would settle it.
 - Where the Nicomachus credit came from. A copy of the source the program's author used (perhaps a 1970s puzzle book) would settle it.
