@@ -1,0 +1,7 @@
+.preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 400 / 175;
+  overflow: hidden;
+  border-radius: 18px;
+}

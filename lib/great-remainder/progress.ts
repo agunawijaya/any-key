@@ -1,0 +1,118 @@
+import { useSyncExternalStore } from "react";
+import { forgetGame } from "@/lib/kit/forget";
+import { createProgress, withoutAchievements } from "@/lib/kit/progress";
+import { createStore } from "@/lib/kit/save";
+import { ACTS, FRESH_ACT, type ActId, type ActProgress } from "./acts";
+import type { DuelLevel } from "./duel";
+import { greatRemainderManifest } from "./manifest";
+
+/** Everything The Great Remainder remembers lives in this browser only, in the kit store `anykey.great-remainder.save`. */
+
+export const MAGICIANS = ["vesper", "orlando", "marigold"] as const;
+export type MagicianId = (typeof MAGICIANS)[number];
+
+export type HintLevel = "gears" | "on-request" | "off";
+export type EntryStyle = "dials" | "keypad";
+export type Pacing = "full" | "brisk";
+
+export type Settings = { magician: MagicianId; hints: HintLevel; entry: EntryStyle; pacing: Pacing };
+
+export type DailyRecord = { solved: boolean; tries: number; share: string };
+
+export type Progress = {
+  /** False until the player has picked a magician at the stage door. */
+  magicianChosen: boolean;
+  settings: Settings;
+  acts: Record<ActId, ActProgress>;
+  duel: { level: DuelLevel; played: number; won: number; streak: number; bestStreak: number; grandWins: number };
+  daily: Record<string, DailyRecord>;
+  original: { rounds: number; negatives: number };
+  achievements: string[];
+};
+
+const freshActs = () => Object.fromEntries(ACTS.map((act) => [act.id, FRESH_ACT])) as Record<ActId, ActProgress>;
+
+const EMPTY: Progress = {
+  magicianChosen: false,
+  settings: { magician: "vesper", hints: "gears", entry: "dials", pacing: "full" },
+  acts: freshActs(),
+  duel: { level: "apprentice", played: 0, won: 0, streak: 0, bestStreak: 0, grandWins: 0 },
+  daily: {},
+  original: { rounds: 0, negatives: 0 },
+  achievements: [],
+};
+
+type Saved = Omit<Progress, "achievements">;
+
+export const greatRemainderStore = createStore<Saved>(greatRemainderManifest.id, {
+  version: 1,
+  defaults: withoutAchievements(EMPTY),
+  normalise: (saved) => {
+    const acts = freshActs();
+    for (const act of ACTS) acts[act.id] = { ...FRESH_ACT, ...saved.acts?.[act.id] };
+    const settings = { ...EMPTY.settings, ...saved.settings };
+    if (!MAGICIANS.includes(settings.magician)) settings.magician = EMPTY.settings.magician;
+    return {
+      ...withoutAchievements(EMPTY),
+      ...saved,
+      settings,
+      acts,
+      duel: { ...EMPTY.duel, ...saved.duel },
+      original: { ...EMPTY.original, ...saved.original },
+    };
+  },
+});
+
+const progress = createProgress<Progress>(greatRemainderManifest.id, greatRemainderStore, {
+  dailies: (p) => Object.fromEntries(Object.entries(p.daily).filter(([, d]) => d.solved)),
+  play: (before, after) => (after.duel.played > before.duel.played ? { won: after.duel.won > before.duel.won } : null),
+});
+
+export const getProgress = progress.get;
+
+/** Updates progress; returns the keycaps this update unlocked. */
+export const updateProgress = progress.update;
+
+/** Forgets everything The Great Remainder remembers, its keycaps included. */
+export const resetProgress = () => forgetGame(greatRemainderManifest.id);
+
+export function useProgress() {
+  return useSyncExternalStore(progress.subscribe, progress.get, () => progress.empty);
+}
+
+export const withAchievement = (p: Progress, id: string): Progress => (p.achievements.includes(id) ? p : { ...p, achievements: [...p.achievements, id] });
+
+export const updateAct = (p: Progress, id: ActId, change: (act: ActProgress) => ActProgress): Progress => ({ ...p, acts: { ...p.acts, [id]: change(p.acts[id]) } });
+
+export const RIDDLES_FOR_RIDDLER = 7;
+
+/** A Daily Riddle finished for the first time today. Practice replays record nothing. */
+export function afterRiddle(p: Progress, key: string, record: DailyRecord): Progress {
+  if (p.daily[key]) return p;
+  const next = { ...p, daily: { ...p.daily, [key]: record } };
+  return Object.values(next.daily).filter((d) => d.solved).length >= RIDDLES_FOR_RIDDLER ? withAchievement(next, "riddler") : next;
+}
+
+/** A finished Mind Duel. */
+export function afterDuel(p: Progress, level: DuelLevel, won: boolean): Progress {
+  const streak = won ? p.duel.streak + 1 : 0;
+  const next: Progress = {
+    ...p,
+    duel: {
+      ...p.duel,
+      level,
+      played: p.duel.played + 1,
+      won: p.duel.won + (won ? 1 : 0),
+      streak,
+      bestStreak: Math.max(p.duel.bestStreak, streak),
+      grandWins: p.duel.grandWins + (won && level === "grand" ? 1 : 0),
+    },
+  };
+  return won && level === "grand" ? withAchievement(next, "duelist") : next;
+}
+
+/** One round of the 1978 program answered. */
+export function afterOriginalRound(p: Progress, answer: number): Progress {
+  const next = { ...p, original: { rounds: p.original.rounds + 1, negatives: p.original.negatives + (answer < 0 ? 1 : 0) } };
+  return answer < 0 ? withAchievement(next, "seance-1978") : next;
+}

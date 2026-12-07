@@ -1,0 +1,165 @@
+.sum {
+  width: 100%;
+  border-collapse: collapse;
+  font:
+    400 19px/1.3 var(--gr-banner),
+    Georgia,
+    serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.sum caption {
+  margin-bottom: 6px;
+  text-align: left;
+}
+
+.sum th,
+.sum td {
+  padding: 5px 6px;
+  border-bottom: 1px dashed var(--gr-line);
+  text-align: right;
+}
+
+.sum th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--gr-red-ink);
+}
+
+.total td,
+.total th {
+  border-bottom: 0;
+  border-top: 2px solid var(--gr-ink);
+}
+
+.total td {
+  font-size: 24px;
+}
+
+/* The apprentice's view of the audience: three remainders called out. */
+.callouts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.callout {
+  display: grid;
+  justify-items: center;
+  min-width: 78px;
+  padding: 8px 10px;
+  border: 2px solid var(--gr-ink);
+  border-radius: 12px;
+  background: var(--gr-card);
+}
+
+.callout span {
+  font:
+    italic 400 14px/1.1 var(--gr-print),
+    Georgia,
+    serif;
+  color: var(--gr-ink-2);
+}
+
+.callout strong {
+  font:
+    400 30px/1.1 var(--gr-banner),
+    Georgia,
+    serif;
+}
+
+.callout[data-state="good"] {
+  border-color: var(--gr-good);
+  box-shadow: inset 0 0 0 2px var(--gr-good);
+}
+
+.callout[data-state="bad"] {
+  border-color: var(--gr-red);
+  box-shadow: inset 0 0 0 2px var(--gr-red);
+}
+
+.lessons {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson {
+  display: grid;
+  grid-template-columns: 30px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 2px solid var(--gr-ink);
+  border-radius: 12px;
+  background: var(--gr-card);
+  color: var(--gr-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.lesson:focus-visible {
+  outline: 3px solid var(--gr-plum);
+  outline-offset: 2px;
+}
+
+.lesson[data-primary] {
+  background: var(--gr-red);
+  color: var(--gr-on-red);
+}
+
+.lessonMark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  font:
+    400 14px/1 var(--gr-banner),
+    Georgia,
+    serif;
+}
+
+.lessonTitle {
+  display: block;
+  font:
+    400 17px/1.15 var(--gr-banner),
+    Georgia,
+    serif;
+}
+
+.lessonText {
+  display: block;
+  font:
+    400 15px/1.3 var(--gr-print),
+    Georgia,
+    serif;
+  opacity: 0.85;
+}
+
+.lessonMeta {
+  font:
+    400 13px/1 var(--gr-banner),
+    Georgia,
+    serif;
+}
+
+.verdict {
+  margin: 0;
+  font:
+    400 20px/1.3 var(--gr-banner),
+    Georgia,
+    serif;
+}
+
+.verdict[data-good] {
+  color: var(--gr-good);
+}
+
+.verdict[data-bad] {
+  color: var(--gr-red-ink);
+}

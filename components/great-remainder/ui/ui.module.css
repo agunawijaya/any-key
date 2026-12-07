@@ -1,0 +1,300 @@
+/* ---------- The magician's patter ---------- */
+
+.patter {
+  position: relative;
+  margin: 0;
+  padding: 16px 18px 16px 20px;
+  border: 2px solid var(--gr-ink);
+  border-radius: 14px;
+  background: var(--gr-card);
+  box-shadow: 4px 4px 0 var(--gr-ink);
+}
+
+:root[data-theme="dark"] .patter {
+  border-color: var(--gr-gold);
+  box-shadow: 4px 4px 0 #000;
+}
+
+.speaker {
+  display: block;
+  margin: 0 0 6px;
+  font:
+    400 12px/1.2 var(--gr-banner),
+    Georgia,
+    serif;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--gr-red-ink);
+}
+
+.line {
+  margin: 0;
+  font:
+    400 20px/1.42 var(--gr-print),
+    Georgia,
+    serif;
+}
+
+.line + .line {
+  margin-top: 8px;
+}
+
+.aside {
+  font-style: italic;
+  color: var(--gr-ink-2);
+}
+
+/* ---------- Dials ---------- */
+
+.dials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 10px;
+  justify-content: center;
+}
+
+.dial {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 104px;
+  padding: 6px 4px 8px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: inherit;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.dial:focus-visible {
+  outline: 3px solid var(--gr-plum);
+  outline-offset: 2px;
+}
+
+.dial svg {
+  display: block;
+  width: 96px;
+  height: 96px;
+  overflow: visible;
+}
+
+.dialLabel {
+  font:
+    400 15px/1 var(--gr-banner),
+    Georgia,
+    serif;
+  color: var(--gr-ink);
+}
+
+.dialArrows {
+  display: flex;
+  gap: 6px;
+}
+
+.dialArrow {
+  width: 34px;
+  height: 28px;
+  padding: 0;
+  border: 2px solid var(--gr-ink);
+  border-radius: 7px;
+  background: var(--gr-card);
+  color: var(--gr-ink);
+  font:
+    400 14px/1 var(--gr-banner),
+    Georgia,
+    serif;
+  cursor: pointer;
+}
+
+.dialArrow:focus-visible {
+  outline: 3px solid var(--gr-plum);
+  outline-offset: 2px;
+}
+
+.dial[data-wink] svg {
+  animation: wink 420ms ease;
+}
+
+@keyframes wink {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-9deg);
+  }
+  60% {
+    transform: rotate(7deg);
+  }
+}
+
+/* ---------- Typed entry ---------- */
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.field {
+  display: grid;
+  gap: 4px;
+  font:
+    400 14px/1 var(--gr-banner),
+    Georgia,
+    serif;
+}
+
+.input {
+  width: 6.2ch;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 2px solid var(--gr-ink);
+  border-radius: 10px;
+  background: var(--gr-card);
+  color: var(--gr-ink);
+  font:
+    400 26px/1 var(--gr-banner),
+    Georgia,
+    serif;
+  text-align: center;
+}
+
+.input:focus-visible {
+  outline: 3px solid var(--gr-plum);
+  outline-offset: 2px;
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--gr-red);
+  background: color-mix(in srgb, var(--gr-red) 12%, var(--gr-card));
+}
+
+.wide {
+  width: 8ch;
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  max-width: 230px;
+}
+
+.key {
+  min-height: 44px;
+  border: 2px solid var(--gr-ink);
+  border-radius: 9px;
+  background: var(--gr-card);
+  color: var(--gr-ink);
+  font:
+    400 20px/1 var(--gr-banner),
+    Georgia,
+    serif;
+  box-shadow: 0 2px 0 var(--gr-ink);
+  cursor: pointer;
+}
+
+.key:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.key:focus-visible {
+  outline: 3px solid var(--gr-plum);
+  outline-offset: 2px;
+}
+
+.note {
+  margin: 0;
+  min-height: 1.4em;
+  font:
+    italic 400 16px/1.35 var(--gr-print),
+    Georgia,
+    serif;
+  color: var(--gr-red-ink);
+}
+
+/* ---------- Steps and tabs ---------- */
+
+.steps {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  width: 22px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--gr-line);
+}
+
+.step[data-on] {
+  background: var(--gr-red);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 2px solid var(--gr-ink);
+  border-radius: 12px;
+  background: var(--gr-paper-2);
+}
+
+.tab {
+  flex: 1;
+  min-height: 38px;
+  padding: 6px 6px;
+  white-space: nowrap;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--gr-ink);
+  font:
+    400 clamp(12px, 0.95vw, 14px) / 1 var(--gr-banner),
+    Georgia,
+    serif;
+  cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+  background: var(--gr-red);
+  color: var(--gr-on-red);
+}
+
+.tab:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.tab:focus-visible {
+  outline: 3px solid var(--gr-plum);
+  outline-offset: 1px;
+}
+
+.lock {
+  margin-left: 6px;
+  vertical-align: -2px;
+}
+
+.advance {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dial[data-wink] svg {
+    animation: none;
+  }
+}
