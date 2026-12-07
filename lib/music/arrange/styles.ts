@@ -2,7 +2,7 @@ import type { Song } from "../score";
 import { nearestWithPc } from "../theory";
 import { DRUM as D, PATCH, SOLO_INSTRUMENTS, type SoloInstrumentId } from "./patches";
 import { Studio, type MeterPolicy } from "./studio";
-import type { Arrangement, Track } from "./types";
+import type { Arrangement, Feel, Track } from "./types";
 
 /** The tune's own tempo, expressed in the groove's beats. */
 export function naturalBpm(song: Song, policy: MeterPolicy) {
@@ -295,8 +295,15 @@ export function reggae(song: Song): Arrangement {
   const bpm = 76;
   const timeScale = scaleFor(bpm, naturalBpm(song, "four"));
   const s = new Studio(song, "reggae", "Reggae", { bpm, policy: "four", introBars: 2, timeScale });
-  const melody = s.track("melody", "melody", PATCH.flute, { reverb: 60, volume: 96 });
-  s.lead(melody, { vel: 94, articulation: 0.85 });
+  // The horns carry the tune: trumpet lead, tenor sax an octave down to blend into one horn sound.
+  const trumpet = s.track("trumpet", "melody", PATCH.trumpet, { reverb: 60, volume: 96 });
+  s.lead(trumpet, { vel: 96, articulation: 0.8 });
+  const tenorSax = s.track("tenor sax", "counter", PATCH.tenorSax, { volume: 78, reverb: 55 });
+  s.lead(tenorSax, { octave: -1, vel: 78, articulation: 0.82 });
+  const trombone = s.track("trombone", "counter", PATCH.trombone, { volume: 68, reverb: 50 });
+  // Harmony under the tune, from the second pass on (or every pass, if the song only has one).
+  const trombonePasses = s.passStarts.length > 1 ? s.passStarts.map((_, i) => i).slice(1) : [0];
+  s.harmony(trombone, { vel: 70, sustain: true, passes: trombonePasses });
   const organ = s.track("organ", "counter", PATCH.organ, { volume: 72, reverb: 50 });
   // The bubble: a comp that hits every off-beat, never the downbeat.
   s.comp(organ, { four: "..x...x...x...x." }, { center: 66, size: 3, vel: 68 });
@@ -353,11 +360,36 @@ export function lofi(song: Song): Arrangement {
 
 // ---------- Solo ----------
 
+/** Left-hand patterns that fit the tune's meter: bass on the strong beats, chords on the weak ones. */
+function pianoLeftPatterns(): { bass: Record<Feel, string>; chords: Record<Feel, string> } {
+  return {
+    bass: { two: "R.......", three: "R...........", four: "R.......R.......", compound: "R..........." },
+    chords: { two: "....x...", three: "...x...x...", four: "....x.......x...", compound: "......x....." },
+  };
+}
+
+/** A solo piano with both hands: melody in the right, a light accompaniment in the left. */
+function pianoSolo(s: Studio) {
+  const patch = PATCH.piano;
+  const right = s.track("Piano right hand", "melody", patch, { name: "Piano right hand", reverb: 70, volume: 110 });
+  s.lead(right, { vel: 100, articulation: 0.96 });
+  const patterns = pianoLeftPatterns();
+  const sections: ("leadin" | "intro" | "main")[] = ["leadin", "intro", "main"];
+  const left = s.track("Piano left hand", "bass", patch, { name: "Piano left hand", reverb: 70, volume: 86 });
+  s.bass(left, patterns.bass, { center: 43, vel: 78, sections });
+  const leftChords = s.track("Piano left hand chords", "chords", patch, { name: "Piano left hand chords", reverb: 70, volume: 76 });
+  s.comp(leftChords, patterns.chords, { center: 52, size: 3, vel: 62, sections });
+}
+
 export function solo(song: Song, instrument: SoloInstrumentId = "piano"): Arrangement {
   const choice = SOLO_INSTRUMENTS.find((i) => i.id === instrument) ?? SOLO_INSTRUMENTS[0];
   const s = new Studio(song, `solo:${choice.id}`, `Solo · ${choice.patch.name}`, { bpm: song.bpm, policy: "keep", introBars: 0, outroBars: 0, gain: 2.6, followTempo: true });
-  const track = s.track("solo", "melody", choice.patch, { reverb: 70, volume: 120 });
-  s.lead(track, { vel: 100, articulation: 0.96, ornament: choice.id === "suling" ? "suling" : undefined });
+  if (instrument === "piano") {
+    pianoSolo(s);
+  } else {
+    const track = s.track("solo", "melody", choice.patch, { reverb: 70, volume: 120 });
+    s.lead(track, { vel: 100, articulation: 0.96, ornament: choice.id === "suling" ? "suling" : undefined });
+  }
   return s.finish();
 }
 

@@ -164,15 +164,18 @@ export class Keyboardist implements Player {
     const left = handAt(this.hands.left, t, shape);
     const reach = (hand: HandNow, rest: Pt) => (!muted && playingNow(hand, t) ? pt(this.keyX(hand.centre), -5 - hand.lift * 4) : rest);
     const groove = muted ? 0 : Math.abs(Math.sin(beat * Math.PI));
-    fig.set({
-      lean: 0.06 + Math.sin(beat * Math.PI * 0.5) * (muted ? 0 : 0.03),
-      face: this.seat.face * 0.5,
-      pelvis: pt(0, -groove),
-      head: { tilt: Math.sin(beat * Math.PI * 0.5) * 0.05, nod: 0.3 + groove * 0.3, eyes: blinking(wall, this.seat.phase) ? "closed" : "open", mouth: 0 },
-      arms: { left: { hand: reach(left, pt(-14, -3)), elbow: "out", grip: "flat", depth: 0.4 }, right: { hand: reach(right, pt(14, -3)), elbow: "out", grip: "flat", depth: 0.4 } },
-      legs: { left: { foot: pt(9, 37) }, right: { foot: pt(-9, 37) } },
-      breath: (Math.sin(wall * 1.4) + 1) / 2,
-    });
+    fig.set(
+      {
+        lean: 0.06 + Math.sin(beat * Math.PI * 0.5) * (muted ? 0 : 0.03),
+        face: this.seat.face * 0.5,
+        pelvis: pt(0, -groove),
+        head: { tilt: Math.sin(beat * Math.PI * 0.5) * 0.05, nod: 0.3 + groove * 0.3, eyes: blinking(wall, this.seat.phase) ? "closed" : "open", mouth: 0 },
+        arms: { left: { hand: reach(left, pt(-14, -3)), elbow: "out", grip: "flat", depth: 0.4 }, right: { hand: reach(right, pt(14, -3)), elbow: "out", grip: "flat", depth: 0.4 } },
+        legs: { left: { foot: pt(9, 37) }, right: { foot: pt(-9, 37) } },
+        breath: (Math.sin(wall * 1.4) + 1) / 2,
+      },
+      frame.reduced,
+    );
     fig.legs();
     fig.torso();
     fig.head();

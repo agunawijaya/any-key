@@ -34,7 +34,7 @@ The soul we kept is the 1981 program's whole idea: press a letter, hear a tune, 
 ## Added
 
 - **Fourteen styles:** Orchestra, Pop, Jazz, House, Dangdut, Koplo, Reggae, Keroncong, Lo-fi, Hip-hop, Solo (on any of 18 instruments), PC Speaker ’81, an AI Remix with a different genre for every tune, and the Original Score, which plays every part of Gounod's, Sousa's and Mozart's own scores and our setting for the instruments of the other eight tunes.
-  - **Reggae** is an off-beat skank on a muted guitar, a melodic bass resting on the downbeat, an organ bubble comp and a one-drop kit, played by a small relaxed band in a golden-hour yard.
+  - **Reggae** gives the tune to a horn section (trumpet and tenor sax in unison, trombone in harmony), over an off-beat skank on a muted guitar, a melodic bass resting on the downbeat, an organ bubble comp and a one-drop kit, played by a small band in red, gold and green in a golden-hour yard.
   - **Keroncong** is a fast-picked mandolin arpeggio standing in for the cuk, a plucked cello bass standing in for the cello-as-bass role, a soft doubling flute and ukulele comping, played by a small seated combo under lamplight.
 - **A twelfth tune, Sirih Kuning** (key **L**): a Betawi (Jakarta) wedding folk song, not from the 1981 program, transcribed fresh from a published numbered-notation score.
 - **Six new breakdance power-moves** in the Hip-hop style's Live performer, up from the original four: a windmill, a headspin, a flare, an air flare (the set's one biggest trick, played at most once a tune), a baby freeze and a suicide drop, plus two flourish moves (a strut and a crowd-hype pump) that fill the gaps between them.

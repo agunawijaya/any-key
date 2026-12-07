@@ -8,6 +8,7 @@ import { handAt, planHand } from "@/lib/music/perform/fingering";
 import { bowStrokes, splitKit, splitMallets } from "@/lib/music/perform/hands";
 import { barMap, dancePlan, djPlan } from "@/lib/music/perform/plans";
 import { closedHoles, slidePosition, valvesFor } from "@/lib/music/perform/winds";
+import { castLook, type Wardrobe } from "@/components/bopbox/live/looks";
 
 /*
  * The Live view's performers move from these: when a stick lands, which
@@ -171,11 +172,11 @@ describe("plans", () => {
     }
   });
 
-  it("alternates chair freezes and baby freezes at the end of a phrase", () => {
+  it("alternates chair, baby and shoulder freezes at the end of a phrase", () => {
     const steps = dancePlan(bars);
-    const endings = steps.filter((s) => s.move === "freeze" || s.move === "babyFreeze").map((s) => s.move);
+    const endings = steps.filter((s) => s.move === "freeze" || s.move === "babyFreeze" || s.move === "shoulderFreeze").map((s) => s.move);
     expect(endings.length).toBeGreaterThan(1);
-    expect(new Set(endings).size).toBe(2);
+    expect(new Set(endings).size).toBe(3);
   });
 
   it("only pops a suicide drop right after a fill, and recovers before the next step", () => {
@@ -196,5 +197,37 @@ describe("plans", () => {
     const moves = djPlan(houseBars);
     expect(moves[0]).toBe("cue");
     expect(moves[houseBars.findIndex((b) => b.drop)]).toBe("raise");
+  });
+});
+
+describe("reggae's lead", () => {
+  it("gives the tune to the horns, never a flute or a suling", () => {
+    for (const songId of ["march", "sakura", "blue"]) {
+      const roles = arrange(songId, "reggae")
+        .tracks.filter((t) => !t.patch.drums)
+        .map((t) => cast(t).role);
+      expect(roles).not.toContain("flute");
+      expect(roles).not.toContain("suling");
+      const melody = arrange(songId, "reggae").tracks.find((t) => t.role === "melody")!;
+      expect(cast(melody).role).toBe("trumpet");
+    }
+  });
+});
+
+describe("rasta wardrobe", () => {
+  const REGGAE: Wardrobe = { outfits: ["tee"], tops: ["#c8102e"], trims: ["#f6c700"], bottoms: ["#009b3a"], shoes: ["#1c1a16"], hair: ["locs", "tam"], patternChance: 1 };
+  const OTHER: Wardrobe = { outfits: ["tee"], tops: ["#223344"], trims: ["#445566"], bottoms: ["#112233"], shoes: ["#000000"], hair: ["short", "bob"] };
+
+  it("gives every reggae look locs or a tam", () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const look = castLook(seed, REGGAE);
+      expect(["locs", "tam"]).toContain(look.hairStyle);
+    }
+  });
+
+  it("never gives the rasta pattern to a wardrobe that never asked for it", () => {
+    for (let seed = 0; seed < 20; seed++) {
+      expect(castLook(seed, OTHER).pattern).not.toBe("rasta");
+    }
   });
 });

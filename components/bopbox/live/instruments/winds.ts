@@ -313,19 +313,22 @@ export class WindPlayer implements Player {
       legs,
       breath,
     };
-    fig.set(base);
+    fig.set(base, frame.reduced);
     const mouth = fig.mouth();
     const lowered = away ? add(mouth, pt(0, 9)) : mouth;
     const f = hold.axis(lowered, lift);
     const leftHand = along(f, hold.left[0], hold.left[1]);
     const rightHand = along(f, hold.right[0], hold.right[1]);
-    fig.set({
-      ...base,
-      arms: {
-        left: { hand: leftHand, elbow: hold.elbows.left, grip: hold.leftGrip },
-        right: { hand: rightHand, elbow: hold.elbows.right, grip: hold.rightGrip },
+    fig.set(
+      {
+        ...base,
+        arms: {
+          left: { hand: leftHand, elbow: hold.elbows.left, grip: hold.leftGrip },
+          right: { hand: rightHand, elbow: hold.elbows.right, grip: hold.rightGrip },
+        },
       },
-    });
+      frame.reduced,
+    );
     if (hold.seated) this.chair(p);
     fig.legs();
     fig.torso();

@@ -108,21 +108,24 @@ export class Guitarist implements Player {
     const leftHand = along(f, Math.min(this.spec.body + this.spec.neck - 2, fretU + 1), 3.4);
     const rightHand = along(f, this.spec.body * 0.45, -2 + sweep);
     const groove = playing && standing ? Math.abs(Math.sin(beat * Math.PI)) : 0;
-    fig.set({
-      lean: 0.03 + Math.sin(beat * Math.PI * 0.5) * (playing ? 0.025 : 0),
-      face: this.seat.face,
-      pelvis: pt(0, -groove * 0.8),
-      head: { tilt: 0.1, nod: 0.35 + groove * 0.3, eyes: blinking(wall, this.seat.phase) ? "closed" : "open", mouth: 0, brows: 0.15 },
-      arms: { left: { hand: leftHand, elbow: "down", grip: "hold" }, right: { hand: add(rightHand, pt(-1, 1)), elbow: "out", grip: this.kind === "bass" ? "point" : "pinch" } },
-      legs: this.seated ? seatedLegs(this.seat.face) : { left: { foot: pt(10, 37), toe: 0.3 }, right: { foot: pt(-10, 37), toe: -0.3 } },
-      breath: (Math.sin(wall * 1.3) + 1) / 2,
-    });
+    fig.set(
+      {
+        lean: 0.03 + Math.sin(beat * Math.PI * 0.5) * (playing ? 0.025 : 0),
+        face: this.seat.face,
+        pelvis: pt(0, -groove * 0.8),
+        head: { tilt: 0.1, nod: 0.35 + groove * 0.3, eyes: blinking(wall, this.seat.phase) ? "closed" : "open", mouth: 0, brows: 0.15 },
+        arms: { left: { hand: leftHand, elbow: "down", grip: "hold" }, right: { hand: add(rightHand, pt(-1, 1)), elbow: "out", grip: this.kind === "bass" ? "point" : "pinch" } },
+        legs: this.seated ? seatedLegs(this.seat.face) : { left: { foot: pt(10, 37), toe: 0.3 }, right: { foot: pt(-10, 37), toe: -0.3 } },
+        breath: (Math.sin(wall * 1.3) + 1) / 2,
+      },
+      frame.reduced,
+    );
     if (this.seated) p.part(blob([pt(-15, 1), pt(15, 1), pt(16, 5), pt(-16, 5)], 0.5), "#1a1620");
     fig.legs();
     fig.torso();
     fig.head();
     fig.arm("left", { hand: false });
-    this.instrument(p, f, now.length && sounding ? now.length : 0, t, standing);
+    this.instrument(p, f, now.length && sounding ? now.length : 0, t);
     fig.hand("left");
     fig.arm("right");
   }
@@ -136,12 +139,11 @@ export class Guitarist implements Player {
     return axisFrom(pt(centre.x - 0.93 * half, centre.y + 0.38 * half), pt(0.93, -0.38), 1, size);
   }
 
-  private instrument(p: Painter, f: Axis, ringing: number, t: number, standing: boolean) {
+  private instrument(p: Painter, f: Axis, ringing: number, t: number) {
     const { spec } = this;
     const b = spec.body;
     const top = b + spec.neck;
     const wood = spec.color;
-    if (standing) p.line(curve([along(f, 2, -6), add(along(f, b * 0.5, -14), pt(6, -30)), along(f, top - 4, -2)]), "#2a2028", 1.2, 0.8);
     // The body.
     switch (spec.shape) {
       case "guitar":

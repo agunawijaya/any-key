@@ -25,6 +25,8 @@ export type Wardrobe = {
   shortSleeves?: number;
   glasses?: number;
   beard?: number;
+  /** Chance of the "rasta" pattern on the top, instead of a plain one. 0 everywhere but reggae. */
+  patternChance?: number;
 };
 
 /** Concert dress: black, white at the collar, a gown now and then. */
@@ -61,6 +63,8 @@ export function castLook(seed: number, wardrobe: Wardrobe, overrides: Partial<Lo
     beard: !gown && r() < (wardrobe.beard ?? 0),
     build: 0.92 + r() * 0.16,
     height: 0.96 + r() * 0.08,
+    // Drawn last, so a wardrobe that never sets patternChance never shifts any other field's draw.
+    pattern: r() < (wardrobe.patternChance ?? 0) ? "rasta" : undefined,
   };
   if (look.hairStyle === "bald") look.hair = look.skin;
   if (gown) look.bottom = look.top;

@@ -1,4 +1,4 @@
-import type { Performance } from "@/lib/music/perform/cues";
+import { Lane, type Performance, type TrackCues } from "@/lib/music/perform/cues";
 import { handAt, planHand, type HandNow, type HandPlan } from "@/lib/music/perform/fingering";
 import { splitKeys } from "@/lib/music/perform/hands";
 import { mix } from "@/lib/kit/color";
@@ -19,6 +19,22 @@ import { Scene, type FrameInfo, type Region, type Theme, type World } from "../s
  * case, frame and strings never move, so they are painted once into the
  * backdrop; only the pressed keys and the player are painted each frame.
  */
+
+/** Group a solo piano's tracks into the left and right hand by track name. */
+function pianoHands(tracks: TrackCues[]): { left: Lane; right: Lane } {
+  const left: Lane["hits"] = [];
+  const right: Lane["hits"] = [];
+  for (const cues of tracks) {
+    if (/left hand/i.test(cues.track.name)) left.push(...cues.lane.hits);
+    else if (/right hand/i.test(cues.track.name) || tracks.length > 1) right.push(...cues.lane.hits);
+    else {
+      const split = splitKeys(cues.lane, { melodyOnly: cues.track.role === "melody" });
+      left.push(...split.left.hits);
+      right.push(...split.right.hits);
+    }
+  }
+  return { left: new Lane(left), right: new Lane(right) };
+}
 
 const KEYBED = 72.4;
 const PRESS = 0.7;
@@ -125,13 +141,12 @@ export class PianoCam extends Scene {
   private lens = new Lens(v3(0, 640, -150), v3(0, 72, 0), 700);
   private right: HandPlan;
   private left: HandPlan;
-  private trackId: string;
+  private trackIds: string[];
 
   constructor(perf: Performance) {
     super(perf);
-    const cues = perf.tracks[0];
-    this.trackId = cues.track.id;
-    const hands = splitKeys(cues.lane, { melodyOnly: cues.track.role === "melody" });
+    this.trackIds = perf.tracks.map((c) => c.track.id);
+    const hands = pianoHands(perf.tracks);
     this.right = planHand(hands.right, keyX, FINGER);
     this.left = planHand(hands.left, keyX, FINGER, keyX(48));
   }
@@ -477,7 +492,7 @@ export class PianoCam extends Scene {
 
   protected paintScene(p: Painter, frame: FrameInfo) {
     const pal = PALETTES[frame.theme];
-    const muted = frame.muted.has(this.trackId);
+    const muted = this.trackIds.every((id) => frame.muted.has(id));
     const shape = { rebound: 0.08, prep: 0.11, fullGap: 0.6, rest: 0.45 };
     const right = muted ? undefined : handAt(this.right, frame.t, shape);
     const left = muted ? undefined : handAt(this.left, frame.t, shape);
@@ -497,9 +512,9 @@ export class PianoCam extends Scene {
     const neck = vadd(chest, v3(0, 5, 2));
     const head = vadd(neck, v3(lean * 14, 14, 3));
 
-    // A hand with nothing to play rests on the bench beside the hip.
-    const restLeft = v3(-27, 52.5, -60);
-    const restRight = v3(27, 52.5, -60);
+    // A hand with nothing to play still hovers over its end of the keyboard so both hands stay visible.
+    const restLeft = v3(-40, KEYBED + 5, 6);
+    const restRight = v3(40, KEYBED + 5, 6);
     const rightWrist = rightPlays ? this.wrist(right!) : restRight;
     const leftWrist = leftPlays ? this.wrist(left!) : restLeft;
     const arm = (side: "left" | "right", wrist: V3) => reach3(shoulders[side], wrist, 29, 26, vadd(shoulders[side], v3(side === "left" ? -45 : 45, -35, -30)));
@@ -511,22 +526,6 @@ export class PianoCam extends Scene {
     // Bench: a lacquered frame round a tufted top.
     p.part(this.quad([v3(-40, 50, -46), v3(40, 50, -46), v3(40, 50, -90), v3(-40, 50, -90)]), pal.bench, { shade: false });
     p.part(this.quad([v3(-37, 51, -48), v3(37, 51, -48), v3(37, 51, -88), v3(-37, 51, -88)]), pal.benchTop, { ink: false, rim: false });
-    // The skirt over the thighs, knees forward under the keyboard.
-    const lap = (x: number, z: number) => proj(vadd(pelvis, v3(x, 4 - Math.max(0, z - 30) * 0.06, z)));
-    p.part(blob([lap(-21, -10), lap(-22, 18), lap(-19, 40), lap(-10, 46), lap(-2, 41), lap(2, 41), lap(10, 46), lap(19, 40), lap(22, 18), lap(21, -10)], 0.75), pal.dress);
-
-    for (const [side, a, hand, plays] of [
-      ["left", la, left, leftPlays],
-      ["right", ra, right, rightPlays],
-    ] as const) {
-      const s = proj(shoulders[side]);
-      const e = proj(a.mid);
-      const w = proj(a.end);
-      if (plays) this.hand(p, side, a.end, hand!, skin);
-      p.part(capsule(e, w, 3.5 * e.k, 2.9 * w.k), skin);
-      p.part(capsule(s, e, 4.6 * s.k, 3.7 * e.k), skin);
-      if (!plays) this.restingHand(p, a.end, skin);
-    }
 
     // The back from above: bare shoulders, the dress from the shoulder blades down.
     const at = (base: V3, x: number, y: number, z: number) => proj(vadd(base, v3(x, y, z)));
@@ -540,6 +539,24 @@ export class PianoCam extends Scene {
     for (const sx of [-8, 8]) {
       const c = at(chest, sx, -3, -4);
       p.flat(ellipse(c.x, c.y, 4 * c.k, 2.4 * c.k, sx < 0 ? 0.3 : -0.3), mix(skin, "#6a3b2a", 0.5), 0.18);
+    }
+
+    // The skirt over the thighs, knees forward under the keyboard.
+    const lap = (x: number, z: number) => proj(vadd(pelvis, v3(x, 4 - Math.max(0, z - 30) * 0.06, z)));
+    p.part(blob([lap(-21, -10), lap(-22, 18), lap(-19, 40), lap(-10, 46), lap(-2, 41), lap(2, 41), lap(10, 46), lap(19, 40), lap(22, 18), lap(21, -10)], 0.75), pal.dress);
+
+    // Arms and hands on top of the body so both stay visible over the keys.
+    for (const [side, a, hand, plays] of [
+      ["left", la, left, leftPlays],
+      ["right", ra, right, rightPlays],
+    ] as const) {
+      const s = proj(shoulders[side]);
+      const e = proj(a.mid);
+      const w = proj(a.end);
+      if (plays) this.hand(p, side, a.end, hand!, skin);
+      p.part(capsule(e, w, 3.5 * e.k, 2.9 * w.k), skin);
+      p.part(capsule(s, e, 4.6 * s.k, 3.7 * e.k), skin);
+      if (!plays) this.restingHand(p, a.end, skin);
     }
 
     // Neck and head from behind, hair swept into a low bun with a gold pin.
@@ -607,7 +624,7 @@ export class PianoCam extends Scene {
   regions(): Region[] {
     const a = this.p3(-KEYBOARD_W / 2, KEYBED, -92);
     const b = this.p3(KEYBOARD_W / 2, KEYBED, 16);
-    return [this.region([this.trackId], "the pianist", a.x, b.y, b.x, a.y)];
+    return [this.region(this.trackIds, "the pianist", a.x, b.y, b.x, a.y)];
   }
 }
 

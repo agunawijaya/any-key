@@ -1,32 +1,44 @@
-import type { Role } from "@/lib/music/perform/cast";
+import { cast, type Role } from "@/lib/music/perform/cast";
 import type { Performance, TrackCues } from "@/lib/music/perform/cues";
 import { mix } from "@/lib/kit/color";
+import type { Look } from "../figure";
 import type { Wardrobe } from "../looks";
 import { ellipse, poly, pt, seededRandom, type Light, type Painter } from "../paint";
+import { playerFor } from "../roster";
 import type { FrameInfo, Theme } from "../stage";
-import { BandStage, type Slot } from "./band";
+import { BandStage, type Booking, type Slot } from "./band";
 
 /*
- * A reggae band on a porch, not a stage: the flute leads, the organ bubbles
- * underneath, the skank guitar and bass sway on the off-beat behind. Day is
- * a yard at golden hour, palm shade and a washing line; night is the same
- * yard after the sun's gone, string lights strung between the posts.
+ * A reggae band on a porch, not a stage: three horns carry the tune in
+ * unison and harmony, the organ bubbles and the skank guitar and bass sway
+ * on the off-beat behind them. Day is a yard at golden hour, palm shade and
+ * a washing line; night is the same yard after the sun's gone, string
+ * lights strung between the posts. Red, gold and green run through the
+ * band's clothes and the yard itself, the way a reggae stage always reads.
  */
+
+const RED = "#c8102e";
+const GOLD = "#f6c700";
+const GREEN = "#009b3a";
 
 const BAND: Wardrobe = {
   outfits: ["tee", "tank", "shirt", "vest"],
-  tops: ["#2e7d4f", "#d9a23b", "#c23b3b", "#3b5bc2", "#f2ead6"],
-  trims: ["#f2ead6", "#1c1a16"],
-  bottoms: ["#d9a23b", "#2e5c3a", "#3a2a1c", "#f2ead6"],
+  tops: [GREEN, GOLD, RED, "#1c1a16", "#f2ead6"],
+  trims: ["#f2ead6", "#1c1a16", GOLD],
+  bottoms: ["#1c1a16", GREEN, "#3a2a1c", "#f2ead6"],
   shoes: ["#1c1a16", "#f2ead6"],
-  hair: ["short", "afro", "braids", "curly", "crop", "beanie"],
+  hair: ["locs", "locs", "tam"],
   beard: 0.25,
   glasses: 0.15,
   shortSleeves: 0.7,
+  patternChance: 0.5,
 };
 
 const PALM = "#1e4a2a";
-const LIGHTS = ["#ffd23d", "#ff8a3d", "#5cff9d", "#ff5aa5"];
+const LIGHTS = [RED, GOLD, GREEN];
+/** Seven players (three horns up front, four on the riser) read wider than the old five-piece band did. */
+const POST_X = 230;
+const LIGHT_COUNT = 18;
 
 type Palette = { sky: string; skyLow: string; yard: string; yardEdge: string; posts: string; dim: number };
 
@@ -38,7 +50,7 @@ const PALETTES: Record<Theme, Palette> = {
 };
 
 export class ReggaeStage extends BandStage {
-  readonly caption = "The reggae band: flute and organ out front, the skank and bass holding the one drop. Tap a player to mute them.";
+  readonly caption = "The reggae band: the horns carry the tune, the organ bubbles and the skank and bass hold the one drop. Tap a player to mute them.";
   protected readonly wardrobe = BAND;
 
   constructor(perf: Performance) {
@@ -46,14 +58,40 @@ export class ReggaeStage extends BandStage {
     this.book(perf);
   }
 
-  /** Flute and organ lead out front; the skank, bass and kit settle in behind them. */
+  /** The horns lead out front, trumpet in the middle; the organ moves back now they carry the tune. */
   protected slot(cues: TrackCues, role: Role): Slot | undefined {
-    if (cues.track.role === "melody") return { row: 0, order: 0 };
-    if (role === "organ") return { row: 0, order: 1 };
-    if (role === "guitar") return { row: 1, order: 0 };
-    if (role === "bassGuitar" || role === "bass") return { row: 1, order: 1 };
-    if (role === "drumkit") return { row: 1, order: 2 };
+    if (role === "sax") return { row: 0, order: 0 };
+    if (role === "trumpet") return { row: 0, order: 1 };
+    if (role === "trombone") return { row: 0, order: 2 };
+    if (role === "organ") return { row: 1, order: 0 };
+    if (role === "guitar") return { row: 1, order: 1 };
+    if (role === "bassGuitar" || role === "bass") return { row: 1, order: 2 };
+    if (role === "drumkit") return { row: 1, order: 3 };
     return undefined;
+  }
+
+  /**
+   * A seven-piece band needs its own widths: the stock widths for a horn
+   * (54) and this back line (54-84) put the skank guitarist almost exactly
+   * behind the sax player, a near-total overlap on every song. Spreading
+   * the horns out to 70 each clears every back-row player by 45 units or
+   * more, whichever order the back line falls in, without changing how any
+   * other show (which never books all seven of these roles at once) lays
+   * its own players out.
+   */
+  protected special(perf: Performance, look: (id: string) => Look) {
+    const widths: Partial<Record<Role, number>> = { sax: 70, trumpet: 70, trombone: 70, organ: 54, guitar: 54, bassGuitar: 54, drumkit: 54 };
+    const bookings: Booking[] = [];
+    const claimed = new Set<string>();
+    for (const cues of perf.tracks) {
+      const role = cast(cues.track).role;
+      const slot = this.slot(cues, role);
+      if (!slot) continue;
+      claimed.add(cues.track.id);
+      const width = widths[role] ?? 54;
+      bookings.push({ slot, width, make: (seat) => playerFor([cues], look(cues.track.id), seat, { kind: "band" }) });
+    }
+    return { bookings, claimed };
   }
 
   protected light(theme: Theme): Light {
@@ -74,6 +112,8 @@ export class ReggaeStage extends BandStage {
     this.posts(ctx, pal);
     this.palms(ctx, v, theme);
     this.paintRiser(ctx, mix(pal.yard, "#ffffff", 0.1), mix(pal.yardEdge, "#000000", 0.15));
+    this.riserBands(ctx);
+    this.amps(ctx, theme);
     // The yard: packed earth, a worn path down the middle.
     ctx.fillStyle = pal.yard;
     ctx.fillRect(v.x0, -6, v.x1 - v.x0, 18);
@@ -81,6 +121,57 @@ export class ReggaeStage extends BandStage {
     ctx.fill(ellipse(0, 4, 90, 6));
     ctx.fillStyle = pal.yardEdge;
     ctx.fillRect(v.x0, v.y1 - 4, v.x1 - v.x0, 4);
+  }
+
+  /** A red-gold-green banner slung between the posts, behind the band; plain bands of colour, no emblem. */
+  private flag(ctx: CanvasRenderingContext2D, breeze: number) {
+    const bands = [RED, GOLD, GREEN];
+    const sag = 10 + breeze * 4;
+    const y0 = -108;
+    const h = 16 / bands.length;
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(-POST_X + 6, y0);
+    ctx.quadraticCurveTo(0, y0 + sag, POST_X - 6, y0);
+    ctx.lineTo(POST_X - 6, y0 + 16);
+    ctx.quadraticCurveTo(0, y0 + sag + 16, -POST_X + 6, y0 + 16);
+    ctx.closePath();
+    ctx.clip();
+    bands.forEach((band, i) => {
+      ctx.fillStyle = band;
+      ctx.fillRect(-POST_X, y0 - 2 + i * h, POST_X * 2, h + sag + 2);
+    });
+    ctx.restore();
+  }
+
+  /** The riser's front edge in the same three colours, so the colour runs through the back line too. */
+  private riserBands(ctx: CanvasRenderingContext2D) {
+    const back = this.players.filter((pl) => pl.seat.y < 0).map((pl) => pl.seat.x);
+    if (!back.length) return;
+    const x0 = Math.min(...back) - 50;
+    const x1 = Math.max(...back) + 50;
+    const bands = [RED, GOLD, GREEN];
+    const h = 2.4;
+    bands.forEach((band, i) => {
+      ctx.fillStyle = band;
+      ctx.fillRect(x0, -46 + i * h, x1 - x0, h);
+    });
+  }
+
+  /** A bass amp and a guitar amp behind the riser, one grille cloth in each of the three colours. */
+  private amps(ctx: CanvasRenderingContext2D, theme: Theme) {
+    const cab = theme === "dark" ? "#17140f" : "#2a2218";
+    for (const [x, grille] of [
+      [-30, GOLD],
+      [30, GREEN],
+    ] as const) {
+      ctx.fillStyle = cab;
+      ctx.fillRect(x - 11, -58, 22, 24);
+      ctx.fillStyle = grille;
+      ctx.globalAlpha = 0.85;
+      ctx.fillRect(x - 8, -55, 16, 18);
+      ctx.globalAlpha = 1;
+    }
   }
 
   /** A low sun behind the posts, lighting the haze gold. */
@@ -98,20 +189,20 @@ export class ReggaeStage extends BandStage {
 
   /** Two posts holding up the porch roofline, with the string of lights slung between them. */
   private posts(ctx: CanvasRenderingContext2D, pal: Palette) {
-    for (const x of [-150, 150]) {
+    for (const x of [-POST_X, POST_X]) {
       ctx.fillStyle = pal.posts;
       ctx.fillRect(x - 4, -118, 8, 118);
     }
     ctx.strokeStyle = pal.posts;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(-150, -100);
-    ctx.quadraticCurveTo(0, -118, 150, -100);
+    ctx.moveTo(-POST_X, -100);
+    ctx.quadraticCurveTo(0, -118, POST_X, -100);
     ctx.stroke();
     const r = seededRandom(29);
-    for (let i = 0; i <= 14; i++) {
-      const t = i / 14;
-      const x = -150 + t * 300;
+    for (let i = 0; i <= LIGHT_COUNT; i++) {
+      const t = i / LIGHT_COUNT;
+      const x = -POST_X + t * POST_X * 2;
       const y = -100 + Math.sin(t * Math.PI) * -18;
       ctx.fillStyle = LIGHTS[i % LIGHTS.length];
       ctx.globalAlpha = r() < 0.4 ? 0.6 : 1;
@@ -127,7 +218,7 @@ export class ReggaeStage extends BandStage {
     const r = seededRandom(7);
     const shade = theme === "dark" ? PALM : mix(PALM, "#000000", 0.1);
     for (const side of [-1, 1]) {
-      const bx = side * 198;
+      const bx = side * (POST_X + 48);
       ctx.fillStyle = theme === "dark" ? "#0a1410" : "#3a2a18";
       ctx.fillRect(bx - 3, -70, 6, 70);
       for (let i = 0; i < 6; i++) {
@@ -139,15 +230,16 @@ export class ReggaeStage extends BandStage {
   }
 
   protected effects(p: Painter, frame: FrameInfo) {
-    if (frame.theme !== "dark" || frame.reduced) return;
     const { ctx } = p;
+    this.flag(ctx, frame.reduced ? 0 : Math.sin(frame.wall * 0.5) * 3);
+    if (frame.theme !== "dark" || frame.reduced) return;
     // The string lights flicker softly, each on its own slow beat.
     const r = seededRandom(31);
     ctx.save();
     ctx.globalCompositeOperation = "screen";
-    for (let i = 0; i <= 14; i++) {
-      const t = i / 14;
-      const x = -150 + t * 300;
+    for (let i = 0; i <= LIGHT_COUNT; i++) {
+      const t = i / LIGHT_COUNT;
+      const x = -POST_X + t * POST_X * 2;
       const y = -100 + Math.sin(t * Math.PI) * -18;
       const twinkle = 0.5 + 0.5 * Math.sin(frame.wall * (0.6 + r() * 0.5) + i * 1.7);
       ctx.globalAlpha = 0.15 + twinkle * 0.25;

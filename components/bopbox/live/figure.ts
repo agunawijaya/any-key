@@ -1,5 +1,5 @@
 import { mix } from "@/lib/kit/color";
-import { add, blob, capsule, clamp, curve, dist, ellipse, len, lerp, norm, perp, pt, rotate, scale, sub, type Painter, type Pt } from "./paint";
+import { add, blob, capsule, clamp, curve, dist, ellipse, hash, len, lerp, norm, perp, pt, rotate, scale, seededRandom, sub, type Painter, type Pt } from "./paint";
 
 /*
  * The performers' bodies. A figure is a 2D skeleton posed in its own model
@@ -13,7 +13,7 @@ import { add, blob, capsule, clamp, curve, dist, ellipse, len, lerp, norm, perp,
  * violin even when it is on the left of the screen.
  */
 
-export type HairStyle = "short" | "crop" | "bob" | "bun" | "ponytail" | "long" | "curly" | "afro" | "bald" | "spiky" | "waves" | "hijab" | "cap" | "beanie" | "braids";
+export type HairStyle = "short" | "crop" | "bob" | "bun" | "ponytail" | "long" | "curly" | "afro" | "bald" | "spiky" | "waves" | "hijab" | "cap" | "beanie" | "braids" | "locs" | "tam";
 export type Outfit = "suit" | "gown" | "shirt" | "tee" | "hoodie" | "jacket" | "kebaya" | "tracksuit" | "tank" | "vest" | "sweater";
 
 export type Look = {
@@ -39,7 +39,7 @@ export type Look = {
   /** Taller (above 1) or shorter. */
   height?: number;
   /** A printed or woven motif over the top, in `trim`'s colour. */
-  pattern?: "batik" | "sequins" | "stripes";
+  pattern?: "batik" | "sequins" | "stripes" | "rasta";
 };
 
 export type Grip = "open" | "fist" | "pinch" | "flat" | "point" | "hold" | "relaxed";
@@ -214,15 +214,19 @@ export class Figure {
   pose!: Pose;
   sk!: Skeleton;
   private p: Painter;
+  /** Locs and the tam's hanging ends trail the head's nod and tilt by about a beat; held still under reduced motion. */
+  private hairSway = 0;
 
   constructor(painter: Painter, look: Look) {
     this.p = painter;
     this.look = look;
   }
 
-  set(pose: Pose) {
+  set(pose: Pose, reduced = false) {
     this.pose = pose;
     this.sk = skeleton(this.look, pose);
+    const target = reduced ? 0 : pose.head.nod + pose.head.tilt;
+    this.hairSway += (target - this.hairSway) * (reduced ? 1 : 0.12);
     return this;
   }
 
@@ -532,6 +536,30 @@ export class Figure {
       case "hijab":
         p.part(blob([local(-rx * 1.25, -ry * 0.1), local(-rx * 1.0, -ry * 1.15), local(0, -ry * 1.3), local(rx * 1.0, -ry * 1.15), local(rx * 1.25, -ry * 0.1), local(rx * 1.35, ry * 1.4), local(0, ry * 1.85), local(-rx * 1.35, ry * 1.4)], 0.9), c);
         break;
+      case "locs": {
+        // A rope for every lock, each a touch different in length and curve; the ends trail the head a beat behind.
+        const r = seededRandom(hash(c + look.skin));
+        const sway = this.hairSway * 2.6;
+        for (let i = 0; i < 9; i++) {
+          const frac = i / 8 - 0.5;
+          const curl = (r() - 0.5) * 3;
+          const length = ry * (1.7 + r() * 0.5);
+          const top = local(frac * rx * 1.9, -ry * 0.1);
+          const bottom = add(local(frac * rx * 1.9 + curl, length), pt(sway * (0.5 + Math.abs(frac)), 0));
+          p.part(capsule(top, bottom, 2.1 - Math.abs(frac) * 0.6, 1.1), c);
+        }
+        break;
+      }
+      case "tam": {
+        // A few locks escape the back of the tam, swaying the same beat behind as a full head of them would.
+        const sway = this.hairSway * 2;
+        for (let i = -1; i <= 1; i++) {
+          const top = local(i * rx * 0.3, ry * 0.1);
+          const bottom = add(local(i * rx * 0.3 + i * 1.5, ry * 1.1), pt(sway, 0));
+          p.part(capsule(top, bottom, 1.9, 1), c);
+        }
+        break;
+      }
       default:
         break;
     }
@@ -606,6 +634,33 @@ export class Figure {
         p.part(blob([local(-rx * 1.08, -ry * 0.3), local(-rx * 0.9, -ry * 1.08), local(0, -ry * 1.28), local(rx * 0.9, -ry * 1.08), local(rx * 1.08, -ry * 0.3)], 0.9), look.trim);
         p.part(capsule(local(-rx * 1.08, -ry * 0.32), local(rx * 1.08, -ry * 0.32), 2.4, 2.4), look.trim);
         break;
+      case "locs": {
+        // The hairline: short roots along the crown, so the front reads as a full head of locks, not a bald one.
+        for (let i = 0; i < 7; i++) {
+          const x = -rx * 0.85 + (i / 6) * rx * 1.7;
+          p.part(capsule(local(x, -ry * 0.95), local(x, -ry * 0.55), 1.6, 1.3), c);
+        }
+        break;
+      }
+      case "tam": {
+        // A slouchy knitted dome: three bands, red over gold over green, clipped to one shape so they always fit it.
+        const dome = blob([local(-rx * 1.1, -ry * 0.32), local(-rx * 0.92, -ry * 1.12), local(0, -ry * 1.34), local(rx * 0.92, -ry * 1.12), local(rx * 1.1, -ry * 0.32)], 0.9);
+        p.part(dome, "#009b3a");
+        const { ctx } = p;
+        ctx.save();
+        ctx.clip(dome);
+        const top = local(0, -ry * 1.34).y;
+        const bottom = local(0, -ry * 0.32).y;
+        const bandHeight = (bottom - top) / 3;
+        const left = local(-rx * 1.3, 0).x;
+        for (const [i, colour] of ["#c8102e", "#f6c700", "#009b3a"].entries()) {
+          ctx.fillStyle = colour;
+          ctx.fillRect(left, top + i * bandHeight, rx * 2.6, bandHeight + 0.6);
+        }
+        ctx.restore();
+        p.part(capsule(local(-rx * 1.1, -ry * 0.32), local(rx * 1.1, -ry * 0.32), 2.4, 2.4), "#15120f");
+        break;
+      }
       default:
         break;
     }

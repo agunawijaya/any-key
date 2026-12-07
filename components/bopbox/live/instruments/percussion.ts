@@ -112,7 +112,7 @@ export class Drummer implements Player {
       legs,
       breath: (Math.sin(wall * 1.6) + 1) / 2,
     };
-    fig.set(pose);
+    fig.set(pose, frame.reduced);
     // Throne, the drummer, then the kit in front, then arms and sticks over it.
     p.part(capsule(pt(0, 4), pt(0, SEATED_FLOOR), 1.4, 1.4), "#2a2a30", { rim: false });
     p.part(ellipse(0, 3, 13, 3.2), "#1a1a20");

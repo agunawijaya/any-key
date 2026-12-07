@@ -244,6 +244,8 @@ hat    ..x...x...x...x.
 | House | 4 | Super-saw lead, house piano, polysynth pad, synth bass, drum machine | 124 BPM, four on the floor, offbeat hats, sidechain, a snare roll into the tune |
 | Dangdut | 5 | Suling, mandolin tremolo, kendang, ketipung and tambourine, bass, guitar chops, keyboard strings | 128 BPM. The kendang "dhut" is a low drum whose pitch sags right after the hit (pitch-bend automation) |
 | Koplo | 6 | Suling, keyboard, busier kendang, splash, bass, muted guitar | 152 BPM, dense kendang koplo pattern |
+| Reggae | [ | Trumpet and tenor sax in unison on the tune, trombone in harmony under it, organ bubble, skank guitar, bass, one-drop kit | 76 BPM. The skank stabs on 2 and 4, the one drop lands the kick and snare together on beat 3, the organ never hits the downbeat |
+| Keroncong | ] | Flute on the tune, violin doubling an octave up, cuk (mandolin) arpeggio, plucked cello bass, ukulele comp | 96 BPM |
 | Lo-fi | 7 | Vibraphone, electric piano with jazz chords, upright bass, soft kit | 80 BPM, lazy swing, vinyl crackle |
 | Hip-hop | = | Trap flute on the tune, music-box bells a third above, dark choir, piano chops, an 808 | 140 BPM with the clap on beat 3 (half-time feel). The 808 slides into its next note (pitch-bend glides), hi-hats stutter into 32nd-note and triplet rolls, everything drops in together after a two-bar intro. Waltzes and 6/8 tunes ride in triplets |
 | Solo | 8 | The tune alone on one of 18 instruments | Tune's own meter and tempo |

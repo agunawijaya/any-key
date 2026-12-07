@@ -393,6 +393,43 @@ function babyFreezeKey(b: number): Key {
 }
 
 /**
+ * A shoulder freeze: stacked on the near shoulder with the legs split high in the air.
+ */
+function shoulderFreezeKey(b: number): Key {
+  const settle = Math.exp(-b * 9) * Math.sin(Math.min(b, 0.35) * 18);
+  const lean = -2.35;
+  const spine = 0.92;
+  const face = 0.62;
+  const up = spineUp(lean);
+  const head = pt(28, 30 - 2 * settle);
+  const pelvis = sub(head, scale(up, TORSO * spine + CHEST_TO_HEAD));
+  const front = rotate(pt(1, 0), lean);
+  const thigh = norm(add(scale(front, 0.75), scale(up, 0.65)));
+  const shin = norm(add(scale(front, -0.25), scale(up, -0.95)));
+  const leg = (side: "left" | "right", reachOut: number) => {
+    const knee = add(hipAt(pelvis, lean, face, side), scale(thigh, THIGH * 0.6));
+    return { knee, foot: add(knee, scale(rotate(shin, reachOut), 20)) };
+  };
+  const left = leg("left", -0.55);
+  const right = leg("right", 0.65);
+  return {
+    pelvis,
+    lean,
+    spine,
+    face,
+    left: pt(-18, HAND_DOWN - 1),
+    right: pt(12, HAND_DOWN),
+    leftFoot: left.foot,
+    rightFoot: right.foot,
+    knees: { left: left.knee, right: right.knee },
+    toes: { left: -0.5, right: 0.5 },
+    nod: 0.25,
+    grip: "flat",
+    elbow: "up",
+  };
+}
+
+/**
  * The suicide drop, out of a fill: spring up tall and kick a leg high, then
  * fall back flat as a board (slow to tip, fast to land), slapping the floor
  * on the downbeat. A beat lying there, then the kip-up: roll back onto the
@@ -458,6 +495,8 @@ function keyFor(move: DanceMove, b: number, reduced: boolean): Key {
       return headspinKey(b, reduced);
     case "babyFreeze":
       return babyFreezeKey(b);
+    case "shoulderFreeze":
+      return shoulderFreezeKey(b);
     case "suicideDrop":
       return suicideDropKey(b, reduced);
     case "toprock": {
@@ -511,6 +550,23 @@ function keyFor(move: DanceMove, b: number, reduced: boolean): Key {
         leftFoot: move === "kick" ? lerp(pt(pelvis.x - 8, FLOOR), pt(pelvis.x - 38, FLOOR - 12), kick) : pt(pelvis.x - 4 + Math.cos(theta) * 17, FLOOR - Math.max(0, Math.sin(theta)) * 4),
         rightFoot: pt(pelvis.x - 4 + Math.cos(theta + Math.PI) * 17, FLOOR - Math.max(0, Math.sin(theta + Math.PI)) * 4),
         nod: 0.4,
+        grip: "flat",
+        elbow: "out",
+      };
+    }
+    case "coffee": {
+      // Coffee grinder: a wide scissor sweep of the legs round the planted hands.
+      const theta = Math.PI * b;
+      const pelvis = pt(-8 + Math.cos(theta) * 8, 18 + Math.sin(theta * 2) * 2);
+      return {
+        pelvis,
+        lean: 0.92 + Math.sin(theta) * 0.08,
+        face: 0.72,
+        left: pt(24, FLOOR - 1),
+        right: pt(10, FLOOR - 1),
+        leftFoot: pt(pelvis.x + Math.cos(theta) * 22, FLOOR - Math.max(0, Math.sin(theta)) * 7),
+        rightFoot: pt(pelvis.x + Math.cos(theta + Math.PI) * 22, FLOOR - Math.max(0, Math.sin(theta + Math.PI)) * 7),
+        nod: 0.38,
         grip: "flat",
         elbow: "out",
       };

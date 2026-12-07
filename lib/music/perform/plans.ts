@@ -80,6 +80,7 @@ export type DanceMove =
   // Going down, and the footwork.
   | "drop"
   | "sixstep"
+  | "coffee"
   | "kick"
   // Power.
   | "flare"
@@ -89,6 +90,7 @@ export type DanceMove =
   // Endings.
   | "freeze"
   | "babyFreeze"
+  | "shoulderFreeze"
   | "suicideDrop";
 
 export type DanceStep = { from: number; to: number; move: DanceMove };
@@ -138,7 +140,7 @@ export function dancePlan(bars: BarInfo[], clapBeat = 2): DanceStep[] {
   bars.forEach((bar, i) => {
     const end = bar.at + bar.len;
     const next = bars[i + 1];
-    const floorWork: DanceMove = bar.fill ? "kick" : "sixstep";
+    const floorWork: DanceMove = bar.fill ? "kick" : bar.index % 2 === 0 ? "sixstep" : "coffee";
     const holdingHeadspin = headspinCarries;
     headspinCarries = false;
     if (bar.section === "main" && bar.inPhrase === 0) phrase++;
@@ -188,7 +190,7 @@ export function dancePlan(bars: BarInfo[], clapBeat = 2): DanceStep[] {
       } else {
         const freezeAt = bar.at + Math.min(clapBeat, bar.len - 1);
         push(bar.at, freezeAt, power);
-        push(freezeAt, end, phrase % 2 === 0 ? "freeze" : "babyFreeze");
+        push(freezeAt, end, phrase % 3 === 0 ? "freeze" : phrase % 3 === 1 ? "babyFreeze" : "shoulderFreeze");
         lastEndingWasSuicide = false;
       }
     }
