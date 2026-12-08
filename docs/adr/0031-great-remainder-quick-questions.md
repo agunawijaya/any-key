@@ -41,3 +41,10 @@ card and the places it passed through.
   component. The engine and the component live side by side, so the pair stays consistent.
 - Acts 1 and 7 gained `speedExercise` and a `quick` component; their Shows, Reveals and Apprentice tracks are
   unchanged.
+
+## Update (prompt 05c)
+
+Always 1089 and Doomsday join Speed Apprentice through the same two optional parts, with no change to Speed
+Apprentice. `ActContext.shared` gains one more optional field, `date`, so Doomsday's Show can hand its Reveal the
+date the player named. Doomsday's quick question answers with seven weekday buttons (keys 0 to 6) rather than a
+number box; its `tell` says the weekday in words.

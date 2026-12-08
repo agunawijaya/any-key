@@ -200,6 +200,37 @@ export const sfx = {
     tone({ freq: 2400, type: "square", level: 0.025, decay: 0.012, attack: 0.001 });
   }),
 
+  /** An envelope torn open along its top: a ragged rip of paper fibres. */
+  rip: safely(() => {
+    noiseHit({ type: "bandpass", freq: 1800, sweepTo: 4200, q: 0.9, level: 0.22, attack: 0.02, decay: 0.32 });
+    for (let i = 0; i < 14; i++) noiseHit({ at: 0.02 + i * 0.022 + Math.random() * 0.01, type: "highpass", freq: 2200 + Math.random() * 2400, level: 0.06 + Math.random() * 0.06, decay: 0.018 });
+  }),
+
+  /** A strip of paper fluttering away, `seconds` long: soft flaps slowing as it drifts off. */
+  flutter: safely((seconds: number = 1.4) => {
+    let at = 0;
+    for (let i = 0; at < seconds; i++) {
+      noiseHit({ at, type: "bandpass", freq: 700 + Math.random() * 500, q: 1.3, level: 0.06 * (1 - at / seconds) + 0.015, decay: 0.05 });
+      at += 0.06 + i * 0.01;
+    }
+  }),
+
+  /** A stick of chalk writing a number on the slate. */
+  chalk: safely(() => {
+    for (let i = 0; i < 4; i++) noiseHit({ at: i * 0.05, type: "bandpass", freq: 3600 + Math.random() * 1600, q: 2.2, level: 0.05, attack: 0.01, decay: 0.035 });
+  }),
+
+  /** One click of a calendar ring's ratchet, `at` seconds from now; a ring's last click is heavier. */
+  ratchet: safely((at: number = 0, home: boolean = false) => {
+    tone({ at, freq: home ? 900 : 1500, to: home ? 600 : 1100, type: "square", level: home ? 0.07 : 0.04, decay: home ? 0.05 : 0.02, attack: 0.001 });
+    noiseHit({ at, type: "highpass", freq: 3500, level: home ? 0.1 : 0.05, decay: 0.025 });
+  }),
+
+  /** A calendar ring spinning freely, `seconds` long, slowing down. */
+  whirr: safely((seconds: number = 0.8) => {
+    noiseHit({ type: "bandpass", freq: 2400, sweepTo: 700, q: 2.6, level: 0.09, attack: 0.04, decay: seconds });
+  }),
+
   /** The 1978 terminal's key click. */
   key: safely(() => {
     tone({ freq: 1800, type: "square", level: 0.03, decay: 0.02, attack: 0.001 });

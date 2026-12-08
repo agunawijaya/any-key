@@ -21,6 +21,15 @@
  * 21 Cards: every card from every place ends in the middle after three
  * deals, each deal levels one balanced base-three digit, and Gergonne's
  * slots send any card of 27 to any place.
+ * Always 1089: every three-digit start ends at 1089 (or 0 when its ends
+ * match), the difference is 99 times the end gap with 9 in the middle and
+ * outer digits adding to 9, the 099 case and its 198 trap; every two-digit
+ * start ends at 99 or 0; every four-digit start ends where the outer-and-
+ * inner-pair rule says.
+ * Doomsday: every day from 1 January 1600 to 31 December 2399 gets the
+ * weekday that two independent reckonings give (a day count from a known
+ * Sunday and Zeller's congruence); the anchors, the leap years, and the
+ * easy dates all sharing the year's doomsday.
  */
 
 import { createRng } from "../lib/kit/rng";
@@ -33,6 +42,20 @@ import { dailyRiddle, riddleIsFair, riddleShare, riddleSolutions } from "../lib/
 import { addHeads, APPRENTICE_CARDS, cardHead, cardNumbers, cardsHolding, mindCardsEngine, SHOW_CARDS, topNumber } from "../lib/great-remainder/mind-cards";
 import { apply, CHAIN_1978, formula1978, fraction, isWhole, readFraction, runChain, show, staysWhole1978, undo, undoEngine, wholeChain } from "../lib/great-remainder/undo";
 import { basicPrint, guess1978, UndoMachine1978, type Happening1978 } from "../lib/great-remainder/undo-1978";
+import {
+  always1089Engine,
+  digitsOf,
+  endGap,
+  FOUR_DIGIT_KINDS,
+  FOUR_DIGIT_TOTALS,
+  fourDigitKind,
+  kindOfStart,
+  predictedTotal,
+  totalWithoutLeadingZero,
+  trickSteps,
+  type Width,
+} from "../lib/great-remainder/always-1089";
+import { centuryAnchor, dateProblem, daysInMonth, doomsdayEngine, isLeapYear, monthDoomsday, weekdayOf, yearWorking, YEAR_RANGE } from "../lib/great-remainder/doomsday";
 import {
   balancedDigits,
   columnOf,
@@ -325,6 +348,112 @@ for (let i = 0; i < 300; i++) {
   }
 }
 console.log(`21 Cards: every start of 21 and 27 ends in the middle, a digit levelled per deal; Gergonne sent ${sent} cards to every place`);
+
+/* ---------- Always 1089 ---------- */
+
+const widthTally = new Map<Width, Map<number, number>>();
+for (const width of [2, 3, 4] as Width[]) {
+  const tally = new Map<number, number>();
+  for (let start = 10 ** (width - 1); start < 10 ** width; start++) {
+    const steps = trickSteps(start, width);
+    tally.set(steps.total, (tally.get(steps.total) ?? 0) + 1);
+    expect(predictedTotal(start, width) === steps.total, `Always 1089: ${start} (${width} digits) ends at ${steps.total}, the rule says ${predictedTotal(start, width)}`);
+  }
+  widthTally.set(width, tally);
+}
+const threes = widthTally.get(3)!;
+expect(threes.get(1089) === 810 && threes.get(0) === 90 && threes.size === 2, `Always 1089: three digits should give 1089 ×810 and 0 ×90, gave ${[...threes]}`);
+let ninetyNines = 0;
+for (let start = 100; start <= 999; start++) {
+  const steps = trickSteps(start, 3);
+  const gap = endGap(start);
+  expect(steps.difference === 99 * gap, `Always 1089: ${start}'s difference should be 99 × ${gap}`);
+  if (gap > 0) {
+    const [hundreds, tens, ones] = digitsOf(steps.difference, 3);
+    expect(tens === 9 && hundreds + ones === 9, `Always 1089: ${start}'s difference ${steps.difference} has no 9 in the middle or outer digits not adding to 9`);
+    expect((steps.total === 1089) === (kindOfStart(start) !== "equal-ends"), `Always 1089: ${start} should end at 1089`);
+  } else expect(steps.total === 0 && kindOfStart(start) === "equal-ends", `Always 1089: ${start} has matching ends and should end at 0`);
+  if (gap === 1) {
+    ninetyNines++;
+    expect(steps.difference === 99 && steps.differenceMirror === 990, `Always 1089: ${start} should give 099, reversed 990`);
+    expect(totalWithoutLeadingZero(steps.difference) === 198, "Always 1089: 99 read without its zero gives 198");
+  }
+}
+expect(ninetyNines === 170, `Always 1089: 170 starts have ends one apart, found ${ninetyNines}`);
+const twos = widthTally.get(2)!;
+expect(twos.get(99) === 81 && twos.get(0) === 9 && twos.size === 2, `Always 1089: two digits should give 99 ×81 and 0 ×9, gave ${[...twos]}`);
+const fours = widthTally.get(4)!;
+const fourCounts: Record<number, number> = { 10890: 3645, 9999: 3645, 10989: 810, 990: 810, 0: 90 };
+for (const [total, count] of Object.entries(fourCounts)) expect(fours.get(Number(total)) === count, `Always 1089: four digits should give ${total} ×${count}, gave ${fours.get(Number(total))}`);
+expect(fours.size === 5 && FOUR_DIGIT_KINDS.every((k) => fours.has(FOUR_DIGIT_TOTALS[k])), "Always 1089: four digits give exactly the five totals");
+expect(fourDigitKind(1012) === "same-way" && fourDigitKind(1020) === "other-way" && fourDigitKind(1000) === "inner-equal" && fourDigitKind(1011) === "outer-equal" && fourDigitKind(1221) === "mirror", "Always 1089: four-digit kinds of 1012, 1020, 1000, 1011, 1221");
+// Five digits are not taught, only told in NOTES.md: five totals again, counted here.
+const fives = new Map<number, number>();
+for (let start = 10000; start <= 99999; start++) {
+  const { total } = trickSteps(start, 5);
+  fives.set(total, (fives.get(total) ?? 0) + 1);
+}
+const fiveCounts: Record<number, number> = { 109890: 36450, 99099: 36450, 109989: 8100, 10890: 8100, 0: 900 };
+expect(fives.size === 5 && Object.entries(fiveCounts).every(([t, n]) => fives.get(Number(t)) === n), `Always 1089: five digits should give ${JSON.stringify(fiveCounts)}, gave ${[...fives]}`);
+const trickRng = createRng("check/always-1089");
+for (let i = 0; i < 300; i++) {
+  for (const stage of [...always1089Engine.lessons.map((l) => ({ kind: "lesson" as const, lesson: l.id })), { kind: "performance" as const }]) {
+    const { given, answer } = always1089Engine.exercise(stage, trickRng);
+    expect(always1089Engine.judge(given, answer, answer).correct, `Always 1089 exercise judged wrong: ${JSON.stringify({ given, answer })}`);
+    expect(given.ask === "difference" ? answer === trickSteps(given.start, 3).difference : answer === predictedTotal(given.start, given.width), `Always 1089 exercise has the wrong answer: ${JSON.stringify({ given, answer })}`);
+    expect(String(given.start).length === given.width, `Always 1089 exercise has a start of the wrong width: ${JSON.stringify(given)}`);
+  }
+}
+console.log(`Always 1089: 900 three-digit starts (1089 ×810, 0 ×90, 170 through 099), 90 two-digit (99 ×81), 9000 four-digit (${[...fours].map(([t, n]) => `${t} ×${n}`).join(", ")}), each by the rule; 90000 five-digit (${[...fives].map(([t, n]) => `${t} ×${n}`).join(", ")})`);
+
+/* ---------- Doomsday ---------- */
+
+// Reckoning one: count days from Sunday 2 January 2000, a day anyone can check on a calendar.
+const daysBefore = (year: number) => {
+  const y = year - 1;
+  return 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400);
+};
+const dayNumber = (year: number, month: number, day: number) => {
+  let n = daysBefore(year) + day;
+  for (let m = 1; m < month; m++) n += daysInMonth(year, m);
+  return n;
+};
+const KNOWN_SUNDAY = dayNumber(2000, 1, 2);
+const byCounting = (year: number, month: number, day: number) => (((dayNumber(year, month, day) - KNOWN_SUNDAY) % 7) + 7) % 7;
+// Reckoning two: Zeller's congruence for the Gregorian calendar (0 Saturday), turned to 0 Sunday.
+const byZeller = (year: number, month: number, day: number) => {
+  const m = month < 3 ? month + 12 : month;
+  const y = month < 3 ? year - 1 : year;
+  const h = (day + Math.floor((13 * (m + 1)) / 5) + y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400)) % 7;
+  return (h + 6) % 7;
+};
+let datesChecked = 0;
+for (let year = YEAR_RANGE.from; year <= YEAR_RANGE.to; year++) {
+  const doomsday = yearWorking(year).doomsday;
+  for (let month = 1; month <= 12; month++) {
+    expect(weekdayOf(year, month, monthDoomsday(year, month)) === doomsday && byCounting(year, month, monthDoomsday(year, month)) === doomsday, `Doomsday: ${month}/${monthDoomsday(year, month)}/${year} should fall on the year's doomsday`);
+    for (let day = 1; day <= daysInMonth(year, month); day++) {
+      const weekday = weekdayOf(year, month, day);
+      const counted = byCounting(year, month, day);
+      if (weekday !== counted || counted !== byZeller(year, month, day)) fail(`Doomsday: ${day}/${month}/${year} gives ${weekday}, counting gives ${counted}, Zeller ${byZeller(year, month, day)}`);
+      datesChecked++;
+    }
+  }
+}
+expect(datesChecked === 292194 && daysBefore(2000) - daysBefore(1600) === 146097 && 146097 % 7 === 0, "Doomsday: 800 years of days, 400 Gregorian years are whole weeks");
+expect([1600, 1700, 1800, 1900, 2000, 2100, 2200, 2300].map(centuryAnchor).join() === "2,0,5,3,2,0,5,3", "Doomsday: the anchors Tuesday, Sunday, Friday, Wednesday, twice");
+expect([1600, 2000, 2024, 2400].every(isLeapYear) && ![1700, 1800, 1900, 2100, 2023].some(isLeapYear), "Doomsday: Gregorian leap years");
+expect(weekdayOf(1969, 7, 20) === 0 && weekdayOf(2000, 1, 1) === 6 && weekdayOf(1752, 9, 14) === 4, "Doomsday: 20 July 1969 a Sunday, 1 January 2000 a Saturday, 14 September 1752 a Thursday");
+expect(dateProblem({ year: 1900, month: 2, day: 29 }) === "not-a-leap-year" && dateProblem({ year: 2000, month: 2, day: 29 }) === null && dateProblem({ year: 1599, month: 12, day: 31 }) === "out-of-range" && dateProblem({ year: 2024, month: 4, day: 31 }) === "no-such-day", "Doomsday: typed dates are refused for the right reasons");
+const doomRng = createRng("check/doomsday");
+for (let i = 0; i < 300; i++) {
+  for (const stage of [...doomsdayEngine.lessons.map((l) => ({ kind: "lesson" as const, lesson: l.id })), { kind: "performance" as const }]) {
+    const { given, answer } = doomsdayEngine.exercise(stage, doomRng);
+    expect(doomsdayEngine.judge(given, answer, answer).correct && dateProblem(given) === null, `Doomsday exercise judged wrong: ${JSON.stringify({ given, answer })}`);
+    expect(answer === (given.ask === "doomsday" ? yearWorking(given.year).doomsday : byCounting(given.year, given.month, given.day)), `Doomsday exercise has the wrong answer: ${JSON.stringify({ given, answer })}`);
+  }
+}
+console.log(`Doomsday: ${datesChecked} days from 1600 to 2399 agree with counting from a known Sunday and with Zeller's congruence; anchors, leap years and easy dates hold`);
 
 if (failures) {
   console.log(`\n${failures} check(s) failed`);

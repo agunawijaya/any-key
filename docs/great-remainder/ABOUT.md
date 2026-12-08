@@ -32,6 +32,20 @@ velvet banners. You remember one and point at its column, three times, and it ri
 pile. The Reveal counts the card's place in threes, and the Apprentice track lets you send a card to any place in
 a pile of 27, the way the mathematician Joseph Gergonne worked out in 1813.
 
+**Always 1089** starts before you arrive. A red envelope, sealed with gold wax, has hung over the stage on two
+gold cords since the curtain rose. You pick any three-digit number and do four sums on a chalk slate: reverse it,
+take the smaller from the larger, reverse the answer, add. The magician keeps their eyes shut. Then the envelope's
+top edge tears away by itself, the seal still whole, a card rises out of it with 1089 in gold ink, and the poster's
+own lettering flares gold. Behind the curtain, a blackboard shows why: the middle digit is always 9, and the outer
+digits always add up to 9. Pick a number whose ends match, or one that goes through 099, and the magician deals
+with it honestly in front of you.
+
+In **Doomsday** you name any date from 1600 to 2399 and the magician names its weekday at once. Then a brass
+perpetual calendar proves it: three rings of weekdays spin and click into place under a marquee of light bulbs, and
+a clock at its centre shows the year's easy dates (4/4, 6/6, 8/8, 10/10, 12/12…). It is John Conway's Doomsday
+method, and the Apprentice track teaches it to you, up to "A date of your own": a birthday, worked out by you,
+which the game never keeps.
+
 The finale is **The Liar's Gear**. Five volunteers each hold a gear, and one of them may lie. The machine whirrs,
 every gear stops dead, the lied-to gear glows red, and the magician spins round and points into the house. Then you
 learn how two spare gears make a lie impossible to hide.
@@ -43,10 +57,11 @@ dials, the six cards or the twenty-one, with a crib only you can see while you h
 ## What's new
 
 - A magic show in the style of a 1900s lithograph poster, drawn entirely in code, with a choice of three magicians.
-- The book of tricks: Boomerang, Mind Cards, The Undo Machine, 21 Cards and The Liar's Gear now; the 1089 trick
-  and Doomsday to come.
-- Mind Cards' brass combination lock, the Undo Machine's pipes that run uphill, and a deck of curiosities dealt onto
-  velvet banners, all drawn in code.
+- The book of tricks, all seven acts: Boomerang, Mind Cards, The Undo Machine, 21 Cards, Always 1089, Doomsday and
+  The Liar's Gear.
+- Mind Cards' brass combination lock, the Undo Machine's pipes that run uphill, a deck of curiosities dealt onto
+  velvet banners, a sealed envelope that tears itself open and a perpetual calendar of spinning rings, all drawn in
+  code.
 - The gear machine: real meshing gears with involute teeth, a crank you can turn by hand, and pointers that read
   remainders.
 - **Mind Duel**: the magician hides a number up to 1,000 and you ask for remainders until you can name it.
@@ -64,6 +79,9 @@ The full list is in [CHANGES-FROM-ORIGINAL.md](CHANGES-FROM-ORIGINAL.md).
 number from 1 to 100, asked for its remainders by 3, 5 and 7, announced that it was thinking, and named your number.
 Then it asked whether it was right, and if you said no, it told you your arithmetic must be wrong. It never stopped
 by itself.
+
+Always 1089 and Doomsday have no 1978 listing behind them. They are classics of recreational mathematics, added
+to make a full evening's bill; everything they claim is checked in [NOTES.md](NOTES.md).
 
 The Undo Machine's chain comes from a second 51-line Creative Computing listing. It undid six sums with a single
 line of arithmetic, and it was presented by a host character built on an ethnic stereotype. We kept the arithmetic
@@ -95,6 +113,15 @@ BASIC their machine had. Our copy is a plain-text listing in the collection this
   500. Agree, and it stops with an error.
 - The 21-card trick is base three in disguise: three deals of three columns can tell 27 places apart, and putting
   the chosen column in the middle each time levels one digit of the card's distance from the middle.
+- Of the 900 three-digit numbers, 810 end at 1089 and the other 90, whose first and last digits match, end at 0.
+  170 of them pass through a difference of 99, and reach 1089 only if it is written 099.
+- With four digits the same four sums can end at five different totals: 10890, 10989, 9999, 990 or 0.
+- In any year, 4/4, 6/6, 8/8, 10/10, 12/12, 5/9, 9/5, 7/11, 11/7, 3/14 and the last day of February share a weekday,
+  the year's doomsday.
+- 400 years of the Gregorian calendar are exactly 146,097 days, which is 20,871 weeks, so its weekdays repeat every
+  four centuries.
+- When Britain changed calendars, Wednesday 2 September 1752 was followed by Thursday 14 September. The dates
+  jumped; the days of the week did not.
 - The program credits the puzzle to the *Arithmetica* of Nicomachus, AD 90. Nicomachus wrote an *Introduction to
   Arithmetic*, and we could not find the puzzle in it. The oldest version we know is in the Chinese *Sunzi
   Suanjing* (3rd to 5th century AD): things counted by threes leave 2, by fives 3, by sevens 2. The answer, using the
@@ -107,5 +134,10 @@ BASIC their machine had. Our copy is a plain-text listing in the collection this
   Britannica's entry "Chinese remainder theorem".
 - Oliver Knill, *A Multivariable Chinese Remainder Theorem*, arXiv:1206.5114, on the Nicomachus attribution.
 - The second 1978 listing (`CHIEF.BAS`), read for its arithmetic.
+- David Acheson, *1089 and All That: A Journey into Mathematics* (Oxford University Press, 2002), whose first
+  chapter is the 1089 trick.
+- Wikipedia, "Doomsday rule"; and the Scientific American article on Conway's calendar algorithm, for the method's
+  history.
+- Wikipedia, "Adoption of the Gregorian calendar" and "Calendar (New Style) Act 1750", for the switch dates.
 - J. D. Gergonne, "Recherches sur un tour de cartes", *Annales de mathématiques pures et appliquées* 4 (1813–1814),
   as described by Ethan Bolker, "Gergonne's card trick, positional notation, and radix sort".

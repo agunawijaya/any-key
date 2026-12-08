@@ -42,8 +42,8 @@ export const ACTS: readonly ActSpec[] = [
   { id: "mind-cards", number: 2, title: "Mind Cards", secret: "Binary", teaser: "Tell me which cards your number is on.", ready: true, masteryKeycap: "binary-mind" },
   { id: "undo-machine", number: 3, title: "The Undo Machine", secret: "Inverse operations", teaser: "Do six sums to a number; I'll run them backwards.", ready: true, masteryKeycap: "run-it-backwards" },
   { id: "twenty-one", number: 4, title: "21 Cards", secret: "Base three", teaser: "Remember one card. Point at its column, three times.", ready: true, masteryKeycap: "middle-card" },
-  { id: "always-1089", number: 5, title: "Always 1089", secret: "Digit algebra", teaser: "Reverse, subtract, reverse, add.", ready: false },
-  { id: "doomsday", number: 6, title: "Doomsday", secret: "Day-of-the-week arithmetic", teaser: "Name a date; I'll name the weekday.", ready: false },
+  { id: "always-1089", number: 5, title: "Always 1089", secret: "Digit algebra", teaser: "Reverse, subtract, reverse, add. The answer's been in the envelope all along.", ready: true, masteryKeycap: "nine-in-the-middle" },
+  { id: "doomsday", number: 6, title: "Doomsday", secret: "Day-of-the-week arithmetic", teaser: "Name a date; I'll name the weekday.", ready: true, masteryKeycap: "calendar-mind" },
   {
     id: "liars-gear",
     number: 7,

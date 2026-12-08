@@ -123,3 +123,49 @@ export async function performCards(page: Page) {
   await page.keyboard.press(" ");
   await page.waitForTimeout(1600);
 }
+
+/** Always 1089's Show done with 742, the envelope open and its card risen. */
+export async function envelopeOpened(page: Page) {
+  await openAct(page, /Always 1089/);
+  await page.keyboard.press(" ");
+  for (const [label, value] of [
+    ["Your three-digit number", "742"],
+    ["742 written backwards", "247"],
+    ["742 take away 247", "495"],
+    ["495 written backwards", "594"],
+    ["495 add 594", "1089"],
+  ]) {
+    await page.getByRole("textbox", { name: label }).fill(value);
+    await page.keyboard.press("Enter");
+  }
+  await page.getByText(/One thousand and eighty-nine/).waitFor({ timeout: 15_000 });
+  await page.waitForTimeout(600);
+}
+
+/** Always 1089's Reveal at the nine differences, each with 9 in the middle. */
+export async function nineInTheMiddle(page: Page) {
+  await openAct(page, /Always 1089/);
+  await page.getByRole("tab", { name: "The Reveal" }).click();
+  await page.getByRole("button", { name: /^Next/ }).click();
+  await page.waitForTimeout(1600);
+}
+
+/** Doomsday's Show for 20 July 1969: named, proved, and the magician asking. */
+export async function calendarAnswered(page: Page) {
+  await openAct(page, /Doomsday/);
+  await page.keyboard.press(" ");
+  await page.getByRole("textbox", { name: "Day" }).fill("20");
+  await page.getByRole("combobox", { name: "Month" }).selectOption("7");
+  await page.getByRole("textbox", { name: "Year" }).fill("1969");
+  await page.keyboard.press("Enter");
+  await page.getByText("20 July 1969 was a Sunday. Am I right?").waitFor({ timeout: 15_000 });
+  await page.waitForTimeout(600);
+}
+
+/** Doomsday's Reveal at the year ring, ratcheted on from the anchor. */
+export async function calendarYearRing(page: Page) {
+  await openAct(page, /Doomsday/);
+  await page.getByRole("tab", { name: "The Reveal" }).click();
+  for (let i = 0; i < 2; i++) await page.getByRole("button", { name: /^Next/ }).click();
+  await page.waitForTimeout(3600);
+}

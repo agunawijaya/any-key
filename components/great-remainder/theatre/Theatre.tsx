@@ -30,6 +30,8 @@ type Props = {
   /** Where the evening spotlight points, and the sunburst's centre. */
   focus?: Point;
   spotRadius?: number;
+  /** Which side the matinee's daylight comes in from (left unless the scene needs its left side in shade), or "shut" for none. */
+  daylight?: "left" | "right" | "shut";
   ribbon: string;
   billing: string;
   /** Words in place of the arched title, drawn with the theatre's inks. */
@@ -68,7 +70,7 @@ export function Theatre(p: Props) {
       burst={focus}
       burstTurn={time * 1.5}
       curtain={p.curtain ?? 1}
-      lighting={p.dark ? { kind: "spot", at: focus, radius: p.spotRadius ?? 320 } : { kind: "daylight" }}
+      lighting={p.dark ? { kind: "spot", at: focus, radius: p.spotRadius ?? 320 } : { kind: "daylight", window: p.daylight }}
       ribbon={p.ribbon}
       billing={p.billing}
       title={p.title?.(inks, time)}

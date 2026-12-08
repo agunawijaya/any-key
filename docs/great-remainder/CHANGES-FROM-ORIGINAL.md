@@ -2,7 +2,7 @@
 
 We kept the trick, the three remainders and the "think of a number" moment, and turned a 28-line program that
 pretended to think into a magic show that admits how it is done and teaches you to do it. A second 1978 listing,
-`CHIEF.BAS`, gave Act 3 its chain of six sums; Acts 2 and 4 are classic tricks with no listing behind them.
+`CHIEF.BAS`, gave Act 3 its chain of six sums; Acts 2, 4, 5 and 6 are classic tricks with no listing behind them.
 
 ## The 1978 Undo Machine's host, removed
 
@@ -45,8 +45,8 @@ the 1978 program was rude, the game says something harmless instead, and the tri
 
 ## Added
 
-- The book of tricks and the act layer: a Show, a Reveal and an Apprentice track for every trick. Boomerang, Mind
-  Cards, The Undo Machine, 21 Cards and The Liar's Gear now; Always 1089 and Doomsday are planned.
+- The book of tricks and the act layer: a Show, a Reveal and an Apprentice track for every trick, all seven built:
+  Boomerang, Mind Cards, The Undo Machine, 21 Cards, Always 1089, Doomsday and The Liar's Gear.
 - Mind Cards: six cards of our own design that read a number in binary, a brass combination lock whose tumblers take
   the digits, and a seventh card for the Apprentice (1 to 127).
 - The Undo Machine: a board of brass pipes, valves and glass bulbs where the number flows downhill through the sums
@@ -54,12 +54,20 @@ the 1978 program was rude, the game says something harmless instead, and the tri
 - 21 Cards: a deck of 27 curiosities of our own (Owl, Teacup, Kite and the rest; 21 in the Show), dealt onto three
   velvet banners; the card's place in balanced base three in the Reveal, and Gergonne's 27-card version, sending a
   card to any place, for the Apprentice.
+- Always 1089: a sealed envelope hung over the stage from the start, the player's four sums typed step by step on a
+  chalk slate (with "check that again" and "let the chalk do it"), the envelope tearing itself open, a blackboard
+  Reveal in columns, and an Apprentice track that goes on to two and four digits. Two edge cases are handled in the
+  open: matching end digits (difference 0) and a difference of 99 (always written 099).
+- Doomsday: John Conway's method for the weekday of any date from 1600 to 2399, a perpetual calendar machine with
+  three rings of weekdays and a month clock of easy dates, a Reveal one ring at a time with the history of the
+  Gregorian calendar, an Apprentice track from a known year to eight centuries, and "A date of your own", whose
+  date is never stored.
 - Speed Apprentice: ninety-second rounds across every mastered act, three bands, personal bests.
 - Perform: the apparatus full screen for a real audience, with a crib under Shift; nothing leaves the device.
 - The Liar's Gear: two spare gears (11 and 13) that notice any single lie and name the liar.
 - Mind Duel, an endless duel at three levels, with a solver behind its hints.
 - The Daily Riddle, numbered from 7 December 2026, with a share text.
-- Fourteen keycaps on the Keyring, two secret.
+- Nineteen keycaps on the Keyring, three secret.
 - Settings: magician, hints, number entry, show pacing.
 
 ## Left out

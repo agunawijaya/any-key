@@ -76,6 +76,10 @@ export type Inks = {
   chalk: string;
   /** Polished steel, for a lock's shackle: light, middle, shadow. */
   steel: [string, string, string];
+  /** The calendar machine's inner track, where the doomsday dates are painted. */
+  doomsdayTrack: string;
+  /** Red chalk on the blackboard, for a slip or a pair that adds up. */
+  chalkRed: string;
 };
 
 export const MATINEE: Inks = {
@@ -132,6 +136,8 @@ export const MATINEE: Inks = {
   slate: "#2c3a35",
   chalk: "#f2efe4",
   steel: ["#f4f3ee", "#b7bbc1", "#686c75"],
+  doomsdayTrack: "#f2d5c2",
+  chalkRed: "#ff958a",
 };
 
 export const EVENING: Inks = {
@@ -188,6 +194,8 @@ export const EVENING: Inks = {
   slate: "#1e2926",
   chalk: "#e8e4d6",
   steel: ["#eceef3", "#9ba1ac", "#474b56"],
+  doomsdayTrack: "#f0d4bf",
+  chalkRed: "#ff958a",
 };
 
 export const inksFor = (dark: boolean) => (dark ? EVENING : MATINEE);

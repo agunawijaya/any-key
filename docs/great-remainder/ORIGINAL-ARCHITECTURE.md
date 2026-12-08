@@ -137,5 +137,7 @@ Each is checked in [NOTES.md](NOTES.md).
 
 - The listing itself (`NICOMA.BAS`), read-only, outside the repository.
 - The second listing (`CHIEF.BAS`), read-only, outside the repository, for Act 3's arithmetic only.
+- Acts 2, 4, 5 and 6 (Mind Cards, 21 Cards, Always 1089 and Doomsday) have no listing behind them; there is no
+  original architecture to describe for them. Their mathematics and its checks are in NOTES.md.
 - For the interpreter's behaviour on `INPUT` (re-asking when a reply is not a number), the general behaviour of
   Microsoft BASIC interpreters of the period; we did not run the listing on period hardware.

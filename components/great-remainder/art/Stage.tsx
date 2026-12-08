@@ -23,8 +23,12 @@ const openingPath = () =>
   `V${OPENING.floorFront}Z`;
 
 export type Lighting =
-  /** The matinee: a shaft of daylight from a high window on the left. */
-  | { kind: "daylight" }
+  /**
+   * The matinee: a shaft of daylight from a high window, on the left unless a
+   * scene needs that side in shade; "shut" closes the shutters for scenes
+   * where a blackboard must stay easy to read.
+   */
+  | { kind: "daylight"; window?: "left" | "right" | "shut" }
   /** The evening show: one spotlight on the point given, the rest in shadow. */
   | { kind: "spot"; at: Point; radius: number };
 
@@ -461,6 +465,7 @@ function FrontRow({ inks }: { inks: Inks }) {
 
 function Light({ inks, lighting }: { inks: Inks; lighting: Lighting }) {
   if (lighting.kind === "daylight") {
+    if (lighting.window === "shut") return null;
     const beam = polygon([
       { x: 300, y: 230 },
       { x: 520, y: 230 },
@@ -474,7 +479,7 @@ function Light({ inks, lighting }: { inks: Inks; lighting: Lighting }) {
       { x: 1000, y: 905 },
     ]);
     return (
-      <g style={{ mixBlendMode: "screen" }}>
+      <g style={{ mixBlendMode: "screen" }} transform={lighting.window === "right" ? "translate(1920 0) scale(-1 1)" : undefined}>
         <path d={beam} fill="#fff4d6" opacity={0.2} />
         <path d={pane} fill="#fff4d6" opacity={0.28} />
         <path d="M1110 830L1140 905M985 866H1265" stroke={inks.floor} strokeWidth={8} opacity={0.6} />

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { ActId, ActProgress, ActSpec } from "@/lib/great-remainder/acts";
+import type { CalendarDate } from "@/lib/great-remainder/doomsday";
 import type { Settings } from "@/lib/great-remainder/progress";
 import type { Inks } from "../art/inks";
 import type { MagicianVariant } from "../art/magician/variants";
@@ -36,9 +37,10 @@ export type ActContext = {
   award: (id: string) => void;
   /**
    * Something the Show learned that its Reveal can use: the player's own
-   * number, or for 21 Cards their card and the places it passed through.
+   * number, for 21 Cards their card and the places it passed through, for
+   * Doomsday the date they named.
    */
-  shared: { number?: number; remainders?: number[]; liar?: number | null; card?: number; places?: number[] };
+  shared: { number?: number; remainders?: number[]; liar?: number | null; card?: number; places?: number[]; date?: CalendarDate };
   share: (memo: ActContext["shared"]) => void;
 };
 

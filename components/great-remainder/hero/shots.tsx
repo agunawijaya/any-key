@@ -12,6 +12,12 @@ import { POSES, type Pose } from "../art/magician/rig";
 import { VARIANTS, type MagicianVariant } from "../art/magician/variants";
 import { FONT_STACKS } from "../fonts";
 import { Stage } from "../art/Stage";
+import { trickSteps, written } from "@/lib/great-remainder/always-1089";
+import { dateWorking } from "@/lib/great-remainder/doomsday";
+import { CardGlints, ChalkSlate, PaperFlecks, PredictionCard, RisingGlow, SealedEnvelope, TornStrip } from "../art/Envelope";
+import { CalendarLeaf, CalendarMachine } from "../art/CalendarMachine";
+import { FlaringTitle } from "../art/TitleFlare";
+import { proofAt, proofTimes, STATELY } from "../acts/doomsday/rings";
 
 /*
  * The hero frames, each a function of time so the lab can play it live or
@@ -456,7 +462,166 @@ export const deckShot: Shot = {
   },
 };
 
+/* ---------- 05c (a) Always 1089: the envelope tears open and the prediction rises ---------- */
+
+const ENVELOPE_AT = { x: 972, y: 676 };
+const SUMS = trickSteps(742);
+const CORDS = [-232, 232];
+
+export const envelopeShot: Shot = {
+  still: 3.95,
+  loop: 10,
+  draw({ dark, time, variant }) {
+    const inks = inksFor(dark);
+    const torn = clamp01((time - 1.1) / 0.18);
+    const rise = ease((time - 1.5) / 1.9);
+    const flare = ease((time - 2.9) / 0.6) * (1 - ease((time - 7.6) / 1.4));
+    const gleam = clamp01((time - 3.1) / 1.4);
+    const shine = clamp01((time - 3.3) / 1.1);
+    const sway = Math.sin(time * 1.3) * 0.6 * (1 - rise);
+    const card = { y: 262 * (1 - rise) - 244 };
+    // The torn strip whips up and away into the flies, fluttering as it goes.
+    const flight = clamp01((time - 1.15) / 3.2);
+    const strip = {
+      x: ENVELOPE_AT.x - ease(flight) * 330 - Math.sin(flight * 9) * 16,
+      y: ENVELOPE_AT.y - 143 - ease(flight) * 420,
+      turn: -flight * 50 + Math.sin(time * 6) * 9,
+      curl: time * 5,
+      scale: 1 - flight * 0.45,
+    };
+    return (
+      <Stage
+        inks={inks}
+        dark={dark}
+        burst={{ x: ENVELOPE_AT.x, y: 440 }}
+        burstTurn={time * 1.5}
+        curtain={1}
+        lighting={dark ? { kind: "spot", at: { x: ENVELOPE_AT.x - 60, y: 520 }, radius: 520 } : { kind: "daylight", window: "right" }}
+        ribbon={rise > 0.4 ? "SEALED BEFORE YOU CHOSE" : "REVERSE · SUBTRACT · REVERSE · ADD"}
+        billing="Act five · Always 1089 · reverse, subtract, reverse, add"
+        title={<FlaringTitle inks={inks} flare={flare} gleam={gleam} time={time} />}
+        performer={
+          <g>
+            {torn > 0 && flight < 1 && (
+              <g transform={`translate(${strip.x.toFixed(1)} ${strip.y.toFixed(1)}) rotate(${strip.turn.toFixed(1)}) scale(${strip.scale.toFixed(3)})`}>
+                <TornStrip inks={inks} curl={strip.curl} />
+              </g>
+            )}
+            <g transform={`rotate(${sway.toFixed(2)} ${ENVELOPE_AT.x} 0)`}>
+              {CORDS.map((dx) => (
+                <g key={dx}>
+                  <path d={`M${ENVELOPE_AT.x + dx} ${ENVELOPE_AT.y - 100}V200`} stroke={inks.ink} strokeWidth={10} />
+                  <path d={`M${ENVELOPE_AT.x + dx} ${ENVELOPE_AT.y - 100}V200`} stroke={inks.gold} strokeWidth={5} strokeDasharray="6 4" />
+                </g>
+              ))}
+              <g transform={`translate(${ENVELOPE_AT.x} ${ENVELOPE_AT.y})`}>
+                <SealedEnvelope
+                  inks={inks}
+                  torn={torn}
+                  inside={
+                    <g transform={`translate(0 ${card.y.toFixed(1)})`}>
+                      <RisingGlow inks={inks} amount={rise} time={time} />
+                      <PredictionCard inks={inks} number={String(SUMS.total)} shine={shine} />
+                    </g>
+                  }
+                />
+                {CORDS.map((dx) => (
+                  <g key={dx}>
+                    <circle cx={dx} cy={-100} r={11} fill={inks.brass[1]} stroke={inks.ink} strokeWidth={3.4} />
+                    <circle cx={dx} cy={-100} r={4.5} fill={inks.ink} />
+                  </g>
+                ))}
+              </g>
+            </g>
+            {/* The slate stands downstage of the envelope, so the card's light never washes over the sums. */}
+            <g transform="translate(590 574)">
+              <ChalkSlate
+                inks={inks}
+                heading="your sums"
+                lines={[
+                  { text: String(SUMS.larger) },
+                  { text: written(SUMS.smaller, 3), sign: "−", rule: "single" },
+                  { text: written(SUMS.difference, 3) },
+                  { text: written(SUMS.differenceMirror, 3), sign: "+", rule: "single" },
+                  { text: String(SUMS.total), strong: true },
+                ]}
+              />
+            </g>
+            <Magician variant={variant} pose={breathe(POSES.conjure, time)} x={1318} y={690} scale={0.74} ink={inks.ink} />
+          </g>
+        }
+        air={
+          rise > 0 ? (
+            <g>
+              <g transform={`translate(${ENVELOPE_AT.x} ${ENVELOPE_AT.y + card.y})`}>
+                <CardGlints inks={inks} amount={rise} time={time} />
+              </g>
+              <g transform={`translate(${ENVELOPE_AT.x} ${ENVELOPE_AT.y - 128})`}>
+                <PaperFlecks inks={inks} age={time - 1.1} />
+              </g>
+            </g>
+          ) : null
+        }
+      />
+    );
+  },
+};
+
+/* ---------- 05c (b) Doomsday: the calendar machine's rings spin and click into the answer ---------- */
+
+const MACHINE = { x: 872, y: 650, scale: 0.68 };
+const ASKED = { year: 1969, month: 7, day: 20 };
+const WORKING = dateWorking(ASKED.year, ASKED.month, ASKED.day);
+
+export const calendarShot: Shot = {
+  still: proofTimes(WORKING, STATELY).date + 0.63,
+  loop: 11,
+  draw({ dark, time, variant }) {
+    const inks = inksFor(dark);
+    const machine = proofAt(WORKING, time, STATELY);
+    const answered = machine.answer !== null;
+    return (
+      <Stage
+        inks={inks}
+        dark={dark}
+        burst={{ x: MACHINE.x, y: 340 }}
+        burstTurn={time * 1.5}
+        curtain={1}
+        lighting={dark ? { kind: "spot", at: { x: MACHINE.x + 60, y: 600 }, radius: 520 } : { kind: "daylight" }}
+        ribbon={answered ? "20 JULY 1969 WAS A SUNDAY" : "NAME A DATE · ANY DATE"}
+        billing="Act six · Doomsday · any date, its weekday, at once"
+        performer={
+          <g>
+            <CalendarMachine
+              inks={inks}
+              {...MACHINE}
+              {...machine}
+              leap={false}
+              time={time}
+            />
+            <Magician
+              variant={variant}
+              pose={breathe(POSES.showDate, time)}
+              x={1226}
+              y={700}
+              scale={0.74}
+              ink={inks.ink}
+              raisedLeft={
+                <g transform="scale(1.1) translate(-72 84)">
+                  <CalendarLeaf inks={inks} {...ASKED} />
+                </g>
+              }
+            />
+          </g>
+        }
+      />
+    );
+  },
+};
+
 export const SHOTS: Record<string, Shot> = {
+  envelope: envelopeShot,
+  calendar: calendarShot,
   deck: deckShot,
   deal: dealShot,
   twentyone: twentyOneShot,

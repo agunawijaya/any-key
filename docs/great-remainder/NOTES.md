@@ -2,7 +2,7 @@
 
 The lab book: what we verified about the 1978 programs and their history, how, and the exhaustive checks behind every trick. Line numbers are the BASIC listings'. The listings themselves stay outside the repository; everything here is in our own words.
 
-Two listings feed the game: `NICOMA.BAS` (the Boomerang, Act 1, and 1978 mode) and `CHIEF.BAS` (the Undo Machine's arithmetic, Act 3, and its 1978 version). Mind Cards (Act 2) and 21 Cards (Act 4) have no listing behind them; their mathematics is checked below.
+Two listings feed the game: `NICOMA.BAS` (the Boomerang, Act 1, and 1978 mode) and `CHIEF.BAS` (the Undo Machine's arithmetic, Act 3, and its 1978 version). Mind Cards (Act 2), 21 Cards (Act 4), Always 1089 (Act 5) and Doomsday (Act 6) have no listing behind them; their mathematics is checked below.
 
 ## Verified facts about the original
 
@@ -57,6 +57,93 @@ A pile is listed top first. Dealing sends place p to column p mod 3, row ⌊p / 
 - **Plain base three (27 cards, Gergonne).** With 27 cards the place after a deal is 9s + ⌊p / 3⌋: the old place's base-three digits shift down one and s becomes the first digit. After three deals the place is s₃s₂s₁ in base three, whatever the start. To send a card to place t (counted from 0), use t's base-three digits as the slots, last digit first.
 - **History.** Joseph Diaz Gergonne analysed the general version, any number of piles and deals, in "Recherches sur un tour de cartes", *Annales de mathématiques pures et appliquées* 4 (1813–1814), pp. 276–283 (secondary sources: A. Bolker, "Gergonne's card trick, positional notation, and radix sort", and the survey at arXiv:1809.04072). We did not read Gergonne's paper ourselves.
 
+## Always 1089: the mathematics
+
+Take a three-digit number abc (a, b, c its digits, a not 0), reverse it, subtract the smaller from the larger,
+reverse the difference and add.
+
+- **The difference.** abc − cba = 100a + 10b + c − (100c + 10b + a) = 99 × (a − c). The middle digits cancel; only
+  the gap between the end digits matters. So there are only nine possible differences: 099, 198, 297, 396, 495, 594,
+  693, 792 and 891 (gap 1 to 9).
+- **Nine in the middle.** 99 × g = 100 × (g − 1) + 90 + (10 − g) for g from 1 to 9: hundreds g − 1, tens 9, ones
+  10 − g. The middle digit is always 9 and the outer digits always add up to 9.
+- **The sum.** Adding a difference to its reverse puts 9 in the ones column (the outer digits), 18 in the tens
+  (9 + 9: write 8, carry 1) and 10 in the hundreds (the outer digits again, plus the carry): 1089, every time.
+- **Equal ends.** If a = c the number is the same backwards and the difference is 0: nothing to reverse or add. 90
+  of the 900 three-digit numbers (a = c, any middle digit) end at 0. The Show lets the player choose such a number
+  and owns up at the subtraction (owner's decision at the 05c checkpoint).
+- **The 099 trap.** If the end digits differ by 1 the difference is 99. Written with three digits it is 099, whose
+  reverse is 990, and 099 + 990 = 1089. Read as plain 99 its reverse is 99, and 99 + 99 = 198. 170 of the 900
+  numbers go through 099. The game keeps every number at three digits, writing leading zeros in fainter chalk
+  (owner's decision), and reversing 120 gives 021.
+- **Two digits.** ab − ba = 9 × (a − b), and with the zero kept each difference plus its reverse is 99: 81 starts
+  end at 99, the 9 with equal digits (11, 22 … 99) at 0.
+- **Four digits.** The same four sums end at one of five totals, decided by the outer pair (first and last digits)
+  and the inner pair (second and third): both pairs leaning the same way (first > last and second > third, or both
+  <) gives 10890 (3,645 starts); the pairs leaning opposite ways, 9999 (3,645); the inner pair equal and the outer
+  not, 10989 (810); the outer pair equal and the inner not, 990 (810); both equal, 0 (90).
+- **Five digits** (in these notes only, by the owner's decision): 109890 and 99099 (36,450 starts each), 109989 and
+  10890 (8,100 each), and 0 (900). Counted by `check:great-remainder`.
+- **A name for it.** David Acheson's *1089 and All That: A Journey into Mathematics* (Oxford University Press, 2002)
+  takes its title from the trick, which is its first chapter (Oxford Academic's catalogue entry; we read only the
+  catalogue). We could not find where the trick first appeared, and the game makes no claim about its age.
+
+## Doomsday: the mathematics
+
+John Conway's rule for the day of the week, as the game teaches it, with Sunday 0 to Saturday 6:
+
+1. **Easy dates.** In any year these dates fall on the same weekday, the year's doomsday: 4/4, 6/6, 8/8, 10/10,
+   12/12; 5/9 and 9/5; 7/11 and 11/7; 3/14; the last day of February; and 3 January (4 January in a leap year).
+   Checked for every year 1600–2399 by `check:great-remainder`.
+2. **The anchor.** The century's anchor is the doomsday of its 00 year: Tuesday for the 1600s and 2000s, Sunday for
+   the 1700s and 2100s, Friday for the 1800s and 2200s, Wednesday for the 1900s and 2300s. They repeat because 400
+   Gregorian years are 146,097 days, which is exactly 20,871 weeks (checked).
+3. **The year.** From the year's last two digits y: ⌊y / 12⌋ dozens, y mod 12 left over, and ⌊(y mod 12) / 4⌋ fours
+   in what's left. Each ordinary year moves the doomsday on a day and each leap year two, and twelve years move it on
+   exactly a week and a day (12 + 3 = 15 days), which is why dozens count as one each. The doomsday is the anchor
+   plus the three counts, modulo 7. 1969: 5 + 9 + 2 = 16, which is 2 weeks and 2; Wednesday + 2 = Friday.
+4. **The date.** Count from the month's easy date: 20 July is 9 days after 7/11, a week and 2; Friday + 2 = Sunday.
+5. **Leap years** in the Gregorian calendar: every year divisible by 4, except years divisible by 100, except years
+   divisible by 400. 1600 and 2000 were leap years; 1700, 1800, 1900 and 2100 are not.
+
+The game says "anchor", "dozens", "left over" and "fours" in its own words; the method itself is Conway's. Conway's
+mnemonic "I work 9 to 5 at the 7-Eleven" for the four odd-month dates is widely quoted and the Reveal uses it.
+
+**Weekdays as numbers.** The Apprentice's keys 0 to 6 run from Sunday to Saturday, the numbering the method counts
+in.
+
+### History, from secondary sources
+
+- John Horton Conway (born 26 December 1937, died 11 April 2020), at Cambridge and from 1986 at Princeton, devised
+  the method in 1973, after a perpetual-calendar method of Lewis Carroll's (1887). Sources: Wikipedia, "Doomsday rule" and "John Horton Conway"; the Scientific American article on the
+  algorithm ("calendar-algorithm"); the MacTutor biography. We did not read Conway's own writing on it.
+- The same sources say Conway had his computer quiz him on random dates when he logged in. The game does not
+  repeat the claim on screen.
+
+### The Julian and Gregorian calendars
+
+- The Gregorian calendar was introduced by Pope Gregory XIII in 1582. Where it took effect that year (Spain,
+  Portugal, the Polish–Lithuanian Commonwealth, the Papal States and most of Italy), Thursday 4 October 1582 (Julian)
+  was followed by Friday 15 October 1582 (Gregorian). France and some other territories followed later that year.
+- Great Britain and its colonies switched under the Calendar (New Style) Act 1750: Wednesday 2 September 1752 was
+  followed by Thursday 14 September 1752. Russia changed for civil use in 1918 (31 January followed by 14 February),
+  Greece in 1923 (15 February followed by 1 March).
+- In every switch the days of the week ran on unbroken; only the dates jumped. Our rule gives Thursday for 14
+  September 1752 (checked).
+- Sources: Wikipedia, "Gregorian calendar", "Adoption of the Gregorian calendar", "List of adoption dates of the
+  Gregorian calendar by country" and "Calendar (New Style) Act 1750"; Encyclopedia Virginia, "The Gregorian
+  Calendar".
+
+**What the game does.** Doomsday uses the Gregorian calendar for every date from 1600 to 2399 (the proleptic
+Gregorian calendar before a country switched). A date written down in Britain before 14 September 1752, or in Russia
+before 1918, named a different day from the Gregorian date with the same numbers, so its weekday as people knew it
+may differ from the machine's. The Reveal's last step says so; the Show does not (owner's decision). The range
+1600–2399 covers two whole 400-year cycles and keeps every anchor in play.
+
+**"Born on a …" stores nothing.** The date typed into "A date of your own" lives in the component's state only. It
+is not written to the save, the Keyring, the share text or anywhere else; only the keycap is recorded. The e2e test
+checks the browser's storage after earning it.
+
 ## Quirks and bugs
 
 | Quirk | Lines | Kept? |
@@ -97,6 +184,15 @@ A pile is listed top first. Dealing sends place p to column p mod 3, row ⌊p / 
 | The 1978 Undo program's golden behaviours | Its state machine, reply by reply | All hold (see the list above) |
 | 21 Cards: every card ends in the middle after three deals | Every start of 21 and of 27 cards, the rule checked against real deals and gathers | 48 of 48, a balanced digit levelled at every deal |
 | Gergonne: the slots send any card to any place | Every start × every target of 27 | 729 of 729 |
+| Always 1089: three digits end at 1089, or 0 when the ends match | All 900 starts, the sums done with leading zeros kept, and by rule | 810 at 1089, 90 at 0 |
+| Always 1089: the difference is 99 × the end gap, with 9 in the middle and outer digits adding to 9 | All 900 starts | 900 of 900 |
+| Always 1089: the 099 case | Every start whose ends differ by 1 | 170 starts, all through 099 and 990 to 1089; 99 read without its zero gives 198 |
+| Always 1089: two digits | All 90 starts | 81 at 99, 9 at 0 |
+| Always 1089: the four-digit rule | All 9,000 starts, the sums against the outer-and-inner-pair rule | 9,000 of 9,000; 10890 ×3,645, 9999 ×3,645, 10989 ×810, 990 ×810, 0 ×90 |
+| Always 1089: five digits (told, not taught) | All 90,000 starts | 109890 ×36,450, 99099 ×36,450, 109989 ×8,100, 10890 ×8,100, 0 ×900 |
+| Doomsday: the weekday of every date | Every day 1 January 1600 to 31 December 2399, against a count of days from Sunday 2 January 2000 and against Zeller's congruence | 292,194 of 292,194 |
+| Doomsday: the easy dates share the year's doomsday | Every month of every year 1600–2399 | 9,600 of 9,600 |
+| Doomsday: anchors, leap years, the 400-year cycle | The eight centuries; 1600, 1700, 1800, 1900, 2000, 2024, 2100, 2400; 146,097 days | All hold |
 
 Why 11 and 13: a spare gear must be larger than every gear it guards for a single change to push the rebuilt number out of range; 11 is the smallest prime above 7. One spare gear notices a lie but two suspects can explain it; a second spare gear (13) leaves exactly one. The check script holds both claims for exactly these moduli and the range 0–104.
 
@@ -125,9 +221,24 @@ machine's board and pipes) were memoised. With Chromium's ANGLE D3D11 flags in h
 05a's idle menu included (34–50 fps), which points at that mode rather than the scenes; a check in a real browser is
 the honest test.
 
+Prompt 05c measured its signature moments the same way, on a production build, in both appearances, with 05b's
+Undo Machine run alongside as a baseline:
+
+| Scene | Matinee (light) | Evening (dark) |
+|---|---|---|
+| Always 1089: the envelope tears, the card rises, the title flares | 59 fps, longest frame 33 ms | 47 fps, 33 ms |
+| Doomsday: the rings spin and click into the answer | 60 fps, 33 ms | 43 fps, 33 ms |
+| 05b's Undo Machine running backwards, for comparison | 60 fps, 17 ms | 49 fps, 33 ms |
+
+The evening's cost is mostly the spotlight's full-screen mask under headless software rendering; the 05c scenes
+change more of the picture per frame (whole rings turning, the lit title), so they pay it a little more. Two
+savings went in after the first measurement (dark 45 and 43 fps): a ring only blurs with a ghost copy while it
+spins freely, not while it ratchets, and the title's glow is one stroke instead of two. A check in a real browser
+in the dark theme is the honest test.
+
 ## Checking the acts' engines
 
-Each act's exercises are drawn 300 times per lesson and per performance from a fixed seed in `check:great-remainder`, and the right answer must be judged right: Boomerang, Mind Cards, the Undo Machine, 21 Cards and The Liar's Gear.
+Each act's exercises are drawn 300 times per lesson and per performance from a fixed seed in `check:great-remainder`, and the right answer must be judged right: Boomerang, Mind Cards, the Undo Machine, 21 Cards, Always 1089, Doomsday and The Liar's Gear. For Always 1089 and Doomsday the answer is also recomputed independently (the sums done; the day counted).
 
 ## Regression checks
 

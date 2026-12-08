@@ -8,9 +8,9 @@ import styles from "./HeroStage.module.css";
 
 /*
  * The hero frames, live. `?shot=` picks one (05a: magician, lineup,
- * boomerang, curtain; 05b: mindcards, undo, deal, twentyone, deck),
- * `?variant=vesper|orlando|marigold` the magician, and `?t=` freezes it at
- * a moment (`t=still` for the shot's own still).
+ * boomerang, curtain; 05b: mindcards, undo, deal, twentyone, deck; 05c:
+ * envelope, calendar), `?variant=vesper|orlando|marigold` the magician, and
+ * `?t=` freezes it at a moment (`t=still` for the shot's own still).
  */
 
 const noSubscription = () => () => {};

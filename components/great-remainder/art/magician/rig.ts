@@ -145,6 +145,16 @@ export const POSES = {
     leftLeg: { hip: 4, knee: -2 },
     face: { brows: 0.9, look: { x: -0.8, y: -0.7 }, lids: 1, mouth: "o" },
   },
+  /** Holding up a leaf torn from a calendar at shoulder height, eyes on the machine beside. */
+  showDate: {
+    lean: -4,
+    head: -8,
+    right: { shoulder: 38, elbow: 20, wrist: 6, hand: "offer" },
+    left: { shoulder: 72, elbow: 58, wrist: -10, hand: "hold" },
+    rightLeg: { hip: 9, knee: -4 },
+    leftLeg: { hip: 3, knee: -1 },
+    face: { brows: 0.8, look: { x: -0.8, y: -0.2 }, lids: 1, mouth: "o" },
+  },
   /** The bow, hand on heart. */
   bow: {
     lean: 0,

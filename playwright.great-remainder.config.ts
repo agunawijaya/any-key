@@ -7,7 +7,7 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "tests/e2e",
-  testMatch: /great-remainder(-acts)?\.spec\.ts/,
+  testMatch: /great-remainder(-acts|-calendar)?\.spec\.ts/,
   timeout: 120_000,
   expect: { timeout: 10_000 },
   retries: 1,

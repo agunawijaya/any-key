@@ -1,0 +1,84 @@
+/* Always 1089's playbill: the step being chalked up, the audience's number, and the rules written out. */
+
+.entry {
+  display: grid;
+  gap: 10px;
+}
+
+.prompt {
+  margin: 0;
+  font:
+    400 17px/1.25 var(--gr-banner),
+    Georgia,
+    serif;
+  letter-spacing: 0.02em;
+}
+
+/* The number the audience calls out, in big slab digits on a card. */
+.called {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px 14px;
+  margin: 0;
+  padding: 12px 16px;
+  border: 2px solid var(--gr-ink);
+  border-radius: 12px;
+  background: var(--gr-card);
+  font:
+    400 16px/1.2 var(--gr-print),
+    Georgia,
+    serif;
+}
+
+.called strong {
+  font:
+    400 40px/1 var(--gr-banner),
+    Georgia,
+    serif;
+  letter-spacing: 0.08em;
+  color: var(--gr-red-ink);
+}
+
+/* A short rule, one line per case. */
+.rules {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 2px dashed var(--gr-line);
+  border-radius: 12px;
+  list-style: none;
+  font:
+    400 16px/1.35 var(--gr-print),
+    Georgia,
+    serif;
+}
+
+.rules b {
+  font:
+    400 16px/1.35 var(--gr-banner),
+    Georgia,
+    serif;
+  color: var(--gr-red-ink);
+}
+
+.try {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.try label {
+  display: grid;
+  gap: 6px;
+  font:
+    400 15px/1.2 var(--gr-banner),
+    Georgia,
+    serif;
+}
+
+.try input {
+  width: 7ch;
+}

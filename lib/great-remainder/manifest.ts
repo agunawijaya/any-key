@@ -25,7 +25,7 @@ export const greatRemainderManifest: GameManifest = {
   ],
   modes: ["The Show", "Mind Duel", "Daily Riddle", "Speed Apprentice", "Perform", "1978 mode"],
   moonsName: "tricks",
-  moons: ["Boomerang", "Mind Cards", "The Undo Machine", "21 Cards", "Always 1089 (coming)", "Doomsday (coming)", "The Liar's Gear"],
+  moons: ["Boomerang", "Mind Cards", "The Undo Machine", "21 Cards", "Always 1089", "Doomsday", "The Liar's Gear"],
   trivia: [
     "The 1978 program announced that it was thinking, then counted to 1,500 doing nothing at all. The answer had been ready the moment you typed your last remainder.",
     "The trick is older than the program says. The oldest known version is in the Chinese Sunzi Suanjing, from about the 3rd to 5th century: count in threes, fives and sevens, leaving 2, 3 and 2. The answer is 23.",
@@ -36,6 +36,11 @@ export const greatRemainderManifest: GameManifest = {
     "The 1978 program behind the Undo Machine jumps to line 500 when you agree with it. Its listing has no line 500.",
     "Six cards can read any number up to 63 because each one is a binary digit: the first number on each card is a power of two.",
     "The 21-card trick is base three in disguise. Joseph Gergonne worked out the general rule, for any number of piles and deals, in 1813.",
+    "Reverse a three-digit number, subtract, reverse and add, and you reach 1089, unless the first and last digits match. Of the 900 three-digit numbers, 810 end at 1089.",
+    "170 three-digit numbers pass through a difference of 99 on the way. Written 099 it still ends at 1089; drop the zero and you get 198.",
+    "In any year, 4/4, 6/6, 8/8, 10/10 and 12/12 fall on the same day of the week. John Conway called that day the year's doomsday.",
+    "400 years of the Gregorian calendar are exactly 20,871 weeks, so its days of the week repeat every four centuries.",
+    "When Britain changed calendars, Wednesday 2 September 1752 was followed by Thursday 14 September. The dates jumped; the weekdays did not.",
   ],
   daily: { epoch: RIDDLE_EPOCH },
   achievements: [
@@ -53,5 +58,10 @@ export const greatRemainderManifest: GameManifest = {
     { id: "speed-demon", title: "Speed Demon", hint: "Ten right in a row in Speed Apprentice, above the warm-up", tier: "rare" },
     { id: "opening-night", title: "Opening Night", hint: "Perform a trick for a real audience in Perform mode", tier: "common" },
     { id: "storm-in-a-teacup", title: "Storm in a Teacup", hint: "Something about telling the 1978 Undo Machine it was wrong", tier: "common", secret: true },
+    { id: "sealed-envelope", title: "Sealed Envelope", hint: "Watch the envelope open on your own 1089", tier: "common" },
+    { id: "nine-in-the-middle", title: "Nine in the Middle", hint: "Predict three totals for the crowd without a hint", tier: "rare" },
+    { id: "calendar-mind", title: "Calendar Mind", hint: "Name the weekday of three dates for the crowd without a hint", tier: "rare" },
+    { id: "born-on-a", title: "Born on a …", hint: "Work out the weekday of a date that matters to you (it is never saved)", tier: "common" },
+    { id: "the-zero-you-kept", title: "The Zero You Kept", hint: "Something about a zero at the front", tier: "common", secret: true },
   ],
 };
