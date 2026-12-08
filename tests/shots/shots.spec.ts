@@ -10,7 +10,7 @@ import { downCards, finishCards, passCards, playAfternoon, SEEDS } from "../e2e/
 import { handover as dartHandover, playToResults as playDartsToResults, throwCards as dartCards } from "../e2e/dart-dare-helpers";
 import { byKeys as mugwumpByKeys, byMouse as mugwumpByMouse, findHurkle, findMugwumps, findSnark, settle as mugwumpSettle, startHunt as startMugwumpHunt } from "../e2e/mugwump-co-helpers";
 import { dailyHunt as mugwumpDaily } from "../../lib/mugwump-co/daily";
-import { boomerangLands, cardsDealt, cardsFinale, liarCaught, mindCardsOpen, performCards, speedRound, toTheMenu, undoClimbing, undoStorm } from "../e2e/great-remainder-helpers";
+import { boomerangLands, calendarAnswered, calendarYearRing, cardsDealt, cardsFinale, envelopeOpened, liarCaught, mindCardsOpen, nineInTheMiddle, performCards, speedRound, toTheMenu, undoClimbing, undoStorm } from "../e2e/great-remainder-helpers";
 
 /*
  * Every route and key screen, light and dark, at a laptop and a desktop size,
@@ -637,6 +637,92 @@ const SCREENS: Screen[] = [
     },
   },
   {
+    name: "mugwump-co-pond-ripples",
+    path: "/mugwump-co",
+    go: async (page) => {
+      await inMugwumpWorld(page, "Dusk Pond");
+      await startMugwumpHunt(page, "mugwump");
+      await mugwumpByKeys(page)(2, 5);
+      await page.waitForTimeout(4400);
+      await mugwumpByKeys(page)(5, 4);
+      await page.waitForTimeout(1300);
+    },
+  },
+  {
+    name: "mugwump-co-pond-lantern",
+    path: "/mugwump-co",
+    go: async (page) => {
+      await inMugwumpWorld(page, "Dusk Pond");
+      await startMugwumpHunt(page, "snark");
+      for (const key of ["6", "4", "]", "]", "]"]) await page.keyboard.press(key);
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(1800);
+    },
+  },
+  {
+    name: "mugwump-co-pond-safari",
+    path: "/mugwump-co",
+    go: async (page) => {
+      await inMugwumpWorld(page, "Dusk Pond");
+      await page.getByRole("button", { name: /Mixed Safari/ }).click();
+      await page.getByRole("button", { name: /Wetlands/ }).click();
+      for (const [x, y] of [
+        [2, 2],
+        [6, 7],
+        [3, 6],
+      ]) {
+        await mugwumpByKeys(page)(x, y);
+        await page.waitForTimeout(2800);
+        await page.keyboard.press("Tab");
+      }
+      await mugwumpByKeys(page)(7, 3);
+      await page.waitForTimeout(1500);
+    },
+  },
+  {
+    name: "mugwump-co-forest-pulse",
+    path: "/mugwump-co",
+    go: async (page) => {
+      await inMugwumpWorld(page, "Glow Forest");
+      await startMugwumpHunt(page, "mugwump");
+      await mugwumpByKeys(page)(2, 5);
+      await page.waitForTimeout(4400);
+      await mugwumpByKeys(page)(5, 4);
+      await page.waitForTimeout(1300);
+    },
+  },
+  {
+    name: "mugwump-co-forest-lantern",
+    path: "/mugwump-co",
+    go: async (page) => {
+      await inMugwumpWorld(page, "Glow Forest");
+      await startMugwumpHunt(page, "snark");
+      for (const key of ["6", "4", "]", "]", "]"]) await page.keyboard.press(key);
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(1800);
+    },
+  },
+  {
+    name: "mugwump-co-forest-safari",
+    path: "/mugwump-co",
+    go: async (page) => {
+      await inMugwumpWorld(page, "Glow Forest");
+      await page.getByRole("button", { name: /Mixed Safari/ }).click();
+      await page.getByRole("button", { name: /Wetlands/ }).click();
+      for (const [x, y] of [
+        [2, 2],
+        [6, 7],
+        [3, 6],
+      ]) {
+        await mugwumpByKeys(page)(x, y);
+        await page.waitForTimeout(2800);
+        await page.keyboard.press("Tab");
+      }
+      await mugwumpByKeys(page)(7, 3);
+      await page.waitForTimeout(1500);
+    },
+  },
+  {
     name: "mugwump-co-snark-results",
     path: "/mugwump-co",
     go: async (page) => {
@@ -785,6 +871,10 @@ const SCREENS: Screen[] = [
   { name: "great-remainder-21-finale", path: "/great-remainder", go: cardsFinale },
   { name: "great-remainder-speed", path: "/great-remainder", go: speedRound },
   { name: "great-remainder-perform", path: "/great-remainder", go: performCards },
+  { name: "great-remainder-1089", path: "/great-remainder", go: envelopeOpened },
+  { name: "great-remainder-1089-reveal", path: "/great-remainder", go: nineInTheMiddle },
+  { name: "great-remainder-doomsday", path: "/great-remainder", go: calendarAnswered },
+  { name: "great-remainder-doomsday-reveal", path: "/great-remainder", go: calendarYearRing },
 ];
 
 /** Flipwire: open a mode from the game menu and press a few levers. */
@@ -836,6 +926,13 @@ async function openShoot(page: Page, title: RegExp) {
 async function openChapters(page: Page) {
   await page.locator("label", { has: page.getByRole("radio", { name: /^Tactics/ }) }).click();
   await page.getByRole("button", { name: /^Play Tactics/ }).click();
+}
+
+/** Mugwump & Co.: picks a world in the game settings and goes back to the game menu. */
+async function inMugwumpWorld(page: Page, name: string) {
+  await page.getByRole("button", { name: /^Game settings$/ }).click();
+  await page.locator("label", { has: page.getByRole("radio", { name }) }).click();
+  await page.getByRole("button", { name: "← Game menu" }).click();
 }
 
 /** Ten Turns: Lifeline chosen on the menu, and its chapter map. */

@@ -16,8 +16,8 @@ This file is excluded from formatters (`.prettierignore`) so parallel sessions d
 | Sol y Sombra | `sol-y-sombra` | Playable | 6 of 6 | 8 (3 common, 4 rare, 1 legendary; 1 secret) | None yet (the Daily in 11c) | 11a sol-y-sombra (2026-10-10) |
 | Dart Dare | `dart-dare` | Playable | 6 of 6 | 13 (5 common, 6 rare, 2 legendary; 1 secret) | Daily Dare, numbered from 2026-12-07 | 04b dart-dare venues (2026-12-07) |
 | Flipwire | `flipwire` | Playable | 6 of 6 | 17 (6 common, 8 rare, 3 legendary; 1 secret) | Daily Wiring, numbered from 2026-12-07 | 08a–08c flipwire (2026-12-07) |
-| Mugwump & Co. | `mugwump-co` | Playable | 6 of 6 | 18 (5 common, 10 rare, 3 legendary; 2 secret) | Daily Hunt, numbered from 2026-12-07 | 06b mugwump-co safari (2026-12-07) |
-| The Great Remainder | `great-remainder` | Playable | 6 of 6 | 14 (6 common, 7 rare, 1 legendary; 2 secret) | Daily Riddle, numbered from 2026-12-07 | 05b great-remainder acts (2026-12-07) |
+| Mugwump & Co. | `mugwump-co` | Playable | 6 of 6 | 18 (5 common, 10 rare, 3 legendary; 2 secret) | Daily Hunt, numbered from 2026-12-07 | 06c mugwump-co worlds (2026-12-08) |
+| The Great Remainder | `great-remainder` | Playable | 6 of 6 | 19 (9 common, 9 rare, 1 legendary; 3 secret) | Daily Riddle, numbered from 2026-12-07 | 05c great-remainder acts (2026-12-08) |
 
 ## Polish candidates
 
@@ -190,9 +190,12 @@ prompts. Items it did fix are not listed.
 
 ### Mugwump & Co.
 
-- Only the Naturalist's Field Guide world exists; Dusk Pond and Glow Forest (06c) show as "soon" in Settings.
-- The e2e suite and the shots ran against the shared dev server: a production build on port 3216 would have
-  replaced `.next` under other sessions.
+- The e2e suite and the shots ran against the shared dev server, in 06b and again in 06c: a production build on
+  port 3216 would have replaced `.next` under other sessions.
+- On a safari in the Dusk Pond or the Glow Forest, the tool tray under the map keeps the Field Guide's icons; the
+  notes card on the map uses each world's own.
+- The Hall's preview card always shows the Field Guide; it could follow the chosen world.
+- The sound beds of the pond and the forest have not been heard by the owner yet.
 - Where the 1977 snark hid is unverified (Extended Cassette BASIC's `RND` with a negative argument); the owner chose
   not to emulate the Sol-20, so the 1970s Snark hides anew each game. See `docs/mugwump-co/NOTES.md`.
 - The Hall's demo is still a Mugwump hunt; it could show a safari.
@@ -204,8 +207,18 @@ prompts. Items it did fix are not listed.
 
 ### The Great Remainder
 
-- Acts 5 and 6 (Always 1089, Doomsday) are "In rehearsal" pages in the book until prompt 05c. Acts 2–4, Speed
-  Apprentice and Perform arrived in 05b.
+- All seven acts are built: Acts 5 and 6 (Always 1089, Doomsday) arrived in 05c, Acts 2–4, Speed Apprentice and
+  Perform in 05b.
+- 05c owner decisions (2026-12-08): matching end digits are allowed and caught honestly at the subtraction; every
+  number on the slate keeps three digits (099, leading zeros faint); the player types every step, with "check that
+  again" and "let the chalk do it"; the Apprentice stops at four digits (five only in NOTES); Doomsday is Gregorian
+  only, the 1752 switch explained in the Reveal and NOTES; 20 July 1969 kept for the hero frame.
+- 05c frame rate, headless Chromium on the production build at 1920 × 1080: the envelope opening 59 fps (light) and
+  47 fps (dark), the calendar rings 60 and 43; 05b's Undo Machine in the same harness runs 60 and 49, so the dark
+  cost is mostly the evening spotlight's mask under software rendering. A real-browser check in the dark theme is
+  worth doing.
+- 05c's e2e (28 of 28, three spec files) and shots (80 of 80, `-g great-remainder`) ran on a production build on
+  3215 and 3211 while only the shared dev server was up.
 - All three magicians (Madame Vesper, The Old Professor, Kit Marigold) stay, as a player setting: the owner's choice
   at the hero checkpoint, against the brief's "one variant, not a setting".
 - 05b's e2e suite and shots ran on a production build (`next build`, then `next start` on 3215 and 3211); only the
@@ -216,7 +229,7 @@ prompts. Items it did fix are not listed.
 - The Undo Machine's host character from `CHIEF.BAS` is removed entirely; its arithmetic and quirks stay.
 - ADR 0031 extends the act interface (quick questions for Speed Apprentice); check its number against other
   sessions' new ADRs at commit time.
-- Perform has the dials, the six cards and the 21 cards; no Liar's Gear or Undo Machine apparatus yet.
+- Perform has the dials, the six cards and the 21 cards; no Liar's Gear, Undo Machine, envelope or calendar apparatus yet.
 - The flight's gold dust is still light against the matinee's pale sunburst; the bow pose reads a little like a
   shrug; Kit's quiff can read as a bun from the back row.
 - Owner question: the 1978 date is the brief's; no dated printing of either listing was seen. Whether `CHIEF.BAS`
@@ -227,3 +240,6 @@ prompts. Items it did fix are not listed.
   live in Records and settings instead). From 05b: exact fractions with decimal reading and printing
   (`Fraction`, `readFraction`, `show` in `lib/great-remainder/undo.ts`), a timed-round clock that pauses with the
   shell (`SpeedApprentice.tsx`), and catching Esc while a text box has the focus (the shell leaves typing alone).
+  From 05c: a Gregorian date toolkit with Doomsday working (`lib/great-remainder/doomsday.ts`), a three-box date
+  entry with reasons for refusals (`acts/doomsday/DateParts.tsx`), and digit helpers that keep leading zeros
+  (`lib/great-remainder/always-1089.ts`).
