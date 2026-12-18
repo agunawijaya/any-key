@@ -168,7 +168,8 @@ button:disabled {
 :root:not([data-hall]) [data-view="wall"],
 :root[data-hall="wall"] [data-view="wall"],
 :root[data-hall="orbit"] [data-view="orbit"],
-:root[data-hall="device"] [data-view="device"] {
+:root[data-hall="device"] [data-view="device"],
+:root[data-hall="book"] [data-view="book"] {
   display: block;
   animation: view-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }

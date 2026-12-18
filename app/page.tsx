@@ -1,4 +1,5 @@
 import { AnyKeyToy } from "@/components/hall/AnyKeyToy";
+import { BookView } from "@/components/hall/BookView";
 import { DeviceView } from "@/components/hall/DeviceView";
 import { Footer } from "@/components/hall/Footer";
 import { OrbitView } from "@/components/hall/OrbitView";
@@ -20,6 +21,7 @@ export default function HallPage() {
         <WallView />
         <OrbitView />
         <DeviceView />
+        <BookView />
       </main>
       <Footer />
       <AnyKeyToy />

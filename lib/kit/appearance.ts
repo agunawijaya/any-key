@@ -10,7 +10,7 @@
 
 import { storage } from "./save";
 
-export const HALL_STYLES = ["wall", "orbit", "device"] as const;
+export const HALL_STYLES = ["wall", "orbit", "device", "book"] as const;
 
 export type HallStyle = (typeof HALL_STYLES)[number];
 export type ThemePref = "light" | "dark" | "system";
