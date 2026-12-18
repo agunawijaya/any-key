@@ -140,19 +140,25 @@ export type SafeArea = { left: number; right: number; top: number; bottom: numbe
 const SEED_LAYOUT = [3, 4, 3, 3, 4];
 const SPRITE_LAYOUT = [4, 4, 4];
 /**
- * Two levels of detail. "full" is the carved board as designed, on any
+ * Three levels of detail. "full" is the carved board as designed, on any
  * graphics card. "light" is only for browsers that draw WebGL on the
  * processor (no graphics card, or one they will not use): a coarser board mesh
  * (the full one has some 270,000 triangles, drawn twice a frame), a smaller
- * shadow map, fewer pixels and cheaper shading. BoardScene also draws the
- * light board only while something on it changes. A slow card keeps the full
- * board: a sharp board at a lower frame rate beats a blurred one.
+ * shadow map, fewer pixels and cheaper shading. "card" is the Hall's small
+ * preview: the coarse mesh and small shadow map (the carving's fine grooves
+ * are lost at that size anyway) but every pixel and the full shading, so it
+ * stays sharp. BoardScene draws the light and card boards only while
+ * something on them changes. A slow card keeps the full board: a sharp board
+ * at a lower frame rate beats a blurred one.
  */
-export type Detail = "full" | "light";
+export type Detail = "full" | "light" | "card";
+// Both divide the board's length and width exactly, so the grid still meets the outline.
+const COARSE_GRID = 0.52;
+const CARD_GRID = 0.2;
 const DETAIL: Record<Detail, { gridStep: number; shadowSize: number; pixelScale: number }> = {
   full: { gridStep: GRID_STEP, shadowSize: 2048, pixelScale: 1 },
-  // 0.52 divides the board's length and width exactly, so the grid still meets the outline.
-  light: { gridStep: 0.52, shadowSize: 1024, pixelScale: 0.6 },
+  light: { gridStep: COARSE_GRID, shadowSize: 1024, pixelScale: 0.6 },
+  card: { gridStep: CARD_GRID, shadowSize: 1024, pixelScale: 1 },
 };
 
 /** True when WebGL is drawn on the processor rather than a graphics card. */
@@ -166,6 +172,11 @@ const NO_BOOK = [1e4, 1e4, 0, 0];
 const SPRITE_KINDS: Record<SpriteKind, number> = { glow: 0, ring: 1, dot: 2, sparkle: 3, shadow: 4 };
 
 type Programs = { board: Program; table: Program; seed: Program; book: Program; sprite: Program; depth: Program; seedDepth: Program; bookDepth: Program };
+
+export type BoardRendererOptions = {
+  /** Force a detail level (the Hall card asks for "card"); otherwise software renderers get "light" and GPUs get "full". */
+  detail?: Detail;
+};
 
 export class BoardRenderer {
   private gl: WebGL2RenderingContext;
@@ -196,11 +207,11 @@ export class BoardRenderer {
   eye: Vec3 = [0, 0, 0];
   private target: Vec3 = [0, 0, 0];
 
-  constructor(private canvas: HTMLCanvasElement) {
+  constructor(private canvas: HTMLCanvasElement, options: BoardRendererOptions = {}) {
     const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "high-performance", preserveDrawingBuffer: false });
     if (!gl) throw new Error("WebGL2 is not available");
     this.gl = gl;
-    this.detail = drawsInSoftware(gl) ? "light" : "full";
+    this.detail = options.detail ?? (drawsInSoftware(gl) ? "light" : "full");
     this.board = this.createBoard();
 
     const t = 400;

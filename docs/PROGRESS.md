@@ -10,7 +10,7 @@ This file is excluded from formatters (`.prettierignore`) so parallel sessions d
 | Outta Here | `escape` | Playable | 6 of 6 | 14 (7 common, 5 rare, 2 legendary) | Daily Escape, numbered from 2026-01-01 | Backlog BL-002 Copycat, BL-006 Mega bomb (2026-10-10) |
 | Don't Crater | `lander` | Playable | 6 of 6 | 15 (7 common, 5 rare, 3 legendary) | Daily Drop, numbered from 2026-01-01 | 00 retrofit (2026-10-07) |
 | Two Humps | `two-humps` | Playable | 6 of 6 | 15 (5 common, 7 rare, 3 legendary) | Daily Crossing, numbered from 2026-10-09 | 03 two-humps (2026-10-09) |
-| Same Trick Twice | `long-memory` | Playable | 6 of 6 | 11 (5 common, 4 rare, 2 legendary) | Daily Endgame, numbered from 2026-10-09 | 09 long-memory (2026-10-09) |
+| Same Trick Twice | `long-memory` | Playable | 6 of 6 | 11 (5 common, 4 rare, 2 legendary) | Daily Endgame, numbered from 2026-10-09 | 09a long-memory light preview (2026-12-12) |
 | Over / Short | `over-short` | Playable | 6 of 6 | 20 (5 common, 12 rare, 3 legendary) | Daily Barrage, numbered from 2026-10-10 | 07b over-short (2026-10-11) |
 | Ten Turns in the Pit | `ten-turns` | Playable | 6 of 6 | 18 (6 common, 9 rare, 3 legendary) | Daily Pit, numbered from 2026-10-10 | 10d ten-turns Lifeline (2026-12-05) |
 | Sol y Sombra | `sol-y-sombra` | Playable | 6 of 6 | 8 (3 common, 4 rare, 1 legendary; 1 secret) | None yet (the Daily in 11c) | 11a sol-y-sombra (2026-10-10) |

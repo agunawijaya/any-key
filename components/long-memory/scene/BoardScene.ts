@@ -20,7 +20,7 @@ const PIT_EDGE = PIT.rowZ + PIT.radius + 1.05;
 import { invert, type Vec3 } from "./math";
 import { bookPoseAt, ghostsAt, memorySprites, type Remembering } from "./memory";
 import type { PageEntry } from "./pages";
-import { BoardRenderer, type SafeArea, type SceneFrame, type SeedPose, type Sprite } from "./Renderer";
+import { BoardRenderer, type BoardRendererOptions, type SafeArea, type SceneFrame, type SeedPose, type Sprite } from "./Renderer";
 import { makeSeed, settleInto, type Impact, type Seed } from "./seeds";
 import { FADE_AFTER_LANDING, flightSprites } from "./trails";
 
@@ -94,8 +94,8 @@ export class BoardScene {
   /** Bumped whenever a new position is laid out: an animation from an older board must not touch the new one. */
   private generation = 0;
 
-  constructor(private canvas: HTMLCanvasElement) {
-    this.renderer = new BoardRenderer(canvas);
+  constructor(private canvas: HTMLCanvasElement, options: BoardRendererOptions = {}) {
+    this.renderer = new BoardRenderer(canvas, options);
     this.scene = new Choreographer([]);
   }
 
@@ -110,6 +110,11 @@ export class BoardScene {
   /** The board is drawn at the light level of detail (no graphics card, or a slow one). */
   get light() {
     return this.renderer.detail === "light";
+  }
+
+  /** Drawn only when something on the board changes, at most about 30 times a second: the light board and the Hall's card. */
+  private get frugal() {
+    return this.renderer.detail !== "full";
   }
 
   /** Where on the canvas the board should sit; with `glide`, the camera eases there over half a second. */
@@ -406,7 +411,7 @@ export class BoardScene {
       undrawn += dt;
       if (!this.drawable()) return;
       // The light board draws only when something has changed, and then at most about 30 times a second: between moves the processor is the player's.
-      if (!this.light || (undrawn >= LIGHT_FRAME_SECONDS && this.needsDrawing())) {
+      if (!this.frugal || (undrawn >= LIGHT_FRAME_SECONDS && this.needsDrawing())) {
         this.renderer.render(this.frame(), undrawn);
         undrawn = 0;
         this.stale = false;

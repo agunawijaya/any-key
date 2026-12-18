@@ -315,3 +315,51 @@ test.describe("Same Trick Twice", () => {
     await expect(page).toHaveURL(/\/$/);
   });
 });
+
+test.describe("Hall preview", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+  });
+
+  test("the game screen draws at full detail", async ({ page }) => {
+    await seed(page, quietKeyring);
+    await open(page, ROUTE);
+    const canvas = page.locator("canvas[data-detail]").first();
+    await expect(canvas).toHaveAttribute("data-detail", "full", { timeout: 30_000 });
+  });
+
+  test("the Hall card draws its own sharp card detail once ready", async ({ page }) => {
+    await seed(page, { ...quietKeyring, "anykey.hall": "wall" });
+    await open(page, "/");
+    const card = page.locator('article[aria-label="Same Trick Twice"]');
+    await expect(card).toBeVisible();
+    await card.scrollIntoViewIfNeeded();
+    await expect(card.locator("canvas[data-detail]")).toHaveAttribute("data-detail", "card", { timeout: 15_000 });
+  });
+
+  test("the Hall card waits before mounting the canvas", async ({ page }) => {
+    await seed(page, { ...quietKeyring, "anykey.hall": "wall" });
+    await open(page, "/");
+    const card = page.locator('article[aria-label="Same Trick Twice"]');
+    await expect(card).toBeVisible();
+    await expect(card.locator("canvas")).toHaveCount(0);
+    await card.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(450);
+    await expect(card.locator("canvas")).toHaveCount(1);
+  });
+
+  test("the Hall card starts fresh on each visit", async ({ page }) => {
+    await seed(page, { ...quietKeyring, "anykey.hall": "wall" });
+    await open(page, "/");
+    const card = page.locator('article[aria-label="Same Trick Twice"]');
+    await card.scrollIntoViewIfNeeded();
+    await expect(card.locator("canvas[data-detail]")).toHaveAttribute("data-detail", "card", { timeout: 15_000 });
+
+    // Leaving the Hall and coming back should create a brand-new canvas, not pile up old ones.
+    await page.goto("/long-memory");
+    await page.goto("/");
+    await card.scrollIntoViewIfNeeded();
+    await expect(card.locator("canvas[data-detail]")).toHaveAttribute("data-detail", "card", { timeout: 15_000 });
+    await expect(card.locator("canvas")).toHaveCount(1);
+  });
+});

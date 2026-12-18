@@ -4,14 +4,28 @@
   aspect-ratio: 400 / 175;
   overflow: hidden;
   border-radius: 18px;
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
 }
 
+.placeholder,
 .canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   display: block;
+}
+
+.placeholder {
+  transition: opacity 0.4s ease;
+}
+
+.placeholderHidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.canvas {
   transition: opacity 0.4s ease;
 }
 
@@ -21,11 +35,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root:not([data-motion="full"]) .canvas {
+  :root:not([data-motion="full"]) .canvas,
+  :root:not([data-motion="full"]) .placeholder {
     transition: none;
   }
 }
 
-:root[data-motion="reduce"] .canvas {
+:root[data-motion="reduce"] .canvas,
+:root[data-motion="reduce"] .placeholder {
   transition: none;
 }

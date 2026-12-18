@@ -131,6 +131,31 @@ To change a look: the wood is `woodAlbedo` in `shaders.ts` (ring spacing, colour
 and `NIGHT` in `Renderer.ts`, seed colours are `PALETTE` in `seeds.ts`, and the HUD's colours are the tokens in
 `SameTrickTwice.module.css` and `hud/BoardHud.module.css`. Reduced motion lands every move at once.
 
+### Hall preview vs. game renderer
+
+The Hall card (`components/previews/LongMemoryPreview.tsx`) uses the same `BoardScene` and `BoardRenderer` as the
+game, but asks for `detail: "card"`: a middle board mesh (grid step 0.2) and the 1024 shadow map of `light`, but every pixel (at
+the screen's own density, up to 2×) and the full shading, so the small card stays sharp. Like `light`, the card
+board is drawn only when something on it changes, at most about 32 times a second. The game screens pass no detail
+option, so a GPU still gets `full` and a software renderer still gets `light` as before. (A first version used
+`light` at pixel ratio 1 for the card; at 0.6 of the pixels it looked blurred in every Hall view.) The buffer is
+sized from the layout box times any magnification a 3D-transformed ancestor adds (Orbit's floating preview), so the
+browser never has to stretch it.
+
+The card is also careful about when it pays for WebGL:
+
+- It shows a code-drawn SVG placeholder (the board silhouette in the game's palette) until the canvas reports
+  `data-ready`.
+- It waits 250 ms after the card enters the viewport, then builds the scene inside `requestIdleCallback` (with a
+  `setTimeout` fallback), so a quick scroll past the card never triggers the heavy setup.
+- It stops the loop when the card is off-screen *or* when `document.visibilityState` is hidden.
+- On unmount it disposes the scene, calls `WEBGL_lose_context.loseContext()`, and removes the `<canvas>` from the
+  DOM. Strict Mode therefore gets a fresh canvas and context on every effect run.
+
+Because the preview uses the light level, it rests between moves: while the board is still it draws the initial
+frame and then stops rendering until something changes. The game screen, at full detail, keeps redrawing every
+frame so the choosable pits can pulse and the lighting can stay smooth.
+
 ### Two levels of detail
 
 The full board is a height grid of some 136,000 vertices, drawn twice a frame (the shadow map, then the picture),
