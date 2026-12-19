@@ -53,6 +53,12 @@ export type RingFrame = {
   gateGlow: number;
   /** The bulls' door standing open. */
   torilOpen?: boolean;
+  /**
+   * The Arena's optional assist ring on the sand: where the horns will
+   * cross, `closing` from 0 to 1 as the moment comes, `sweep` once it is
+   * time to sweep the cape.
+   */
+  assist?: { x: number; z: number; closing: number; sweep: boolean } | null;
   time: number;
 };
 

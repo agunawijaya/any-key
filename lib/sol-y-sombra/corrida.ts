@@ -145,14 +145,15 @@ export class Corrida {
     return a === move && b === move ? 0.4 : 1;
   }
 
-  makePass(move: MoveId, timing = 1): PassResult {
+  /** `nerve` is the Arena's extra bravery for a close, still pass (0 in Classic). */
+  makePass(move: MoveId, timing = 1, nerve = 0): PassResult {
     if (this.phase !== "pass") throw new Error(`no pass while ${this.phase}`);
     const odds = this.moveOdds(move, timing);
     const side = this.nextSide;
     const gain = this.moveGain(move);
     this.passes += 1;
     this.recentMoves.push(move);
-    this.meter.bravery += gain.bravery;
+    this.meter.bravery += gain.bravery + nerve;
     this.meter.risk += odds.goring * 6;
     let outcome: PassResult["outcome"];
     let serious = false;
@@ -216,9 +217,14 @@ export class Corrida {
     this.phase = "truth";
   }
 
-  tryFinish(finish: FinishId): FinishResult {
+  /**
+   * `timing` scales the chance of success: the Arena's measure of how well
+   * the two-step finish was timed (1 in Classic, where choosing is all).
+   */
+  tryFinish(finish: FinishId, timing = 1): FinishResult {
     if (this.phase !== "truth") throw new Error(`no finish while ${this.phase}`);
-    const odds = this.finishChance(finish);
+    const chance = this.finishChance(finish);
+    const odds = timing === 1 ? chance : { ...chance, success: Math.min(0.95, chance.success * timing) };
     this.attempts += 1;
     let outcome: FinishResult["outcome"];
     let serious = false;

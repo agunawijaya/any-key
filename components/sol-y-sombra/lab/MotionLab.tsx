@@ -7,6 +7,7 @@ import { solYSombraManifest } from "@/lib/sol-y-sombra/manifest";
 import type { PassKind } from "@/lib/sol-y-sombra/rig/choreography";
 import { Ring, type BeatRequest } from "@/lib/sol-y-sombra/rig/ring";
 import { HeroStage } from "../hero/HeroStage";
+import { ArenaPrototype } from "./ArenaPrototype";
 import { Camera } from "../render/camera";
 import { CAMERA_VIEWS, LabCamera, type CameraView } from "./labCamera";
 import { LAB_DARK, LAB_LIGHT, LabPainter } from "./labPainter";
@@ -324,7 +325,9 @@ function Workbench() {
   const shot = params.get("shot");
   const scene = params.get("scene");
   if (scene) return <ScenarioStage scene={scene} frozen={params.get("t")} />;
-  return shot ? <HeroStage shot={shot} frozen={params.get("t")} /> : <Lab />;
+  if (params.get("arena")) return <ArenaPrototype />;
+  const quality = params.get("quality");
+  return shot ? <HeroStage shot={shot} frozen={params.get("t")} style={params.get("style") === "3d" ? "3d" : "poster"} quality={quality === "low" || quality === "high" ? quality : "medium"} /> : <Lab />;
 }
 
 export function MotionLab({ docs }: { docs: DocTab[] }) {

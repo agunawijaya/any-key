@@ -4,26 +4,30 @@ import { useEffect, useRef } from "react";
 import { bannerFont, headlineFont, printFont } from "../fonts";
 import { Camera } from "../render/camera";
 import { PosterPainter } from "../styles/poster/PosterPainter";
+import type { RingStyle } from "../styles/style";
+import type { Quality } from "../styles/stylized3d/Stylized3DStyle";
 import { SHOTS } from "./shots";
+import { SHOTS_3D } from "./shots3d";
 import styles from "./HeroStage.module.css";
 
 /*
- * A stage for the hero frames: one shot, painted live in the Vintage Poster
- * style by the real rig. `?shot=veronica|crowd|shoulders` picks it; `?t=`
+ * A stage for the hero frames: one shot, painted live by the real rig in
+ * the Vintage Poster style, or with `style="3d"` in the Stylized 3D style
+ * (loaded only then). `?shot=veronica|crowd|shoulders` picks it; `?t=`
  * freezes it at a moment (the shot's own still if `t=still`).
  */
 
 const readDark = () => document.documentElement.dataset.theme === "dark";
 
-export function HeroStage({ shot: name, frozen }: { shot: string; frozen: string | null }) {
+export function HeroStage({ shot: name, frozen, style = "poster", quality = "medium" }: { shot: string; frozen: string | null; style?: "poster" | "3d"; quality?: Quality }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const shot = SHOTS[name] ?? SHOTS.veronica;
+    const shot = SHOTS[name] ?? SHOTS_3D[name] ?? SHOTS.veronica;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d")!;
-    const painter = new PosterPainter(ctx);
+    let painter: RingStyle | null = style === "3d" ? null : new PosterPainter(canvas.getContext("2d")!);
+    let disposed = false;
     const camera = new Camera();
     let state = shot.create();
     let dark = readDark();
@@ -36,7 +40,7 @@ export function HeroStage({ shot: name, frozen }: { shot: string; frozen: string
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       width = box.width;
       height = box.height;
-      painter.resize(width, height, dpr);
+      painter?.resize(width, height, dpr);
     };
     measure();
     const sizing = new ResizeObserver(measure);
@@ -52,10 +56,17 @@ export function HeroStage({ shot: name, frozen }: { shot: string; frozen: string
     const paint = () => {
       const scene = shot.compose(state, camera);
       if (view && view.length === 7) camera.look({ x: view[0], y: view[1], z: view[2] }, { x: view[3], y: view[4], z: view[5] }, view[6]);
-      painter.paint(scene, camera, dark);
+      painter?.paint(scene, camera, dark);
     };
-    // The lettering waits for its fonts, so the first frame isn't printed in a fallback face.
-    Promise.all([headlineFont, bannerFont, printFont].map((f) => document.fonts.load(`40px ${f.style.fontFamily}`))).finally(() => {
+    // The lettering waits for its fonts, so the first frame isn't printed in a fallback face; the 3D style waits for three.js.
+    const loading = style === "3d"
+      ? import("../styles/stylized3d/Stylized3DStyle").then(({ Stylized3DStyle }) => {
+          if (disposed) return;
+          painter = new Stylized3DStyle(canvas, quality);
+          measure();
+        })
+      : Promise.resolve();
+    Promise.all([loading, ...[headlineFont, bannerFont, printFont].map((f) => document.fonts.load(`40px ${f.style.fontFamily}`))]).finally(() => {
       ready = true;
       canvas.dataset.ready = "true";
     });
@@ -74,11 +85,13 @@ export function HeroStage({ shot: name, frozen }: { shot: string; frozen: string
     };
     raf = requestAnimationFrame(loop);
     return () => {
+      disposed = true;
       cancelAnimationFrame(raf);
       sizing.disconnect();
       theme.disconnect();
+      if (painter && "dispose" in painter) (painter as { dispose(): void }).dispose();
     };
-  }, [name, frozen]);
+  }, [name, frozen, style, quality]);
 
   return (
     <div className={`${styles.stage} ${headlineFont.variable} ${bannerFont.variable} ${printFont.variable}`}>
