@@ -132,6 +132,49 @@ export function recordLifeline(p: Progress, s: LifelineSummary): Progress {
   return next;
 }
 
+/** A finished Arena game, as the play screen saw it. */
+export type ArenaSummary = {
+  mode: "survival" | "endless" | "daily";
+  survived: boolean;
+  /** The round it ended in: the last round reached. */
+  round: number;
+  dashes: number;
+  /** Times the kid dashed straight under the rabbit. */
+  underLegs: number;
+  /** Landings that missed by a whisker: under the paws mid-dash, a late dash out, or saved by a burrow. */
+  closeShaves: number;
+  /** The closest any landing came without catching, in pit units. */
+  closestMiss: number;
+  daily?: { key: string; number: number; share: string };
+};
+
+/** A landing this close that misses counts as a Close Shave. */
+export const CLOSE_SHAVE = 1.7;
+
+export function recordArena(p: Progress, s: ArenaSummary): Progress {
+  const a = p.arena;
+  let next: Progress = { ...p };
+  if (s.mode === "survival") next.arena = { ...a, played: a.played + 1, survived: a.survived + +s.survived, bestRound: Math.max(a.bestRound, s.round) };
+  if (s.mode === "endless") next.arena = { ...a, played: a.played + 1, endlessBest: Math.max(a.endlessBest, s.round) };
+  if (s.mode === "daily" && s.daily) {
+    const before = p.arenaDaily[s.daily.key];
+    next.arenaDaily = {
+      ...p.arenaDaily,
+      [s.daily.key]: before ? { ...before, tries: before.tries + 1, survived: before.survived || s.survived } : { number: s.daily.number, survived: s.survived, round: s.round, tries: 1, share: s.daily.share },
+    };
+  }
+  const earn = (id: string, yes: boolean) => {
+    if (yes) next = withAchievement(next, id);
+  };
+  earn("close-shave", s.closeShaves > 0 || s.closestMiss < CLOSE_SHAVE);
+  earn("ten-rounds", s.mode === "survival" && s.survived);
+  earn("endless-25", s.mode === "endless" && s.round >= 25);
+  earn("dash-master", s.underLegs >= 3);
+  earn("never-dashed", s.mode === "survival" && s.survived && s.dashes === 0);
+  earn("daily-arena", s.mode === "daily" && s.survived);
+  return next;
+}
+
 /** The 1970s terminal's keycaps and record: a game there ended. */
 export function recordTerminal(p: Progress, outcome: "squish" | "crunch" | "ran-into" | "released", flags: { frozenTurns: number; releasedUnderRabbit: boolean }): Progress {
   let next: Progress = {

@@ -373,6 +373,20 @@ const SCREENS: Screen[] = [
       await page.waitForTimeout(800);
     },
   },
+  {
+    name: "ten-turns-arena",
+    path: "/ten-turns",
+    go: async (page) => {
+      await page.locator("label", { has: page.getByRole("radio", { name: /^Arena/ }) }).click();
+      await page.getByRole("button", { name: /^Arena Survival/ }).click();
+      await page.keyboard.down("d");
+      await page.waitForTimeout(600);
+      await page.keyboard.up("d");
+      // The rabbit's first crouch, its shadow target on the floor.
+      await page.getByText("It's crouching!").waitFor({ state: "attached", timeout: 20_000 });
+      await page.waitForTimeout(150);
+    },
+  },
   { name: "sol-y-sombra-menu", path: "/sol-y-sombra", go: (page) => page.waitForTimeout(3000) },
   {
     name: "sol-y-sombra-paseo",

@@ -1,0 +1,85 @@
+/* The Arena's own bits of the page round the pit; the rest come from the pit screen's styles. */
+
+.surface {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.rounds {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.round {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--ink-2);
+}
+
+.round[data-state="done"] {
+  background: var(--ink-2);
+}
+
+.round[data-state="now"] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.verdict {
+  align-self: center;
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.tray {
+  gap: 12px;
+}
+
+.dash {
+  min-width: 150px;
+}
+
+.meter {
+  width: 46px;
+  height: 10px;
+  border-radius: 5px;
+  border: 2px solid currentColor;
+  overflow: hidden;
+}
+
+.meter span {
+  display: block;
+  height: 100%;
+  background: var(--ink-3);
+}
+
+.dash[data-ready="true"] .meter span {
+  background: var(--tt-good, #1f8f84);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+  margin: 12px 0 0;
+}
+
+.stats div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px dashed var(--line-strong);
+  padding-bottom: 4px;
+}
+
+.stats dt {
+  color: var(--ink-2);
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 700;
+}

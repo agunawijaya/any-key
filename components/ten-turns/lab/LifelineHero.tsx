@@ -4,12 +4,13 @@ import { useEffect, useRef } from "react";
 import { bookFont, shoutFont } from "../fonts";
 import { useDarkAppearance } from "../hooks";
 import { StorybookStyle } from "../styles/storybook/StorybookStyle";
+import { ARENA_SHOTS } from "./arenaShots";
 import { HERO_SHOTS } from "./heroShots";
 import styles from "./LifelineHero.module.css";
 
 /*
- * A stage for Lifeline's hero frames: one shot, painted live by the real
- * Storybook style. `?shot=walk|stumble|haul` picks it, `?t=` freezes it at a
+ * A stage for the hero frames: one shot, painted live by the real Storybook
+ * style. `?shot=walk|stumble|haul|arena-target|arena-near` picks it, `?t=` freezes it at a
  * moment, and `?night=1` or `?night=0` overrides the collection's appearance.
  */
 
@@ -26,7 +27,7 @@ export function LifelineHero({ shot, frozen, night }: { shot: string; frozen: nu
     if (!canvas) return;
     const ctx = canvas.getContext("2d")!;
     const style = new StorybookStyle(ctx, { shout: shoutFont.style.fontFamily, book: bookFont.style.fontFamily });
-    const hero = HERO_SHOTS[shot] ?? HERO_SHOTS.walk;
+    const hero = HERO_SHOTS[shot] ?? ARENA_SHOTS[shot] ?? HERO_SHOTS.walk;
     let ready = false;
     let boardSet = false;
 

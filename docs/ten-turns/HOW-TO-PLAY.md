@@ -1,8 +1,8 @@
 # Ten Turns in the Pit: how to play
 
-Last ten turns in the pit without the rabbit landing on you, and a rope ladder comes down; or, in Lifeline, reach
-the rope your friend lowers before the light goes. Choose how to play on the game menu (Classic, Tactics or
-Lifeline), then press Play.
+Last ten turns in the pit without the rabbit landing on you, and a rope ladder comes down; in Lifeline, reach the
+rope your friend lowers before the light goes; in the Arena, run for it in real time through ten rounds of
+pounces. Choose how to play on the game menu (Classic, Tactics, Lifeline or Arena), then press Play.
 
 ## Controls
 
@@ -23,6 +23,18 @@ Lifeline), then press Play.
 | `R` / `H` | Buttons | On the results card: play again / back to the Hall |
 
 A refused step (into the wall, a rock, a stone or a rabbit) makes the cell shake and says why underneath.
+
+The Arena has controls of its own, because you run instead of stepping:
+
+| Key | Mouse, touch or gamepad | What it does |
+|---|---|---|
+| `W A S D` (by their place on the keyboard, so `Z Q S D` on AZERTY), arrows, number pad | Move the mouse: the kid runs towards the pointer, slowing as they get close. On a touch screen, put your finger where to run. A gamepad's left stick. | Run, in any direction; two keys together for a diagonal |
+| `Space`, `Shift` or number pad `0` | Left click, the Dash button, the gamepad's bottom button or a bumper | Dash |
+| `E` | Right click, the carrot button, the gamepad's left or right face button | Toss a carrot ahead of you (arenas with carrot patches) |
+| Stand still on a burrow | | Duck into it |
+| `Esc` | Pause button | Pause (leaving the window pauses too) |
+
+Nothing moves until you do: the first step starts the game.
 
 In Lifeline you click the cells themselves: the ones you can step to are ringed, and the one under the pointer says
 if it is a danger tile. Keyboard users can also Tab to a hidden button on each of those cells.
@@ -115,6 +127,39 @@ A friend has come with a rope. Get to it, hold on, and you are pulled out.
 - **Dusk.** If turn ten ends and you are still in the pit, your friend has to go home. No crunch, just a long walk
   back tomorrow.
 
+### Arena
+
+The pit in real time. You run freely; the rabbit pounces, round after round. Last **ten rounds** (about a minute)
+and you are out.
+
+- **A round.** The rabbit watches you and hops about a little. Then it **stops and stares**, its back end wiggling:
+  a warning, with no aim in it yet. Then it **crouches**, ears flat, and its **shadow target** blooms on the floor
+  where it will land, with a dotted arc from the rabbit to it. The aim is fixed the moment the crouch starts. Get out
+  of the ring before it lands.
+- **It aims ahead.** The rabbit allows for where you are running, so running in a straight line is not enough: when
+  the shadow appears, change direction.
+- **Going again.** After a landing, the card at the top right shows the chance it pounces again at once, the 1970s
+  way: 1 in 2 after the first pounce, 1 in 3 after the second, and so on. A chained pounce comes faster.
+- **The dash** carries you about two and a half lengths in a blink, and nothing can land on you while it lasts, so you
+  can dash straight under a pouncing rabbit. Then it needs a moment to come back (the meter in the tray). A dash
+  pressed a moment before it is ready still goes, and one pressed a moment after a landing that would have caught
+  you still gets you out.
+- **The rounds get harder**: the crouch before each leap gets shorter. The rabbit changes its ways too:
+
+| Rounds (Survival) | Rabbit | How it hunts |
+|---|---|---|
+| 1–3 | Plain | Aims a little ahead of you; goes again 1 in 2, then 1 in 3 |
+| 4–5 | Jumper | Quicker to crouch, and goes again more often |
+| 6–7 | Stalker | Leaps from right across the pit, but never twice in a round |
+| 8–10 | Clever | Aims where you will be, not where you are |
+
+- **Floors.** Survival picks one of four: the Open Pit, the Warren (three burrows), the Kitchen Garden (three carrot
+  patches) and Burrows and Carrots (two of each). Endless is always the Open Pit.
+- **Burrows.** Stop on one and you duck in: safe for up to three seconds. Moving climbs you out, and the burrow caves
+  in behind you. If the rabbit lands on your burrow, it caves in and you pop out beside it, unhurt. One use each.
+- **Carrots.** Run over a patch to pull up its carrot (you can carry two). Toss one and the rabbit's next pounce goes
+  for it if it can reach it: it lands on the carrot, sits munching, and that round's pouncing is over.
+
 ## Modes
 
 | Mode | What |
@@ -123,19 +168,27 @@ A friend has come with a rope. Get to it, hold on, and you are pulled out.
 | Tactics | Twenty pits in five chapters: The Pit, Burrows, Carrots, Two Rabbits, The Big One. Each pit opens when you survive the one before. |
 | Lifeline | Fifteen pits in four chapters: The Rope, Nerves, The Knight, Two of Them. Each pit opens when you get out of the one before. The first pit lets you take back a step. |
 | Daily Pit | One Tactics pit a day, the same for everyone |
+| Arena Survival | Ten rounds on one of four floors |
+| Endless Arena | Rounds without end on the open pit; the crouch keeps getting shorter. How far can you get? |
+| Daily Arena | Ten rounds a day on Normal: the floor, the order of the rabbit's ways and its luck are the same for everyone |
 | 1970s mode | The original program on a terminal: type where to be dropped, then an angle to run at (0 is east, 90 north). Every quirk is still there. |
 
 ## Settings
 
 Game settings (from the game menu or the pause menu):
 
-- **Play style**: Classic, Tactics or Lifeline.
+- **Play style**: Classic, Tactics, Lifeline or Arena.
+- **Arena difficulty**: Gentle, Normal or Fierce: how long the rabbit crouches before it leaps, and how often it goes
+  again. The Daily Arena is always Normal.
+- **Arena game speed**: Full, or Slower, which runs the whole Arena (you and the rabbit alike) at three quarters of
+  the speed. A Daily Arena played slower says so in its share line.
 - **Look**: the Spooky Storybook. Three more styles are coming.
 - **The rabbit's plan** (Tactics): always shown, only while you hold `I`, or never.
 - **Confirm steps** (Lifeline): step at once, or wait for `Enter` (or the same step chosen again) before going.
 - **Keyboard**: QWERTY, AZERTY or QWERTZ, so the eight letters form the same square on yours.
 - **Animation speed**: relaxed, normal or brisk.
-- **Motion**: as your device, reduced (no camera moves, slow motion or shaking) or full.
+- **Motion**: as your device, reduced (no camera moves, slow motion or shaking) or full. The Arena's camera never
+  moves anyway; reduced also turns off its slow-motion moment after a near miss.
 - **Sound**: on or off. The top bar's sound button mutes everything.
 - **Forget my data**: clears this game's records and keycaps; your collection-wide settings stay.
 
@@ -155,8 +208,12 @@ Lifeline pits give three medals too:
 
 Every Lifeline pit can be done with all three at once.
 
+The Arena has no medals: you last ten rounds or you don't. Its results card counts your near misses, dashes, dashes
+under the rabbit and the closest landing that missed.
+
 Records keep Classic's games, releases, squishes, crunches and best run, every pit's best medals in both campaigns,
-your Daily Pits and your games on the terminal.
+the Arena's survivals, furthest round and Endless best, your Daily Pits and Daily Arenas, and your games on the
+terminal.
 
 ## Daily
 
@@ -165,9 +222,14 @@ the same for everyone. Before it is offered, a search checks it is fair: from th
 survives between 70 % and 92 % of the time. Try it as often as you like. The share button
 copies a line with your turns, tools and medals, no spoilers; it always describes your first try of the day.
 
+With the Arena chosen, the menu offers the **Daily Arena** instead: ten rounds on Normal, its floor and the order of
+the rabbit's ways drawn from the day's number. The rabbit's luck (when it goes again, where it hops) comes from the
+same stream of rolls for everyone, so how it plays out depends only on how you run. Its share line gives the rounds
+and near misses, with a square for each round: green clear, yellow a near miss, red caught.
+
 ## Achievements
 
-Eighteen keycaps for the Keyring, two of them secret:
+Twenty-four keycaps for the Keyring, two of them secret:
 
 | Keycap | How |
 |---|---|
@@ -187,6 +249,12 @@ Eighteen keycaps for the Keyring, two of them secret:
 | Steady Nerves | Get out of a pit with a jumpy friend without a single yank |
 | Wrong Way, Rabbit | Get out while a guarding rabbit waits on the far side of the pit |
 | All the Way Up | Get out of every Lifeline pit |
+| Close Shave | In the Arena, let a pounce land a whisker away from you |
+| Ten Rounds | Survive all ten rounds of an Arena Survival |
+| Twenty-Five and Counting | Reach round 25 in Endless Arena |
+| Dash Master | Dash right under the rabbit three times in one Arena game |
+| Never Dashed | Survive an Arena Survival without dashing once |
+| Daily Arena | Survive a Daily Arena |
 | ??? | Secret: something about the 1970s program |
 | ??? | Secret: something else about the 1970s program |
 
@@ -198,6 +266,9 @@ Eighteen keycaps for the Keyring, two of them secret:
 - A carrot is worth a whole turn. Toss it so the rabbit has to go away from you to get it.
 - A stone between you and the rabbit, on the line it will pounce along, is a turn in the bank, and the next turn
   the rabbit has to go round it.
+- Arena: keep to the middle. Near the wall there is only one way to run.
+- Arena: walk out of the ring if you can and keep the dash for chained pounces, which come too fast to walk.
+- Arena: the clever rabbit lands where you are going. Turn sharply the moment its shadow appears, or stop dead.
 - In Classic the drop matters less than you would think, because the rabbit is placed fairly after it. Halfway out
   on a diagonal is a shade better than the very middle: about 60 % with perfect play, against 55 %.
 - In Lifeline, head for where the rope **will** be, not where it is: aim for a number you can reach in time.

@@ -158,7 +158,9 @@ its bugs fixed and its luck made fair, or twenty Tactics pits in five chapters, 
 next pounce will land and you have rocks, burrows, tunnels, carrots, stones and a bobble hat that saves you once. Or
 play Lifeline, fifteen pits where a nervous friend walks the rim with a rope: every cell a rabbit could land on is
 painted on the floor, a Knight lands in an L and a Long-ear three in a line, and you have ten turns to reach the rope
-before the light goes. There is a shareable Daily Pit, proved fair before it is offered, and a 1970s mode that runs the original turn for
+before the light goes. Or play the Arena, in real time: run round the pit while the rabbit crouches and its shadow
+blooms where it will land, dash under its pounces, and last ten rounds, or as many as you can in Endless. There is a
+shareable Daily Pit, proved fair before it is offered, a Daily Arena, and a 1970s mode that runs the original turn for
 turn on a green terminal, the bug that drags you to the middle row included. It is all drawn as a picture book in
 Canvas 2D: a sunny meadow in the light theme, a moonlit pit with fireflies in the dark. The docs are in
 `docs/ten-turns/`.
@@ -243,8 +245,8 @@ lib/long-memory/     Same Trick Twice: three rule sets, the 1978 program, the Le
 components/long-memory/ Same Trick Twice menu, WebGL2 board and seed physics, Memory Book, match screen, 1970s terminal
 lib/over-short/      Over / Short: ballistic models, engagements, Classic, Campaign missions, Field Artillery, duel, Daily Barrage, the 1970s terminals, bots, progress
 components/over-short/ Over / Short menus, firing screens, Canvas 2D battlefield and observer's view, duel, terminals, eras, sound
-lib/ten-turns/       Ten Turns in the Pit: the 1970s program, Classic, the Tactics engine, 20 pits, Lifeline and its 15 pits, solvers, Daily Pit, progress
-components/ten-turns/ Ten Turns in the Pit menu, pit and Lifeline screens, choreography, the style layer and the Storybook, 1970s terminal
+lib/ten-turns/       Ten Turns in the Pit: the 1970s program, Classic, the Tactics engine, 20 pits, Lifeline and its 15 pits, the Arena's real-time rules, solvers, Daily Pit, progress
+components/ten-turns/ Ten Turns in the Pit menu, pit, Lifeline and Arena screens, choreography, the style layer and the Storybook, 1970s terminal
 lib/sol-y-sombra/    Sol y Sombra: the 1978 program, the Classic corrida, the crowd's verdict, bots, the plaza, the crowd, progress
 lib/sol-y-sombra/rig/ Sol y Sombra's rig: IK skeletons, booked footsteps, the bull, the cloth cape, passes and beats
 components/sol-y-sombra/ Sol y Sombra menu, the afternoon and its HUD, the stage and director, the Vintage Poster style, sound, 1970s terminal
@@ -289,7 +291,7 @@ npm run check:lander     # 1979 maths; every world, mission, Daily Drop and Free
 npm run check:two-humps  # Two Humps' balance against its targets, every Expedition leg, the Daily, and the 1982 program's numbers
 npm run check:long-memory # Same Trick Twice's rule sets, the 1978 program against PC-BASIC recordings, the Learner, the Scholar, every Daily Endgame
 npm run check:over-short # Over / Short's models against the 1973 formula and the lag rule, every Campaign mission and Field Artillery shoot winnable, the duel's balance, every Daily Barrage, the 1970s terminals against PC-BASIC runs
-npm run check:ten-turns  # Ten Turns' 1970s module against the program, the survival tables, every pit and Daily Pit survivable, Lifeline's proofs and targets
+npm run check:ten-turns  # Ten Turns' 1970s module against the program, the survival tables, every pit and Daily Pit survivable, Lifeline's proofs and targets, the Arena's difficulty
 npm run check:sol-y-sombra # Sol y Sombra's 1970s formulas and quirks, the cards' odds against the engine, every bull and crew winnable
 npm run check:dart-dare  # Dart Dare's meter against the 1978 chances at every skill, Clutch against pure strategies, the 1978 program's quirks
 npm run build:soundfont -- path/to/MuseScore_General.sf3   # rebuild public/soundfont/bopbox.sf3

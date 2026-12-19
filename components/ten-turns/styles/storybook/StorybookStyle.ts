@@ -9,6 +9,7 @@ import { type Cell, inCircle, keyOf } from "@/lib/ten-turns/geometry";
 import type { PitCamera, Point3 } from "../../scene/camera";
 import { type BoardView, type KidView, type LifelineView, type RabbitView, type RescuerView, type SceneFrame, type Spot, standingKid } from "../../scene/view";
 import type { PitStyle, ReleaseMoment, ScreenSpot } from "../style";
+import { dashTrail, furWhoosh, heldBreath, shadowTarget } from "./arenaMarks";
 import { castShadow, circlingStars, critters, dustPuff, landingShadow, motionLines, paperFinish, softEllipse } from "./fx";
 import { bobbleHat, drawKid, STANDING, type KidPose } from "./kid";
 import { shout } from "./lettering";
@@ -144,6 +145,10 @@ export class StorybookStyle implements PitStyle {
     return inCircle(cell, this.shape.lattice) ? cell : null;
   }
 
+  floorAt(x: number, y: number): Spot {
+    return this.current.toPlane(x, y, 0);
+  }
+
   /* ---------- A frame ---------- */
 
   render(frame: SceneFrame) {
@@ -188,8 +193,11 @@ export class StorybookStyle implements PitStyle {
       const p = at(l.at);
       landingShadow(ctx, look, p, p.scale * l.size, l.closeness);
     }
+    const arena = frame.arena;
+    if (arena?.target) shadowTarget(ctx, look, camera, arena.target, t, arena.still);
     if (frame.kid && frame.kid.pose !== "hidden") this.kidShadow(frame.kid);
     for (const r of frame.rabbits) this.rabbitShadow(r);
+    if (arena?.dash) dashTrail(ctx, look, camera, arena.dash, 1.1 * this.size.kid);
     if (frame.kid && look.night && frame.kid.pose !== "hidden") this.lanternPool(frame.kid);
     // The rabbit's intent sits under the figures, so its arc seems to leave from behind the rabbit.
     for (const i of frame.marks.intents) {
@@ -221,6 +229,7 @@ export class StorybookStyle implements PitStyle {
       const p = at(s.at, s.lift);
       circlingStars(ctx, look, p, p.scale * s.size, t, 4);
     }
+    if (arena?.whoosh) furWhoosh(ctx, look, camera, arena.whoosh, 0.9 * this.size.kid);
     for (const f of frame.effects.flying) {
       if (f.kind === "hat") this.flyingHat(at(f.at, f.lift), f.spin);
       else carrot(ctx, look, at(f.at, f.lift), f.lift, f.spin);
@@ -233,6 +242,7 @@ export class StorybookStyle implements PitStyle {
     this.drawLayer("foreground", frame.zoom);
     if (friend?.near) this.drawFriend(friend, t);
     critters(ctx, look, this.width, this.height, t, look.night ? 16 : 5);
+    if (arena && arena.slow > 0 && frame.kid) heldBreath(ctx, look, this.width, this.height, arena.slow, at(frame.kid.at, 0.8 * this.size.kid));
     if (frame.effects.dusk) this.duskFalls(frame.effects.dusk);
     if (frame.effects.blackout > 0) this.blackout(frame);
     if (frame.effects.burp) this.burp(frame.effects.burp);
@@ -344,6 +354,9 @@ export class StorybookStyle implements PitStyle {
     ctx.translate(p.x, p.y);
     const s = p.scale * this.size.kid;
     ctx.scale((s * kid.facing) / Math.sqrt(kid.squash), s * kid.squash);
+    // Running leans into the run; a dash throws the whole kid forward.
+    const lean = kid.pose === "run" ? 0.22 : kid.pose === "dash" ? 0.42 : 0;
+    if (lean) ctx.transform(1, 0, -lean, 1, 0, 0);
     drawKid(ctx, this.look, kidPose(kid, time, grip));
     ctx.restore();
   }
@@ -641,6 +654,13 @@ function kidPose(kid: KidView, time: number, grip: KidPose["hands"] | null = nul
       return { ...base, hands: { left: { x: -0.42, y: -0.62 }, right: { x: 0.5, y: -1.2 + Math.sin(time * 8) * 0.06 } }, legs: "sit", wind: { x: 0.25, y: 0.1 } };
     case "cheer":
       return { ...base, hands: { left: { x: -0.62, y: -1.62 + Math.sin(time * 6) * 0.05 }, right: { x: 0.64, y: -1.66 - Math.sin(time * 6) * 0.05 } }, wind: { x: 0.55, y: 0.1 } };
+    case "run": {
+      // Arms pumping against the legs, the scarf streaming behind.
+      const stride = Math.sin(time * 13);
+      return { ...base, legs: "run", stride, hands: { left: { x: -0.24 - stride * 0.2, y: -0.5 + stride * 0.14 }, right: { x: 0.3 + stride * 0.2, y: -0.5 - stride * 0.14 } }, wind: { x: -1, y: 0.35 } };
+    }
+    case "dash":
+      return { ...base, legs: "dash", hands: { left: { x: -0.56, y: -0.5 }, right: { x: 0.48, y: -0.86 } }, wind: { x: -1.2, y: 0.4 } };
     case "hauled":
       // Both arms up, the mittens one behind the other on the rope; off the floor the knees bend and the legs dangle.
       return { ...base, hands: grip ?? { left: { x: HAULED_GRIP.x - GRIP_SPREAD, y: HAULED_GRIP.y }, right: { x: HAULED_GRIP.x + GRIP_SPREAD, y: HAULED_GRIP.y } }, armsUp: true, legs: kid.lift > 0.05 ? "dangle" : "stand", stride: Math.sin(time * 4), wind: { x: 0.15, y: -0.6 } };

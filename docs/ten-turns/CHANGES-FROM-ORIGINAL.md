@@ -43,6 +43,11 @@ the same chain odds, the same blind drop and the same one-in-317 squish.
   wobbles and turns back, and who yanks the rope up when a rabbit lands beside it; the bobble hat, good for one
   landing; dusk after ten turns; the haul. Fifteen pits in four chapters, each proved escapable with all three medals,
   and the first one a tutorial with a step you can take back.
+- **The Arena**, the game in real time, which a 1970s terminal could never have done: the kid runs freely, the
+  rabbit telegraphs every pounce (it stares, then crouches while its shadow target blooms where it will land) and the
+  original's chain odds, 1 in (k + 1), decide whether it goes again, shown after each landing. A dash with a cooldown
+  that can slip under a pounce; a rabbit that changes its ways round by round; burrows and carrots on some floors;
+  Survival (ten rounds), Endless and the Daily Arena; three difficulties and a slower game speed.
 - **Classic's fair start**: the rabbit placed after the drop, never somewhere perfect play could not survive.
 - **The Daily Pit**: one Tactics pit a day, generated from the day's number and checked for fairness, with a share
   line.
@@ -50,7 +55,7 @@ the same chain odds, the same blind drop and the same one-in-317 squish.
 - **The Spooky Storybook**: the pit, the kid, the rabbit, the pounce, the squish and the release drawn in code, by day
   and by moonlight; for Lifeline, the friend on the rim with their rope and lantern, a russet Knight and a long-eared
   grey rabbit, danger tiles, footprints and the haul; sound for every moment.
-- **Eighteen keycaps** in the Keyring, records, settings, light and dark, keyboard, mouse and touch.
+- **Twenty-four keycaps** in the Keyring, records, settings, light and dark, keyboard, mouse, touch and gamepad.
 
 ## Left out
 

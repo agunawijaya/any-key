@@ -83,4 +83,8 @@
   .styleBlurb {
     font-size: 13px;
   }
+  /* Four ways to play don't all fit with their blurbs on a short screen: only the chosen one keeps its line. */
+  .style[data-checked="false"] .styleBlurb {
+    display: none;
+  }
 }

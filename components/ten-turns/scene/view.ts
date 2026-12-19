@@ -20,8 +20,11 @@ export type KidView = {
   /** Height above the floor, in pit units: falling at the drop, hopping between cells. */
   lift: number;
   mood: Mood;
-  /** stand, a step in progress, cowering, falling at the drop, sitting (on a squashed rabbit), cheering, hidden in a burrow, holding the rope to be hauled out. */
-  pose: "stand" | "step" | "cower" | "fall" | "sit" | "cheer" | "hidden" | "hauled";
+  /**
+   * stand, a step in progress, cowering, falling at the drop, sitting (on a squashed rabbit), cheering, hidden in a
+   * burrow, holding the rope to be hauled out; Arena's running and dashing.
+   */
+  pose: "stand" | "step" | "cower" | "fall" | "sit" | "cheer" | "hidden" | "hauled" | "run" | "dash";
   facing: 1 | -1;
   hat: boolean;
   /** Where the eyes look, -1 to 1 each way. */
@@ -148,6 +151,23 @@ export type DangerView = { kind: RabbitKind; cells: Cell[]; nip: Cell[] };
 
 export type LifelineView = { rescuer: RescuerView; rope: RopeView; footprints: FootprintView[]; danger: DangerView[] };
 
+/** Arena's marks: where the rabbit will land, the kid's dash, the fur of a near miss. */
+export type ArenaView = {
+  /**
+   * The shadow target: `bloom` runs 0 to 1 while the rabbit crouches, `fall` 0 to 1 through its leap; `radius` is
+   * the circle drawn, in pit units.
+   */
+  target: { at: Spot; from: Spot; bloom: number; fall: number; radius: number } | null;
+  /** A dash: from where it started to where the kid is, fading as `strength` goes to 0. */
+  dash: { from: Spot; to: Spot; strength: number } | null;
+  /** A near miss: fur flying at `at`, blown along `away`; `age` runs 0 to 1. */
+  whoosh: { at: Spot; away: Spot; age: number } | null;
+  /** 0 to 1: the held breath of a slow-motion moment. */
+  slow: number;
+  /** Reduced motion: the marks hold still instead of turning and pulsing. */
+  still: boolean;
+};
+
 export type SceneFrame = {
   time: number;
   board: BoardView;
@@ -159,6 +179,8 @@ export type SceneFrame = {
   zoom: { factor: number; focus: Spot };
   /** Lifeline only: the friend, the rope and what the rabbits threaten. */
   lifeline?: LifelineView;
+  /** Arena only: the shadow target, the dash and the near miss. */
+  arena?: ArenaView;
 };
 
 export const noMarks = (): MarksView => ({ intents: [], reachable: [], hover: null, targets: [], rustle: null, refused: null });

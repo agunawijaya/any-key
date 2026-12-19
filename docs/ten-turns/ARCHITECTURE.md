@@ -24,6 +24,8 @@ flowchart LR
         lifeline[lifeline.ts<br/>Lifeline's engine]
         lpits[lifelinePits.ts<br/>15 pits]
         lsolver[lifelineSolver.ts<br/>lifelinePolicy.ts]
+        arena[arena.ts<br/>the Arena's rules]
+        aplans[arenaPlans.ts<br/>arenaBot.ts]
     end
     subgraph play["components/ten-turns (play)"]
         root[TenTurns.tsx<br/>screens]
@@ -32,6 +34,8 @@ flowchart LR
         terminal[Terminal1970s.tsx<br/>desk1970s.ts]
         choreo[play/choreography.ts<br/>play/director.ts]
         lbeats[play/lifelineBeats.ts<br/>play/lifelineScene.ts]
+        ascreen[ArenaScreen.tsx]
+        ascene[play/arenaScene.ts<br/>arenaLoop.ts, arenaInput.ts]
         canvas[usePitCanvas.ts]
         view[scene/view.ts<br/>scene/camera.ts]
     end
@@ -39,7 +43,10 @@ flowchart LR
         iface[style.ts<br/>index.ts]
         storybook[storybook/]
     end
-    root --> pitscreen & terminal & lscreen
+    root --> pitscreen & terminal & lscreen & ascreen
+    ascreen --> arena & ascene
+    aplans --> arena
+    ascene --> view
     pitscreen --> tactics & choreo
     lscreen --> lifeline & lbeats
     lbeats --> choreo & view
@@ -73,13 +80,18 @@ flowchart LR
 | `lib/ten-turns/lifelinePits.ts` | Lifeline's four chapters and fifteen pits, as data |
 | `lib/ten-turns/lifelineSolver.ts` | Exact search for the quickest escape, with the hat kept on, without a yank, or by a deadline |
 | `lib/ten-turns/lifelinePolicy.ts` | The three stand-in players for the checks: sensible, risk-taker, careless |
+| `lib/ten-turns/arena.ts` | The Arena's rules: the kid, the dash, the rabbit's round, floors, the roster, one fixed tick at a time |
+| `lib/ten-turns/arenaPlans.ts` | Survival's floor from a seed, Endless's roster, the Daily Arena from the day's number |
+| `lib/ten-turns/arenaBot.ts` | The stand-in player for the Arena's checks, with a person's reaction time |
 | `lib/ten-turns/manifest.ts` | The Hall card, keycaps, trivia |
 | `components/ten-turns/TenTurns.tsx` | The game shell, its screens, the canvas, the menu's attract loop, ambience |
 | `components/ten-turns/PitScreen.tsx` | A game in the pit: phases, input, pads, tools, HUD, results |
 | `components/ten-turns/LifelineScreen.tsx` | A Lifeline pit: steps by click, key or hidden pad, the tray (hat, rope, the tiles' legend, take back), results |
+| `components/ten-turns/ArenaScreen.tsx` | An Arena game: the clock in the painter, the round card, the odds card, the dash and carrot tray, results and share |
+| `components/ten-turns/play/arenaScene.ts`, `arenaLoop.ts`, `arenaInput.ts` | The Arena's `SceneFrame` and sounds from the rules' state and events; the fixed-tick clock; keys, pointer and gamepad |
 | `components/ten-turns/ChapterMap.tsx`, `campaigns.tsx` | The chapter map for either campaign, and the two campaigns' pits as the map shows them |
 | `components/ten-turns/play/lifelineBeats.ts`, `lifelineScene.ts` | Lifeline's beats (step, hops, bonk, crouch, walk, yank, haul, dusk) and its `SceneFrame` from the rules' state |
-| `components/ten-turns/lab/`, `app/ten-turns/lab/page.tsx` | The lab: Lifeline's hero frames, painted live (`/ten-turns/lab?shot=walk\|stumble\|haul\|two\|long-ear&t=&night=`) |
+| `components/ten-turns/lab/`, `app/ten-turns/lab/page.tsx` | The lab: Lifeline's and the Arena's hero frames, painted live (`/ten-turns/lab?shot=walk\|stumble\|haul\|two\|long-ear\|arena-target\|arena-near&t=&night=`) |
 | `components/ten-turns/play/` | `choreography.ts` (beats for every moment), `director.ts` (the beat queue), `keys.ts`, `demo.ts` |
 | `components/ten-turns/scene/` | `view.ts` (the `SceneFrame` contract), `camera.ts` (the pit's perspective) |
 | `components/ten-turns/styles/` | `style.ts` (the interface), `index.ts` (the list), `storybook/` (the one style so far) |
@@ -99,6 +111,9 @@ stateDiagram-v2
     Menu --> Chapters: Play (Tactics)
     Chapters --> Pit: a pit
     Menu --> Daily: Daily Pit
+    Menu --> Arena: Arena Survival, Endless or Daily Arena
+    Arena --> Arena: again
+    Arena --> Menu: game menu
     Menu --> Terminal: 1970s mode
     Menu --> Records
     Menu --> Settings
@@ -133,6 +148,35 @@ stateDiagram-v2
     Busy --> Over: squish, crunch or released
     Over --> [*]
     note right of Busy: Space or a click finishes the beats at once
+```
+
+An Arena game (`ArenaScreen.tsx`); the rabbit's round runs inside Playing:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Waiting
+    Waiting --> Playing: the first move, dash or click
+    Playing --> Paused: Esc, the pause button, or leaving the window
+    Paused --> Playing: Resume
+    Playing --> Ending: caught, or ten rounds survived
+    Ending --> Over: the crunch or the cheer plays out
+    Over --> [*]
+```
+
+```mermaid
+stateDiagram-v2
+    [*] --> Watch
+    Watch --> Hop: a little harmless hop
+    Hop --> Watch
+    Watch --> Tense: stops and stares
+    Tense --> Crouch: aim fixed, shadow target shows
+    Crouch --> Leap: the window is up
+    Leap --> Odds: lands
+    Leap --> Eat: lands on a carrot
+    Odds --> Tense: goes again
+    Odds --> Rest: sits back
+    Eat --> Rest
+    Rest --> Watch: next round
 ```
 
 The rules have already decided everything by the time a beat starts: `act` then `rabbitsTurn` then `endTurn` run at
@@ -187,6 +231,63 @@ the hat (`keepHat`), that cause a yank (`steady`) or that end too late (`by`), w
 rope's earliest spot in time; the **risk-taker** does the same but spends the hat on a one-rabbit tile when that
 meets the rope two turns sooner; the **careless** player steps straight for the rope's current cell, avoiding only
 danger tiles. Each breaks ties at random, so many games of one pit stand for many people.
+
+## The Arena's engine
+
+`arena.ts` holds a mutable `ArenaState`, changed in place by `stepArena(state, input, rand)` one tick (1/120 s) at a
+time. The state holds:
+
+- the plan: mode, difficulty, floor and roster;
+- the round, the kid and the rabbit;
+- burrows, patches and tossed carrots;
+- a pending catch, held open for the coyote window;
+- the outcome and the stats.
+
+The screen and the checks drive the same function, so a game is a pure function of the plan, the stream of
+`rand` draws and the input on each tick. The numbers, and why they are what they are, are in ADR 0034 and NOTES.md.
+
+**The kid** has no inertia: they move at `RUN_SPEED` times the input, clamped to the pit.
+
+- **A dash** goes at `DASH.speed` for `DASH.time`. Nothing lands on a dashing kid. Dashing past the rabbit's body
+  counts as *under its legs*, once per pounce.
+- **Walking into the rabbit** slides the kid round its body.
+- **Burrows:** stopping on an open one hides the kid for `BURROW_HOLD` seconds. Moving, dashing or time running out
+  climbs them out, and the burrow caves in.
+
+**The rabbit's round** runs watch, hop and tense, then:
+
+- **crouch:** the aim is taken now, from `aimPoint`, and is the shadow target;
+- **leap:** the airtime is `flightTime` of the distance;
+- **land.**
+
+At the landing, in order:
+
+1. A burrow under it caves in. A kid hiding in it pops out beside it, unhurt.
+2. A carrot under it is eaten, and the round's pouncing ends.
+3. A kid within `CATCH_RADIUS` who isn't dashing or hidden opens the coyote window. A dash inside it saves them;
+   otherwise they are caught.
+4. A miss within `NEAR_RADIUS` is a near miss.
+5. Then the odds: one roll against `chainChance`.
+
+**The kinds** (`HUNTERS`) differ in lead, reach, tensing time and chain odds. `rosterAt(plan, round)` gives the kind
+for each round. `TUNING` and `windowFor` give the crouch's length by difficulty and round.
+
+**Plans** (`arenaPlans.ts`):
+
+- **Survival** draws one of the four floors from a seed.
+- **Endless** uses the open pit and a 400-round roster that keeps turning over.
+- **The Daily Arena** draws its floor and the order of the middle eight kinds from the day's number, and plays on
+  Normal with `dailyArenaSeed` as its luck.
+
+**The screen.** The canvas's painter is the clock (`play/arenaLoop.ts`):
+
+1. It reads the controls once (`play/arenaInput.ts`).
+2. It runs whole ticks for the frame's time, times the slow-motion scale, times the game speed.
+3. It hands each tick's events to the presenter (`play/arenaScene.ts`).
+
+The presenter turns events into sounds, dust, shouts and the toss's flight. It turns state into poses: the rabbit
+sits, stares with a wiggle, crouches flat, leaps or munches; the kid stands, runs with a bob, dashes, cowers or
+hides. `timeScale` slows the clock to 0.28 for 0.55 s after a near miss, unless motion is reduced.
 
 ## The rabbit models
 
@@ -250,6 +351,7 @@ Game settings and stored with the save, and records, pits and dailies never depe
 | `rescuer.ts` | Lifeline's friend on the rim: hair puffs and headband, plum duffle coat, yellow scarf, coiled rope, lantern; front and back views; faces and poses (idle peek, walk, whoa, yank, haul, relief) |
 | `rope.ts` | The rope's path in the world (over the lip, down the wall, across the floor), its sag and sway, pulled up when yanked, hidden where the wall is; the knot |
 | `tiles.ts` | Danger tiles (wash, hatching per rabbit, dashed nip ring), the gold rope cell, the numbered rope spots, footprints on the grass, the ring under each figure |
+| `arenaMarks.ts` | The Arena's marks: the shadow target (an ink blot that blooms inside a dashed ring that closes up solid in the leap, four sighting ticks), the dotted pounce arc, the dash's speed strokes, the near miss's fur and wind, and the held breath (the colour drained from the page's edges) |
 | `figure.ts`, `paint.ts`, `look.ts` | The inking technique (outline, fill, shade crescent, rim light), colour helpers and noise, the day and night palettes |
 
 Lifeline boards set `layout: "lifeline"`: `pitShape` makes a shallower bowl with an inked cell grid and room above
@@ -257,6 +359,10 @@ the far rim for the friend, and `SIZES` draws every figure about a cell and a th
 The friend's poses come from `friendPose` in `StorybookStyle.ts`; the Knight and Long-ear wear `look.coats`, the
 Long-ear with longer ears (`RabbitPose.ears`). The colours of the tiles, the rope cell and the footprints are
 `look.marks`, and the friend's are `look.friend`, each for day and night.
+
+The Arena sets `arena` on its frames (`ArenaView` in `scene/view.ts`) and asks for the kid's `run` and `dash` poses:
+the kid leans into the run (a skew in `drawKid`), their knees come up in turn, and a dash throws them forward with one
+leg kicked out behind. Its board is the Tactics layout with radius 7 (`ARENA_PIT`), so everyone is drawn bigger.
 
 The camera (`scene/camera.ts`) is a small perspective camera looking down at 54 degrees. The backdrop is painted once
 into an offscreen canvas per size, appearance and pit; every frame draws it, then the floor marks, then the upright
@@ -295,7 +401,8 @@ mute and volume apply: a meadow bed (a moving breeze, birds by day, crickets by 
 rustle, sting (before the first pounce of a turn), again (before each chained pounce), squish, crunch, chime, bonk,
 toss, dig, pop and munch, and Lifeline's footsteps (two soft scuffs), creak (the rope pulled tight), whoa (a
 wordless squeak that slides up and tumbles down), haul (a thump and a rising chord) and dusk (a falling hum and a
-far-off hoot). The choreography cues them by name (`SoundName`), so a style never plays sound.
+far-off hoot). The Arena adds dash (a quick rush of torn air), near (a bright startled stab over the rush of fur) and
+`tension(round)`, a heartbeat under the round that quickens from 66 beats a minute to over 110 by round ten. The choreography cues them by name (`SoundName`), so a style never plays sound.
 
 ## Kit integration
 
@@ -317,10 +424,18 @@ far-off hoot). The choreography cues them by name (`SoundName`), so a style neve
   cores (1,000 games per Lifeline pit and player); `--quick` for less.
 - `tests/unit/ten-turns-lifeline.test.ts`: every Lifeline rule (landing patterns, the crouch and the nip, the warning
   before a stumble, the yank reach and backoff, one hop on the rope, dusk, the hat, medals, replay).
+- `tests/unit/ten-turns-arena.test.ts`: the Arena's rules (input within a tick, the dash, its buffer, the coyote
+  window, slipping under a landing, chain odds, the shrinking window, the roster, carrots, burrows, replay, the Daily
+  Arena's plan).
+- The Arena's section of `check:ten-turns`: a stand-in with a person's reaction time survives each difficulty about
+  as often as aimed, the dash is worth at least 15 points, a game lasts about a minute, Endless ends sooner on
+  harder settings, every early Daily Arena is fair.
 - `tests/unit/ten-turns-detokenize.test.ts`: the detokenizer.
 - `tests/e2e/ten-turns.spec.ts` (config `playwright.ten-turns.config.ts`, port 3220): Classic, Tactics and Lifeline
   by mouse and by keyboard alone, tools, the drop, the Daily, the terminal, settings and every way out; Lifeline's
   refused step, take-back, Enter to confirm, and its screenshots at 1280 × 720 and 1920 × 1080 by day and night.
+- The Arena's e2e tests: by keyboard (nothing moves until you do, pause mid-pounce), by mouse (pointer-follow, click
+  to dash, caught, R to play again), every way out, and screenshots at both sizes by day and night.
 - `npm run shots` covers every screen at 1280 × 720 and 1920 × 1080 in both appearances.
 
 ## Known limits
@@ -332,3 +447,7 @@ far-off hoot). The choreography cues them by name (`SoundName`), so a style neve
 - One style ships in 10a; the other three are listed as coming.
 - Lifeline has no daily yet: its pits are tuned by hand from the search in NOTES.md, and a daily would need that
   search (about a second a pit) to run in the browser with the same targets.
+- The Arena's difficulty is proved by a stand-in, not a solver: its survival rates are upper bounds for people. Its
+  stand-in ignores burrows and carrots, so the floors with them are proved only to be no harder than the open pit.
+- A Daily Arena depends on the frame rate only through whole ticks: the same input on the same ticks replays the same
+  game, but two people running the same way at different frame rates read the controls on different ticks.

@@ -45,6 +45,8 @@ export interface PitStyle {
   project(spot: Spot, lift?: number): ScreenSpot;
   /** The whole-number cell under a screen point, or null outside the pit. */
   cellAt(x: number, y: number): Cell | null;
+  /** The floor point under a screen point, anywhere on the floor's plane: Arena's pointer steers by it. */
+  floorAt(x: number, y: number): Spot;
   /** Lets go of what it holds. */
   dispose(): void;
 }

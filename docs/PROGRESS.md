@@ -12,7 +12,7 @@ This file is excluded from formatters (`.prettierignore`) so parallel sessions d
 | Two Humps | `two-humps` | Playable | 6 of 6 | 15 (5 common, 7 rare, 3 legendary) | Daily Crossing, numbered from 2026-10-09 | 03 two-humps (2026-10-09) |
 | Same Trick Twice | `long-memory` | Playable | 6 of 6 | 11 (5 common, 4 rare, 2 legendary) | Daily Endgame, numbered from 2026-10-09 | 09a long-memory light preview (2026-12-12) |
 | Over / Short | `over-short` | Playable | 6 of 6 | 20 (5 common, 12 rare, 3 legendary) | Daily Barrage, numbered from 2026-10-10 | 07b over-short (2026-10-11) |
-| Ten Turns in the Pit | `ten-turns` | Playable | 6 of 6 | 18 (6 common, 9 rare, 3 legendary) | Daily Pit, numbered from 2026-10-10 | 10d ten-turns Lifeline (2026-12-05) |
+| Ten Turns in the Pit | `ten-turns` | Playable | 6 of 6 | 24 (9 common, 11 rare, 4 legendary) | Daily Pit and Daily Arena, numbered from 2026-10-10 | 10b ten-turns Arena (2026-12-19) |
 | Sol y Sombra | `sol-y-sombra` | Playable | 6 of 6 | 8 (3 common, 4 rare, 1 legendary; 1 secret) | None yet (the Daily in 11c) | 11a sol-y-sombra (2026-10-10) |
 | Dart Dare | `dart-dare` | Playable | 6 of 6 | 13 (5 common, 6 rare, 2 legendary; 1 secret) | Daily Dare, numbered from 2026-12-07 | 04b dart-dare venues (2026-12-07) |
 | Flipwire | `flipwire` | Playable | 6 of 6 | 17 (6 common, 8 rare, 3 legendary; 1 secret) | Daily Wiring, numbered from 2026-12-07 | 08a–08c flipwire (2026-12-07) |
@@ -151,7 +151,12 @@ prompts. Items it did fix are not listed.
 - Without a graphics card the squish runs at 32 to 37 frames a second while its zoomed backdrop is repainted.
 - The release scene (surviving a pit) is not in `npm run shots`: reaching it takes a whole game; the hero frames in
   `docs/ten-turns/media/hero/` show it.
-- The Arena play style (real time) is prompt 10b; three more looks are prompt 10c.
+- Arena (10b): the real-time play style, with Survival, Endless and the Daily Arena. Its difficulty is set by a
+  stand-in with a person's reaction time: 90 % on Normal, 61 % on Fierce, and a game lasts about a minute (ADR 0034,
+  NOTES). By the owner's wish the Arena's camera never moves. Three more looks are prompt 10c, and they will need to
+  draw the Arena's shadow target and the run and dash poses.
+- Arena frame rate on the dev build at 1920 × 1080: 43 to 56 frames a second, about the same as Classic with the kid in
+  the pit measured the same way.
 - Lifeline (10d): fifteen pits, each proved escapable with all three medals; the sensible stand-in player gets out
   88, 73, 60 and 51 % of the time by chapter (targets 85, 70, 60, 50). Rules changed from the prompt by simulation
   are in ADR 0017. No Daily Lifeline yet: its pits come from a search that would have to run in the browser.

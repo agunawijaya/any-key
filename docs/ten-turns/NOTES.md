@@ -241,6 +241,71 @@ By chapter, against the prompt's targets for the sensible player:
 Every pit can be escaped with all three medals at once (Out, Quick and Hat On), and no stand-in player was caught
 in any of these games. In Odd Couple and Two Minds the risk-taker does no better than the sensible player.
 
+### The Arena
+
+The Arena (prompt 10b) is the game in real time. Its rules are `lib/ten-turns/arena.ts`, one fixed tick of 1/120 s
+at a time; ADR 0034 records them. Nothing can be solved here, so the difficulty is set with a stand-in player
+(`arenaBot.ts`) that has a person's slowness:
+
+- **Reaction:** it sees the pit as it was a reaction time ago, drawn afresh for every pounce between 0.2 and 0.32 s.
+- **Steering:** it steers up to 0.25 radians off where it means to.
+- **Between pounces:** it circles the rabbit at about five lengths, keeping off the wall.
+- **Escaping:** when the shadow target is under it, it runs straight out of it, or along the wall if the wall is in
+  the way.
+- **Dashing:** only when it believes walking won't get it out in time.
+
+It never panics and never misjudges, so people will do worse than it: its rates are upper bounds.
+
+**How the numbers were found.** The first prototype gave the rabbit 0.75 s of crouch before the leap, plus a leap of
+about half a second. The stand-in survived every game, because running on the spot round the rabbit outpaced its aim
+and a reaction at 0.25 s left plenty of time.
+
+Three changes made it a game:
+
+- The aim was fixed at the start of the crouch, with no tracking during it.
+- The rabbit was made to lead the kid's running.
+- The crouch was shortened round by round.
+
+Stage one then showed a 97 % survival on Normal against the plain rabbit alone. The roster (the jumper, the stalker
+and the clever one) made it easier still, since the stalker never chains. Shortening the windows again to 0.45 s
+(round 1) and 0.2 s (round 10) on Normal, and widening the catch to 1.35 lengths, gave the numbers below. The ring
+drawn on the floor is 15 % wider than the catch.
+
+The full check plays 400 Survival games per line, 80 Endless games per difficulty, and 120 games on each of the first
+12 Daily Arenas:
+
+| Survival | Stand-in survives ten rounds |
+|---|---|
+| Gentle | 99.5 % |
+| Normal | 90.3 % |
+| Normal, slower reactions (0.3 to 0.42 s) | 77.5 % |
+| Normal, never dashing | 65.5 % |
+| Fierce | 61.3 % |
+
+- **A game:** a Survival game lasts 64 s on average, within the 60 to 90 s the prompt asked for.
+- **Endless:** the stand-in reaches round 116 on Gentle (Endless is near endless there, by design), round 22 on Normal
+  and round 14 on Fierce. Twenty-Five and Counting is out of reach of most Normal runs, as a legendary keycap should be.
+- **Daily Arenas:** the hardest of the first 12 was survived 80 % of the time.
+
+**Why about 90 % on Normal.** The stand-in plays the way a calm, practised player does. A first-time player loses
+some games to panic and to running into the wall, so for them Normal is a game they can expect to win within a few
+tries. Fierce is for people who have learned to turn sharply when the clever rabbit's shadow appears. Gentle
+(crouches from 0.65 s down to 0.38 s, chains less often) and the slower game speed are for everyone else.
+
+**Feel:**
+
+- **Input:** it is read once per animation frame and acts on that frame's first tick, so a press shows within the
+  same frame.
+- **No inertia.**
+- **The dash:** it goes 2.55 lengths in 0.15 s.
+- **The dash buffer:** a press up to 0.12 s before the cooldown ends still dashes.
+- **The coyote window:** 0.08 s after a landing that would catch, which is ten ticks.
+- **Under the paws:** a landing while dashing counts as the closest near miss, not a catch.
+
+**Frame rate.** The dev build at 1920 × 1080 on the development laptop runs 43 to 56 frames a second. Classic's pit
+with the kid in it, measured the same way, runs 49 to 60. Both draw about a hundred fills and strokes a frame, and
+the main thread is idle 86 % of the time, so the limit is the dev build and the GPU, not the Arena's code.
+
 ## Regression checks
 
 `npm run check:ten-turns` (`scripts/check-ten-turns.ts`, about 50 to 100 s on eight cores; `--quick` for a faster pass):
@@ -257,7 +322,12 @@ in any of these games. In Odd Couple and Two Minds the risk-taker does no better
 - Lifeline: every pit escapable with the hat on and with all three medals; neither the sensible nor the careless
   player ever caught; each chapter's sensible rate within 8 points of its target (85, 70, 60, 50 %) and the careless
   rate at least 20 points lower (1,000 games a pit; 200 with `--quick`).
+- The Arena: the stand-in survives Normal within 6 points of 91 %, slower reactions less often but at least 65 %, never
+  dashing at least 15 points lower, Gentle at least 97 %, Fierce between 40 % and 75 %; Survival lasts 55 to 90 s;
+  Endless ends sooner on harder settings and lasts 15 to 45 rounds on Normal; each of the first 12 Daily Arenas at
+  least 70 % (400 games a line; 120 with `--quick`).
 - `tests/unit/ten-turns-lifeline.test.ts`: every Lifeline rule.
+- `tests/unit/ten-turns-arena.test.ts`: every Arena rule.
 - `tests/unit/ten-turns-detokenize.test.ts`: the detokenizer on a hand-made program.
 
 ## Open questions

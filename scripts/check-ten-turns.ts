@@ -4,7 +4,9 @@
  * start, the Tactics solver against the engine, proof that every campaign
  * pit and a run of Daily Pits can be survived with good play, and Lifeline:
  * every pit escapable with all three medals, and the stand-in players'
- * escape rates near each chapter's target.
+ * escape rates near each chapter's target; and the Arena: a stand-in with a
+ * person's reaction time survives each difficulty about as often as aimed,
+ * the dash matters, a game lasts a minute or so, and Endless gets harder.
  *
  *   npx tsx scripts/check-ten-turns.ts          (everything, in parallel)
  *   npx tsx scripts/check-ten-turns.ts --quick  (fewer games per pit)
@@ -13,6 +15,9 @@
 import { availableParallelism } from "node:os";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { createRng } from "@/lib/kit/rng";
+import { type ArenaPlan, arenaPlan, type ArenaState, startArena, stepArena } from "@/lib/ten-turns/arena";
+import { type BotSkill, createArenaBot, HUMAN } from "@/lib/ten-turns/arenaBot";
+import { dailyArenaPlan, endlessPlan } from "@/lib/ten-turns/arenaPlans";
 import { classicStart, FAIR_FLOOR, playTurn as classicTurn, rabbitAfterDrop, type ClassicState, checkMove } from "@/lib/ten-turns/classic";
 import { dailyPitFor, FAIR_START, TOO_EASY } from "@/lib/ten-turns/daily";
 import { cellsInCircle, type Cell, DIRECTIONS, inCircle, kingDistance } from "@/lib/ten-turns/geometry";
@@ -132,6 +137,7 @@ async function main() {
   checkSimulations();
   checkClassic();
   checkSolverAgainstEngine();
+  checkArena();
   const results = await workers;
   checkLifeline(results.filter((r) => r.lifeline));
   for (const r of results.filter((x) => !x.lifeline)) {
@@ -408,6 +414,63 @@ function checkSolverAgainstEngine() {
     check(worst < 2e-4, `${plan.id} (${plan.rabbits[0].temperament}): solver and engine agree on every sampled position`, `largest gap ${worst.toExponential(1)}`);
   }
   console.log(`     Daily Pits are kept between ${pct(FAIR_START)} and ${pct(TOO_EASY)} solved fairness`);
+}
+
+/* ---------- The Arena ---------- */
+
+const ARENA_GAMES = quick ? 120 : 400;
+
+/** Plays a plan to its end with a stand-in player; Endless stops at round 200. */
+function arenaGame(plan: ArenaPlan, skill: BotSkill, seed: string): ArenaState {
+  const rng = createRng(`check/arena/${seed}`);
+  const state = startArena(plan, rng.float);
+  const bot = createArenaBot(skill, createRng(`check/arena/${seed}/bot`).float);
+  while (!state.outcome && state.round < 200) stepArena(state, bot(state), rng.float);
+  return state;
+}
+
+function arenaRate(plan: ArenaPlan, skill: BotSkill, label: string, games = ARENA_GAMES) {
+  let won = 0;
+  let time = 0;
+  for (let i = 0; i < games; i++) {
+    const s = arenaGame(plan, skill, `${label}/${i}`);
+    if (s.outcome === "survived") {
+      won++;
+      time += s.time;
+    }
+  }
+  return { rate: won / games, time: won ? time / won : 0 };
+}
+
+function checkArena() {
+  console.log("\nArena (a stand-in reacting in 0.2 to 0.32 s; it never panics, so people do worse)");
+  const slowSkill: BotSkill = { ...HUMAN, reaction: { min: 0.3, max: 0.42 } };
+  const noDash: BotSkill = { ...HUMAN, dashes: false };
+  const normal = arenaRate(arenaPlan("survival", "normal"), HUMAN, "normal");
+  const slow = arenaRate(arenaPlan("survival", "normal"), slowSkill, "slow");
+  const undashed = arenaRate(arenaPlan("survival", "normal"), noDash, "no-dash");
+  const gentle = arenaRate(arenaPlan("survival", "gentle"), HUMAN, "gentle");
+  const fierce = arenaRate(arenaPlan("survival", "fierce"), HUMAN, "fierce");
+  check(near(normal.rate, 0.91, 0.06), "Normal: the stand-in survives ten rounds about 91% of the time", pct(normal.rate));
+  check(slow.rate < normal.rate && slow.rate >= 0.65, "Normal: slower reactions survive less often, but most of the time", pct(slow.rate));
+  check(normal.rate - undashed.rate >= 0.15, "Normal: never dashing costs at least 15 points", `without the dash ${pct(undashed.rate)}`);
+  check(gentle.rate >= 0.97, "Gentle: almost always survived", pct(gentle.rate));
+  check(fierce.rate >= 0.4 && fierce.rate <= 0.75, "Fierce: survived between 40% and 75% of the time", pct(fierce.rate));
+  check(normal.time >= 55 && normal.time <= 90, "a Survival game lasts about a minute", `${normal.time.toFixed(0)} s on average`);
+
+  const endlessGames = quick ? 30 : 80;
+  const endless = (["gentle", "normal", "fierce"] as const).map((d) => {
+    let rounds = 0;
+    for (let i = 0; i < endlessGames; i++) rounds += arenaGame(endlessPlan(d), HUMAN, `endless/${d}/${i}`).round;
+    return rounds / endlessGames;
+  });
+  check(endless[0] > endless[1] && endless[1] > endless[2], "Endless: harder settings end sooner", endless.map((r) => r.toFixed(1)).join(" / ") + " rounds (gentle / normal / fierce)");
+  check(endless[1] >= 15 && endless[1] <= 45, "Endless on Normal lasts 15 to 45 rounds on average", `${endless[1].toFixed(1)} rounds`);
+
+  const days = quick ? 4 : 12;
+  let worst = 1;
+  for (let day = 1; day <= days; day++) worst = Math.min(worst, arenaRate(dailyArenaPlan(day), HUMAN, `daily/${day}`, quick ? 60 : 120).rate);
+  check(worst >= 0.7, `every Daily Arena of the first ${days} survived by the stand-in at least 70% of the time`, `hardest day ${pct(worst)}`);
 }
 
 if (!isMainThread) parentPort!.postMessage(runJob(workerData as Job));

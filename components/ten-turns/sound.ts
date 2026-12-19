@@ -7,7 +7,9 @@ import type { SoundName } from "./play/choreography";
  * for what happens in the pit: steps, landings, the rustle of grass, the
  * sting before a pounce, the squish, the crunch, the chime of release, and
  * Lifeline's friend on the rim: soft footsteps, the rope creaking tight, a
- * squeaky "whoa" when they wobble, the thump of the haul.
+ * squeaky "whoa" when they wobble, the thump of the haul. The Arena adds a
+ * dash's whoosh, a sting for a near miss, and a tension bed: a low heartbeat
+ * that quickens and rises round by round.
  * Everything runs through the collection's effects bus, so the top bar's
  * mute and the volume setting apply. Nothing plays before the player has
  * pressed something, as browsers require.
@@ -17,6 +19,8 @@ export type PitSound = {
   play(name: SoundName): void;
   /** The meadow bed, by day or by night; null stops it. */
   ambience(mode: "day" | "night" | null): void;
+  /** The Arena's heartbeat for a round (quicker and higher as rounds go by); null stops it. */
+  tension(round: number | null): void;
   stop(): void;
 };
 
@@ -25,6 +29,7 @@ export function pitSound(): PitSound {
   let noise: AudioBuffer | null = null;
   let bed: { stop: () => void; mode: "day" | "night" } | null = null;
   let chirps = 0;
+  let pulse: { round: number; timer: number } | null = null;
 
   const ready = () => {
     if (!isSoundOn()) return null;
@@ -141,6 +146,17 @@ export function pitSound(): PitSound {
       hiss(0, 0.25, "lowpass", 400, 0.22);
       [392, 523.25, 659.25].forEach((f, i) => tone(0.2 + i * 0.09, 0.7, "sine", f, f, 0.13));
     },
+    // A dash: air torn past the ears, a quick falling rush.
+    dash: () => {
+      hiss(0, 0.22, "bandpass", 2600, 0.2, 0.9);
+      hiss(0.03, 0.18, "highpass", 4200, 0.08, 0.7);
+    },
+    // A near miss: a bright startled stab over the rush of fur going by.
+    near: () => {
+      tone(0, 0.18, "triangle", 988, 1319, 0.12);
+      tone(0, 0.18, "triangle", 1047, 1397, 0.09);
+      hiss(0.02, 0.35, "bandpass", 1500, 0.14, 0.6);
+    },
     // Dusk: a low falling hum and an owl-ish hoot, far off.
     dusk: () => {
       tone(0, 1.2, "sine", 220, 147, 0.12);
@@ -193,8 +209,24 @@ export function pitSound(): PitSound {
     };
   };
 
+  /** One beat of the heart, a double thump, pitched up a little each round. */
+  const heartbeat = (round: number) => {
+    const base = 52 + Math.min(round, 20) * 2.2;
+    tone(0, 0.16, "sine", base * 1.6, base, 0.22);
+    tone(0.17, 0.14, "sine", base * 1.4, base * 0.9, 0.14);
+  };
+
   return {
     play: (name) => effects[name](),
+    tension(round) {
+      if (pulse?.round === round) return;
+      if (pulse) window.clearInterval(pulse.timer);
+      pulse = null;
+      if (round === null) return;
+      // From a resting 66 beats a minute to over 110 by the tenth round; Endless keeps climbing to a limit.
+      const every = 60000 / (66 + Math.min(round - 1, 14) * 5);
+      pulse = { round, timer: window.setInterval(() => isSoundOn() && heartbeat(round), every) };
+    },
     ambience(mode) {
       if (bed?.mode === mode) return;
       bed?.stop();
@@ -203,6 +235,8 @@ export function pitSound(): PitSound {
     stop() {
       bed?.stop();
       bed = null;
+      if (pulse) window.clearInterval(pulse.timer);
+      pulse = null;
     },
   };
 }

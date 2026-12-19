@@ -11,7 +11,7 @@ export const tenTurnsManifest: GameManifest = {
   sessionMinutes: [2, 8],
   tagline: "It's fluffy. It's hungry. It's faster than you.",
   blurb:
-    "You, a round pit and one very hungry rabbit. Last ten turns as the 1970s game put right, read its pounces through twenty pits of Tactics, or race for the rope a nervous friend lowers from the rim.",
+    "You, a round pit and one very hungry rabbit. Last ten turns as the 1970s game put right, read its pounces through twenty pits of Tactics, race for the rope a nervous friend lowers from the rim, or run and dash through ten real-time rounds in the Arena.",
   inspiredBy: { originalTitle: "Man-Eating Rabbit", file: "RABBIT.BAS", author: "Philip Stanway", publisher: "Creative Computing", year: 1979 },
   palette: ["#c4572e", "#23324a", "#f1d9a6"],
   accent: "#c4572e",
@@ -23,7 +23,7 @@ export const tenTurnsManifest: GameManifest = {
     { value: "8", label: "directions" },
     { value: "10", label: "pit radius" },
   ],
-  modes: ["Classic", "Tactics", "Lifeline", "Daily Pit", "1970s mode"],
+  modes: ["Classic", "Tactics", "Lifeline", "Arena", "Daily Pit", "Daily Arena", "1970s mode"],
   moonsName: "styles",
   moons: ["Spooky Storybook", "Gladiator Arena (coming)", "1970s Graph Paper (coming)", "Sci-Fi Lab (coming)"],
   trivia: [
@@ -54,5 +54,11 @@ export const tenTurnsManifest: GameManifest = {
     { id: "steady-nerves", title: "Steady Nerves", hint: "Get out of a pit with a jumpy friend without a single yank", tier: "common" },
     { id: "wrong-way", title: "Wrong Way, Rabbit", hint: "Get out while a guarding rabbit waits on the far side of the pit", tier: "rare" },
     { id: "all-the-way-up", title: "All the Way Up", hint: "Get out of every Lifeline pit", tier: "legendary" },
+    { id: "close-shave", title: "Close Shave", hint: "In the Arena, let a pounce land a whisker away from you", tier: "common" },
+    { id: "ten-rounds", title: "Ten Rounds", hint: "Survive all ten rounds of an Arena Survival", tier: "common" },
+    { id: "endless-25", title: "Twenty-Five and Counting", hint: "Reach round 25 in Endless Arena", tier: "legendary" },
+    { id: "dash-master", title: "Dash Master", hint: "Dash right under the rabbit three times in one Arena game", tier: "rare" },
+    { id: "never-dashed", title: "Never Dashed", hint: "Survive an Arena Survival without dashing once", tier: "rare" },
+    { id: "daily-arena", title: "Daily Arena", hint: "Survive a Daily Arena", tier: "common" },
   ],
 };

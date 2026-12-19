@@ -57,9 +57,32 @@ export function GameSettings({ progress, onBack }: { progress: Progress; onBack:
               { value: "classic", label: "Classic" },
               { value: "tactics", label: "Tactics" },
               { value: "lifeline", label: "Lifeline" },
+              { value: "arena", label: "Arena" },
             ]}
-            hint="Arena, the real-time escape, is on its way."
             onChange={(v) => set("playStyle", v)}
+          />
+          <Segmented
+            name="arena-difficulty"
+            legend="Arena difficulty"
+            hint="How long the rabbit crouches before it leaps, and how often it goes again. The Daily Arena is always Normal."
+            value={s.arenaDifficulty}
+            choices={[
+              { value: "gentle", label: "Gentle" },
+              { value: "normal", label: "Normal" },
+              { value: "fierce", label: "Fierce" },
+            ]}
+            onChange={(v) => set("arenaDifficulty", v)}
+          />
+          <Segmented
+            name="arena-speed"
+            legend="Arena game speed"
+            hint="Slower runs the whole Arena, you and the rabbit alike, at three quarters of the speed."
+            value={s.arenaSpeed}
+            choices={[
+              { value: "full", label: "Full" },
+              { value: "slow", label: "Slower" },
+            ]}
+            onChange={(v) => set("arenaSpeed", v)}
           />
           <Segmented
             name="confirm-moves"

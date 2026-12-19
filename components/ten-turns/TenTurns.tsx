@@ -5,12 +5,16 @@ import { GameShell } from "@/components/kit/GameShell";
 import { useReducedMotion } from "@/components/kit/hooks";
 import { useShell } from "@/components/kit/shell-context";
 import type { DocTab } from "@/components/kit/Story";
-import { recordGame, recordLifeline, type GameSummary, type LifelineSummary } from "@/lib/ten-turns/awards";
+import { dailyDate } from "@/lib/kit/daily";
+import type { ArenaPlan } from "@/lib/ten-turns/arena";
+import { dailyArenaPlan, endlessPlan, survivalPlan } from "@/lib/ten-turns/arenaPlans";
+import { recordArena, recordGame, recordLifeline, type ArenaSummary, type GameSummary, type LifelineSummary } from "@/lib/ten-turns/awards";
 import { LIFELINE_CHAPTERS, LIFELINE_PITS } from "@/lib/ten-turns/lifelinePits";
 import { tenTurnsManifest } from "@/lib/ten-turns/manifest";
 import { CHAPTERS, PITS } from "@/lib/ten-turns/pits";
 import { updateProgress, useProgress } from "@/lib/ten-turns/progress";
 import type { PitPlan } from "@/lib/ten-turns/tactics";
+import { ArenaScreen } from "./ArenaScreen";
 import { lifelinePits, tacticsPits } from "./campaigns";
 import { ChapterMap } from "./ChapterMap";
 import { bookFont, shoutFont } from "./fonts";
@@ -40,6 +44,7 @@ type Screen =
   | { kind: "pit"; game: PitGame; key: number }
   | { kind: "lifeline"; index: number; key: number }
   | { kind: "daily"; key: number }
+  | { kind: "arena"; plan: ArenaPlan; daily?: { key: string; number: number }; key: number }
   | { kind: "terminal" }
   | { kind: "records" }
   | { kind: "settings" };
@@ -51,6 +56,9 @@ const SHORTCUTS = [
   { keys: "I (hold)", does: "Tactics: see the rabbit's plan, when it's set to show on request" },
   { keys: "Space", does: "Skip the rabbits' moves; Lifeline: stay where you are" },
   { keys: "U", does: "Lifeline's first pit: take back a step" },
+  { keys: "W A S D", does: "Arena: run (the arrows, the number pad, the mouse or a gamepad's stick work too)" },
+  { keys: "Space / Shift", does: "Arena: dash (a click does too)" },
+  { keys: "E", does: "Arena: toss a carrot (a right click does too)" },
 ];
 
 export function TenTurns({ docs }: { docs: DocTab[] }) {
@@ -84,7 +92,7 @@ function Game() {
   }, [attract, reduced, setPainter]);
 
   // The meadow's sound bed plays during a game, by day or by night.
-  const inPit = screen.kind === "pit" || screen.kind === "daily" || screen.kind === "lifeline";
+  const inPit = screen.kind === "pit" || screen.kind === "daily" || screen.kind === "lifeline" || screen.kind === "arena";
   useEffect(() => {
     sound.ambience(inPit && shell.tab === "play" ? (dark ? "night" : "day") : null);
   }, [dark, inPit, shell.tab, sound]);
@@ -95,11 +103,20 @@ function Game() {
   const record = useCallback((summary: GameSummary) => updateProgress((p) => recordGame(p, summary)), []);
   const recordRope = useCallback((summary: LifelineSummary) => updateProgress((p) => recordLifeline(p, summary)), []);
   const startRope = useCallback((index: number) => setScreen({ kind: "lifeline", index, key: Date.now() }), []);
+  const recordRound = useCallback((summary: ArenaSummary) => updateProgress((p) => recordArena(p, summary)), []);
+  const difficulty = progress.settings.arenaDifficulty;
+  const startSurvival = useCallback(() => setScreen({ kind: "arena", plan: survivalPlan(difficulty, String(Date.now())), key: Date.now() }), [difficulty]);
+  const startEndless = useCallback(() => setScreen({ kind: "arena", plan: endlessPlan(difficulty), key: Date.now() }), [difficulty]);
+  const startDailyArena = useCallback(() => {
+    const today = dailyDate(new Date(), tenTurnsManifest.daily?.epoch);
+    setScreen({ kind: "arena", plan: dailyArenaPlan(today.number), daily: { key: today.key, number: today.number }, key: Date.now() });
+  }, []);
   const play = useCallback(() => {
     const style = progress.settings.playStyle;
-    if (style === "classic") startPit({ kind: "classic" });
+    if (style === "arena") startSurvival();
+    else if (style === "classic") startPit({ kind: "classic" });
     else setScreen({ kind: style === "lifeline" ? "ropes" : "chapters" });
-  }, [progress.settings.playStyle, startPit]);
+  }, [progress.settings.playStyle, startPit, startSurvival]);
   const nextPit = (plan: PitPlan) => {
     const index = PITS.findIndex((p) => p.id === plan.id);
     const next = PITS[index + 1];
@@ -114,7 +131,8 @@ function Game() {
         <Menu
           progress={progress}
           onPlay={play}
-          onDaily={() => setScreen({ kind: "daily", key: Date.now() })}
+          onEndless={startEndless}
+          onDaily={() => (progress.settings.playStyle === "arena" ? startDailyArena() : setScreen({ kind: "daily", key: Date.now() }))}
           onTerminal={() => setScreen({ kind: "terminal" })}
           onRecords={() => setScreen({ kind: "records" })}
           onSettings={() => setScreen({ kind: "settings" })}
@@ -162,6 +180,20 @@ function Game() {
           onMenu={toMenu}
           onAgain={() => startPit(screen.game)}
           onNext={screen.game.kind === "tactics" ? () => nextPit((screen.game as { plan: PitPlan }).plan) : undefined}
+        />
+      )}
+      {screen.kind === "arena" && (
+        <ArenaScreen
+          key={screen.key}
+          plan={screen.plan}
+          daily={screen.daily}
+          canvas={canvas}
+          settings={progress.settings}
+          onRecord={recordRound}
+          onSound={sound.play}
+          onTension={sound.tension}
+          onMenu={toMenu}
+          onAgain={() => setScreen({ ...screen, plan: screen.plan.mode === "survival" ? survivalPlan(difficulty, String(Date.now())) : screen.plan, key: Date.now() })}
         />
       )}
       {screen.kind === "daily" && <DailyScreen key={screen.key} canvas={canvas} canvasSize={size} onRecord={record} onSound={sound.play} onMenu={toMenu} onAgain={() => setScreen({ kind: "daily", key: Date.now() })} />}

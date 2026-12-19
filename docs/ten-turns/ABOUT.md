@@ -16,7 +16,7 @@ It starts with the drop. In Classic you choose where to be dropped without knowi
 on it and it is flattened, and the pit is yours. In Tactics you see a patch of grass rustling and can try for it, or
 drop well away.
 
-There are three ways to play, chosen on the game menu and in Game settings:
+There are four ways to play, chosen on the game menu and in Game settings:
 
 - **Classic** is the 1970s game with its bugs fixed and its luck made fair. Drop in blind, then last ten turns with
   nothing but your feet. The rabbit is placed after your drop, anywhere that good play still survives at least four
@@ -31,7 +31,11 @@ There are three ways to play, chosen on the game menu and in Game settings:
   is your friend: they wobble and turn back, and a rabbit landing right by the rope makes them yank it up. Fifteen
   pits in four chapters, with a Knight that lands in an L and a Long-ear that jumps three in a line.
 
-A fourth way, the **Arena**, a real-time escape, is on its way.
+- **Arena** takes the turns away. You run freely round a smaller pit while the rabbit hunts you in real time:
+  it watches, stops and stares, then crouches with its ears flat while its shadow blooms on the floor where it will
+  land. Get out of the ring, or dash straight under it. After each landing the odds of it going again show at the top
+  of the page, 1 in 2, then 1 in 3, just as in 1979, and a second pounce comes quicker than the first. Ten rounds is
+  about a minute; Endless goes on until it gets you, and the Daily Arena is the same ten rounds for everyone.
 
 ## What's new
 
@@ -43,12 +47,16 @@ A fourth way, the **Arena**, a real-time escape, is on its way.
 - **Lifeline**: a goal at last. A nervous friend with a rope, danger tiles you can read at a glance, a bobble hat
   that takes one landing for you, and the haul: the rope goes taut, you are pulled up the wall in four tugs and the
   rabbit's last snap closes on the empty cell under your boots. Every pit proved escapable with all three medals.
+- **The Arena**: the 1970s chain of pounces in real time. A shadow target that blooms under your feet, a dash that
+  slips under the rabbit, a breath of slow motion when it misses by a whisker and its fur flies past, a heartbeat
+  that quickens round by round, and a rabbit that changes its ways: plain, jumper, stalker, then the clever one that
+  aims where you are going. Burrows to duck into and carrots to throw on some floors.
 - **A fair Classic**: the 1970s rules without the bug that drags you to the middle, and no start that perfect play
   could not survive.
-- **The Daily Pit**: one Tactics pit a day, the same for everyone, checked for fairness before it is offered.
+- **The Daily Pit** and **the Daily Arena**: one Tactics pit and ten Arena rounds a day, the same for everyone.
 - **1970s mode**: the original program's rules and numbers on a green terminal, quirk for quirk, with a plotter
   beside it that shows where everyone really is.
-- **Eighteen keycaps** in the Keyring, records, sound, light and dark, mouse, keyboard and touch.
+- **Twenty-four keycaps** in the Keyring, records, sound, light and dark, mouse, keyboard, touch and gamepad.
 
 The full list is in [CHANGES-FROM-ORIGINAL.md](CHANGES-FROM-ORIGINAL.md).
 

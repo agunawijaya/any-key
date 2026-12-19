@@ -21,12 +21,12 @@ export type KidPose = {
    * the mittens close round the cord well above the hat, one over the other.
    */
   armsUp?: boolean;
-  legs: "stand" | "sit" | "spread" | "climb" | "dangle";
+  legs: "stand" | "sit" | "spread" | "climb" | "dangle" | "run" | "dash";
   /** The scarf's tail streams this way: x sideways, y up when falling. */
   wind: Pt;
   /** Seen from behind, climbing. */
   back: boolean;
-  /** Climbing gait, -1 to 1: above 0 the left foot steps up, below 0 the right. */
+  /** Climbing or running gait, -1 to 1: above 0 the left foot steps up, below 0 the right. */
   stride?: number;
   /** False once the rabbit has snatched the bobble hat. */
   hat?: boolean;
@@ -106,6 +106,18 @@ function legParts(legs: KidPose["legs"], stride = 0): { legs: Part[]; boots: Par
         boots: [ellipse(-0.12, -0.03 + kick, 0.08, 0.115, 0.45), ellipse(0.14, -0.08 - kick, 0.08, 0.115, -0.45)],
       };
     }
+    case "run": {
+      // Running towards the facing side: the knees take turns coming up and forward, the other leg pushing back.
+      const left = runningLeg(-1, Math.max(0, stride), Math.max(0, -stride));
+      const right = runningLeg(1, Math.max(0, -stride), Math.max(0, stride));
+      return { legs: [left.leg, right.leg], boots: [left.boot, right.boot] };
+    }
+    case "dash":
+      // Flat out: the front leg reaching, the back one kicked out straight behind.
+      return {
+        legs: [limb([{ x: -0.08, y: -0.4 }, { x: -0.27, y: -0.27 }, { x: -0.46, y: -0.2 }], () => 0.13, 10), limb([{ x: 0.1, y: -0.4 }, { x: 0.33, y: -0.33 }, { x: 0.4, y: -0.12 }], () => 0.13, 10)],
+        boots: [ellipse(-0.52, -0.22, 0.13, 0.07, -0.9), ellipse(0.45, -0.07, 0.14, 0.075, 0.15)],
+      };
     case "climb": {
       // Left and right take turns stepping up a rung.
       const left = climbingLeg(-1, Math.max(0, stride));
@@ -118,6 +130,14 @@ function legParts(legs: KidPose["legs"], stride = 0): { legs: Part[]; boots: Par
         boots: [ellipse(-0.15, -0.05, 0.13, 0.075, -0.1), ellipse(0.15, -0.05, 0.13, 0.075, 0.1)],
       };
   }
+}
+
+/** One running leg: `up` lifts its knee forward, `back` pushes its foot out behind. */
+function runningLeg(side: -1 | 1, up: number, back: number) {
+  const hip = { x: side * 0.1, y: -0.4 };
+  const knee = { x: side * 0.08 + up * 0.24 - back * 0.08, y: -0.22 - up * 0.17 };
+  const foot = { x: side * 0.08 + up * 0.14 - back * 0.3, y: -0.08 - up * 0.2 - back * 0.1 };
+  return { leg: limb([hip, knee, foot], () => 0.13, 10), boot: ellipse(foot.x + 0.02, foot.y + 0.03, 0.13, 0.075, side * 0.1 - back * 0.5 + up * 0.2) };
 }
 
 const coatShape = (): Part =>

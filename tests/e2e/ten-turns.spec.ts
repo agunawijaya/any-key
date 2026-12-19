@@ -8,7 +8,7 @@ import { open, pauseItems, seed } from "./helpers";
 import { dropByClick, pit, playToTheEnd, quiet, results, ROUTE, stepPads, withSettings } from "./ten-turns-helpers";
 
 /*
- * Ten Turns in the Pit, end to end: Classic, Tactics and Lifeline by mouse
+ * Ten Turns in the Pit, end to end: Classic, Tactics, Lifeline and the Arena by mouse
  * and by keyboard alone, the drop, a squish, the tools, the Daily Pit, the
  * 1970s terminal, settings, records and every way out. Under reduced motion the
  * rabbit's turns take a moment, so whole games are quick.
@@ -48,7 +48,9 @@ test.describe("Ten Turns in the Pit", () => {
     await open(page, ROUTE);
     await expect(page.getByRole("banner").getByRole("button", { name: "Back to the Hall" })).toBeVisible();
     for (const mode of [/^Play Classic/, /^Daily Pit/, /^1970s mode/, /^Records$/, /^Game settings$/]) await expect(page.getByRole("button", { name: mode })).toBeVisible();
-    await expect(page.getByRole("radio", { name: /^Arena/ })).toBeDisabled();
+    await choose(page, /^Arena/);
+    for (const mode of [/^Arena Survival/, /^Endless Arena/, /^Daily Arena #\d+/]) await expect(page.getByRole("button", { name: mode })).toBeVisible();
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await page.keyboard.press("Escape");
     await expect(page).toHaveURL(/\/$/);
   });
@@ -418,6 +420,94 @@ test.describe("Ten Turns in the Pit: Lifeline", () => {
         await page.keyboard.press("d");
         await yourTurn(page, 2);
         await page.screenshot({ path: join(folder, `lifeline-${theme}-${width}.png`) });
+        await context.close();
+      }
+    }
+  });
+});
+
+test.describe("Ten Turns in the Pit: Arena", () => {
+  test("Arena by keyboard: nothing moves until you do, then the rounds go by and a pounce can be paused mid-air", async ({ page }) => {
+    await seed(page, withSettings({ playStyle: "arena", arenaDifficulty: "gentle" }));
+    await open(page, ROUTE);
+    await page.getByRole("button", { name: /^Arena Survival/ }).click();
+    await expect(page).toHaveURL(/#play$/);
+    await expect(page.getByRole("status")).toContainText("Move to begin");
+    await page.waitForTimeout(1500);
+    await expect(page.getByText("of 10")).toBeVisible();
+    // Circle the pit on the keys, dashing now and then, until the rabbit crouches.
+    const keys = ["d", "w", "a", "s"];
+    let crouched = false;
+    for (let i = 0; i < 40 && !crouched; i++) {
+      await page.keyboard.down(keys[i % 4]);
+      if (i % 3 === 0) await page.keyboard.press("Space");
+      await page.waitForTimeout(250);
+      await page.keyboard.up(keys[i % 4]);
+      crouched = (await page.getByText("It's crouching!").count()) > 0;
+    }
+    expect(crouched).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: "Paused" })).toBeVisible();
+    expect(await pauseItems(page)).toEqual(["Resume", "Start again", "How to play", "Settings", "Game menu", "Back to the Hall"]);
+    await pauseMenu(page).getByRole("button", { name: "Resume" }).click();
+    await expect(page.getByRole("dialog", { name: "Paused" })).toHaveCount(0);
+  });
+
+  test("Arena by mouse: the kid follows the pointer, a click dashes, and standing still gets you caught", async ({ page }) => {
+    await seed(page, withSettings({ playStyle: "arena" }));
+    await open(page, ROUTE);
+    await page.getByRole("button", { name: /^Arena Survival/ }).click();
+    const box = (await pit(page).boundingBox())!;
+    await page.mouse.move(box.width * 0.62, box.height * 0.55);
+    await page.mouse.down();
+    await page.mouse.up();
+    await expect(page.getByRole("status")).not.toContainText("Move to begin");
+    await expect(page.getByRole("button", { name: /^Dash/ })).toBeVisible();
+    // Then stand still and let the rabbit come.
+    await expect(results(page)).toBeVisible({ timeout: 90_000 });
+    await expect(results(page)).toContainText(/Crunch\.|Ten rounds!/);
+    await page.keyboard.press("r");
+    await expect(results(page)).toHaveCount(0);
+    await expect(page.getByRole("status")).toContainText("Move to begin");
+  });
+
+  test("Arena: every way out (browser Back, the pause menu, the results card)", async ({ page }) => {
+    await seed(page, withSettings({ playStyle: "arena" }));
+    await open(page, ROUTE);
+    await page.getByRole("button", { name: /^Endless Arena/ }).click();
+    await page.keyboard.press("d");
+    await page.goBack();
+    await page.getByRole("alertdialog").getByRole("button", { name: /Keep playing/ }).click();
+    await expect(page.getByRole("dialog", { name: "Paused" })).toBeVisible();
+    await pauseMenu(page).getByRole("button", { name: "Game menu" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Leave" }).click();
+    await expect(page.getByRole("button", { name: /^Endless Arena/ })).toBeVisible();
+    await page.getByRole("button", { name: /^Daily Arena/ }).click();
+    await page.keyboard.press("d");
+    await expect(results(page)).toBeVisible({ timeout: 90_000 });
+    await expect(results(page).getByRole("button", { name: /Share today's result/ })).toBeVisible();
+    await page.keyboard.press("h");
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("screenshots: the Arena at 1280 by 720 and 1920 by 1080, by day and by night", async ({ browser }) => {
+    const folder = join(tmpdir(), "ten-turns-arena");
+    mkdirSync(folder, { recursive: true });
+    for (const theme of ["light", "dark"] as const) {
+      for (const [width, height] of [
+        [1280, 720],
+        [1920, 1080],
+      ]) {
+        const context = await browser.newContext({ viewport: { width, height } });
+        const page = await context.newPage();
+        await seed(page, withSettings({ playStyle: "arena" }), theme);
+        await open(page, ROUTE);
+        await page.getByRole("button", { name: /^Arena Survival/ }).click();
+        await page.keyboard.down("d");
+        await page.waitForTimeout(700);
+        await page.keyboard.up("d");
+        await page.getByText("It's crouching!").waitFor({ state: "attached", timeout: 20_000 });
+        await page.screenshot({ path: join(folder, `arena-${theme}-${width}.png`) });
         await context.close();
       }
     }

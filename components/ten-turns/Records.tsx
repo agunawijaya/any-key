@@ -6,7 +6,7 @@ import type { Progress } from "@/lib/ten-turns/progress";
 import panel from "./panel.module.css";
 import styles from "./Records.module.css";
 
-/** Records, kept per play style: Classic's tally, the two campaigns' medals, the dailies and the 1970s terminal. */
+/** Records, kept per play style: Classic's tally, the two campaigns' medals, the Arena, the dailies and the 1970s terminal. */
 export function Records({ progress, onBack }: { progress: Progress; onBack: () => void }) {
   const c = progress.classic;
   const medals = PITS.reduce((n, pit) => {
@@ -19,6 +19,7 @@ export function Records({ progress, onBack }: { progress: Progress; onBack: () =
   }, 0);
   const dailies = Object.values(progress.daily);
   const t = progress.terminal;
+  const a = progress.arena;
   return (
     <section className={`${panel.panel} ${panel.roomy} ${styles.records}`} aria-labelledby="tt-records">
       <button type="button" className={`${panel.quiet} ${panel.back}`} onClick={onBack}>
@@ -78,6 +79,15 @@ export function Records({ progress, onBack }: { progress: Progress; onBack: () =
           );
         })}
       </ul>
+
+      <h3 className={styles.heading}>Arena</h3>
+      <dl className={styles.facts}>
+        <Fact label="Survival games" value={a.played} />
+        <Fact label="Ten rounds" value={a.survived} />
+        <Fact label="Furthest round" value={a.bestRound} />
+        <Fact label="Endless best" value={a.endlessBest} />
+        <Fact label="Daily Arenas survived" value={Object.values(progress.arenaDaily).filter((d) => d.survived).length} />
+      </dl>
 
       <h3 className={styles.heading}>Daily Pit</h3>
       <dl className={styles.facts}>
