@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { GameShell } from "@/components/kit/GameShell";
+import { useReducedMotion } from "@/components/kit/hooks";
 import { useShell } from "@/components/kit/shell-context";
 import type { DocTab } from "@/components/kit/Story";
 import { solYSombraManifest } from "@/lib/sol-y-sombra/manifest";
@@ -17,7 +18,8 @@ import { Terminal1970s } from "./Terminal1970s";
 import styles from "./SolYSombra.module.css";
 
 /*
- * Sol y Sombra: one poster on one canvas behind every screen. On the game
+ * Sol y Sombra: one ring on one canvas behind every screen, drawn as a
+ * poster or in 3D. On the game
  * menu the ring plays a loop of passes by itself; an afternoon in the ring
  * takes over the same stage. The 1970s terminal, the records and the
  * settings cover it.
@@ -28,7 +30,9 @@ export type Screen = { kind: "menu" } | { kind: "corrida"; seed: string; key: nu
 const SHORTCUTS = [
   { keys: "1–3", does: "Choose a cape move (or a finish, or what to do when you're down)" },
   { keys: "K", does: "Go to the moment of truth" },
-  { keys: "Space", does: "Skip ahead to the next choice" },
+  { keys: "Space", does: "Skip ahead to the next choice (Classic)" },
+  { keys: "Space held", does: "Arena: hold the cape out; let go to sweep" },
+  { keys: "Space", does: "Arena finish: fix the aim, then go in" },
 ];
 
 export function SolYSombra({ docs }: { docs: DocTab[] }) {
@@ -51,8 +55,9 @@ const newSeed = () =>
 function Game() {
   const shell = useShell();
   const progress = useProgress();
+  const reduced = useReducedMotion();
   const density = progress.settings.crowd === "half" ? 0.5 : 1;
-  const { canvasRef, handle } = useCorridaStage(ATTRACT, density, progress.settings.style);
+  const { canvasRef, handle, canvasKey } = useCorridaStage(ATTRACT, density, progress.settings.style, progress.settings.quality);
   const [screen, setScreen] = useState<Screen>({ kind: "menu" });
   const covered = screen.kind === "terminal" || screen.kind === "records" || screen.kind === "settings";
 
@@ -65,14 +70,15 @@ function Game() {
   useEffect(() => {
     if (screen.kind !== "menu") return;
     handle.stage?.toMenu(ATTRACT, density);
-  }, [density, handle, screen.kind]);
+    handle.stage?.configure({ slowMotion: !reduced, stillCrowd: reduced, steadyCamera: reduced });
+  }, [density, handle, reduced, screen.kind]);
 
   const toMenu = useCallback(() => setScreen({ kind: "menu" }), []);
   const start = useCallback(() => setScreen({ kind: "corrida", seed: newSeed(), key: Date.now() }), []);
 
   return (
     <main className={styles.stage} data-screen={screen.kind}>
-      <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" />
+      <canvas key={canvasKey} ref={canvasRef} className={styles.canvas} aria-hidden="true" />
       {covered && <div className={styles.veil} aria-hidden="true" />}
       {screen.kind === "menu" && (
         <Menu

@@ -15,8 +15,11 @@ import type { TraditionId } from "./traditions";
  * and the 1970s terminal's tally.
  */
 
-/** The looks: the Vintage Poster now, the Stylized 3D style to come. */
+/** The looks: the Vintage Poster (2D canvas) and the Stylized 3D style (WebGL). */
 export type StyleId = "poster" | "stylized-3d";
+
+/** How much the Stylized 3D style draws: occlusion, glow, shadow detail, crowd detail, resolution. */
+export type QualityId = "low" | "medium" | "high";
 
 export type Settings = {
   playStyle: PlayStyleId;
@@ -28,6 +31,12 @@ export type Settings = {
   crowd: "full" | "half";
   /** The game's own sounds (crowd, hooves, cape); the collection's switch in the top bar silences everything. */
   sound: boolean;
+  /** The Stylized 3D style's detail. */
+  quality: QualityId;
+  /** Arena: the bull a little slower and the sweep a little more forgiving. */
+  arenaSlow: boolean;
+  /** Arena: a ring on the sand drawing in on the moment to sweep. */
+  arenaAssist: boolean;
 };
 
 /** One play style's records: every play style keeps its own. */
@@ -60,6 +69,9 @@ export const DEFAULT_SETTINGS: Settings = {
   slowMotion: true,
   crowd: "full",
   sound: true,
+  quality: "medium",
+  arenaSlow: false,
+  arenaAssist: true,
 };
 
 export const emptyRecords = (): Records => ({

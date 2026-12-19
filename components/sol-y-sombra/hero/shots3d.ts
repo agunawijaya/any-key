@@ -169,7 +169,41 @@ export const arenaCloseShot: Shot = {
   },
 };
 
+/* ---------- The portrait: matador and bull at the closest point of a pass ---------- */
+
+/** Close on the two of them as the horns pass the matador's waist: from the side the bull comes from, low, a long lens. */
+export const portraitShot: Shot = {
+  get still() {
+    return firstClosest("veronica", CLOSE) - 0.06;
+  },
+  loop: 9,
+  create: () => ({ ring: new Ring({ program: [CLOSE, { kind: "walk-off", distance: 5 }], loop: true }), crowd: new Crowd(), time: 0 }),
+  advance(state, dt) {
+    state.ring.advance(dt);
+    state.time += dt;
+    state.crowd.update(dt, crowdMood(state.ring));
+  },
+  compose(state, camera) {
+    const ring = state.ring;
+    const chest = ring.skeleton.neckBase;
+    const head = ring.bullPose.poll;
+    const mid = { x: (chest.x + head.x) / 2, y: (chest.y + head.y) / 2 - 0.05, z: (chest.z + head.z) / 2 };
+    // Square to the line between them, on the side the matador faces.
+    const dx = head.x - chest.x;
+    const dz = head.z - chest.z;
+    const len = Math.hypot(dx, dz) || 1;
+    const facing = ring.skeleton.chestQ;
+    const fwd = { x: 1 - 2 * (facing.y * facing.y + facing.z * facing.z), z: 2 * (facing.x * facing.z - facing.w * facing.y) };
+    let sx = -dz / len;
+    let sz = dx / len;
+    if (sx * fwd.x + sz * fwd.z < 0) [sx, sz] = [-sx, -sz];
+    camera.look({ x: mid.x + sx * 4.3 - (dx / len) * 0.9, y: 1.2, z: mid.z + sz * 4.3 - (dz / len) * 0.9 }, { x: mid.x + (dx / len) * 0.25, y: mid.y - 0.12, z: mid.z + (dz / len) * 0.25 }, 0.44);
+    return frameOf(state);
+  },
+};
+
 export const SHOTS_3D: Record<string, Shot> = {
+  portrait: portraitShot,
   "motion-veronica": motionShot("veronica"),
   "motion-outside": motionShot("outside"),
   "motion-swirl": motionShot("swirl"),

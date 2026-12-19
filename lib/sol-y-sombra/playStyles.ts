@@ -22,7 +22,7 @@ export type PlayStyle = {
 
 export const PLAY_STYLES: Record<PlayStyleId, PlayStyle> = {
   classic: { id: "classic", name: "Classic", line: "Choose each pass from the cards and watch it unfold.", available: true, input: "cards" },
-  arena: { id: "arena", name: "Arena", line: "Hold the cape yourself: timing and nerve decide the pass.", available: false, input: "timing" },
+  arena: { id: "arena", name: "Arena", line: "Hold the cape yourself: timing and nerve decide the pass.", available: true, input: "timing" },
   career: { id: "career", name: "Career", line: "A season of afternoons, from village rings to the great plaza.", available: false, input: "cards" },
 };
 

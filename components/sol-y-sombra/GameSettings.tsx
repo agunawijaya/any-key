@@ -4,7 +4,7 @@ import { ForgetButton } from "@/components/kit/ForgetButton";
 import { usePrefs } from "@/components/kit/hooks";
 import { setPrefs, type MotionPref } from "@/lib/kit/appearance";
 import { PLAY_STYLE_LIST, PLAY_STYLES } from "@/lib/sol-y-sombra/playStyles";
-import { resetProgress, updateProgress, type Progress, type Settings } from "@/lib/sol-y-sombra/progress";
+import { resetProgress, updateProgress, type Progress, type QualityId, type Settings } from "@/lib/sol-y-sombra/progress";
 import { TRADITION_LIST, TRADITIONS } from "@/lib/sol-y-sombra/traditions";
 import panel from "./panel.module.css";
 import styles from "./GameSettings.module.css";
@@ -15,6 +15,12 @@ import styles from "./GameSettings.module.css";
  * in the top bar; motion is the collection's too, shown here for
  * convenience.
  */
+
+const QUALITY_HINT: Record<QualityId, string> = {
+  low: "For slower machines: no soft shadows in the corners, plainer edges, a lighter image.",
+  medium: "Soft shadows where things meet, glow on the sequins, smooth edges.",
+  high: "All of medium, sharper and with finer shadows, for a strong graphics card.",
+};
 
 type Choice<T extends string | boolean> = { value: T; label: string; disabled?: boolean };
 
@@ -84,14 +90,55 @@ export function GameSettings({ progress, onBack }: { progress: Progress; onBack:
         <Segmented
           name="style"
           legend="Style"
-          hint="Early-1900s posters come alive: flat inks, the sun and the shade across the sand."
+          hint={
+            s.style === "poster"
+              ? "Early-1900s posters come alive: flat inks, the sun and the shade across the sand."
+              : "The ring in 3D: the suit of lights catching the sun, a film crew round each pass. Needs WebGL; falls back to the poster without it."
+          }
           value={s.style}
           choices={[
             { value: "poster", label: "Vintage Poster" },
-            { value: "stylized-3d", label: "Stylized 3D", disabled: true },
+            { value: "stylized-3d", label: "Stylized 3D" },
           ]}
           onChange={(style) => set({ style })}
         />
+        {s.style === "stylized-3d" && (
+          <Segmented<QualityId>
+            name="quality"
+            legend="3D quality"
+            hint={QUALITY_HINT[s.quality]}
+            value={s.quality}
+            choices={[
+              { value: "low", label: "Low" },
+              { value: "medium", label: "Medium" },
+              { value: "high", label: "High" },
+            ]}
+            onChange={(quality) => set({ quality })}
+          />
+        )}
+        {s.playStyle === "arena" && (
+          <>
+            <Segmented
+              name="arena-pace"
+              legend="Arena pace"
+              hint="Slower: the whole ring runs a little slower in each pass, and the moment to sweep is a little wider."
+              value={s.arenaSlow}
+              choices={[
+                { value: false, label: "Normal" },
+                { value: true, label: "Slower" },
+              ]}
+              onChange={(arenaSlow) => set({ arenaSlow })}
+            />
+            <Segmented
+              name="arena-assist"
+              legend="Assist ring"
+              hint="A ring on the sand draws in on where the horns will cross, and turns white when it is time to sweep."
+              value={s.arenaAssist}
+              choices={onOff}
+              onChange={(arenaAssist) => set({ arenaAssist })}
+            />
+          </>
+        )}
         <Segmented
           name="slow"
           legend="Slow motion at the closest moment"

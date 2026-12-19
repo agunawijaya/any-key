@@ -5,7 +5,7 @@ import { useReducedMotion } from "@/components/kit/hooks";
 import { bannerFont, headlineFont, printFont } from "@/components/sol-y-sombra/fonts";
 import { attract } from "@/components/sol-y-sombra/scene/attract";
 import { CorridaStage } from "@/components/sol-y-sombra/scene/stage";
-import { createStyle } from "@/components/sol-y-sombra/styles/style";
+import { PosterPainter } from "@/components/sol-y-sombra/styles/poster/PosterPainter";
 import styles from "./SolYSombraPreview.module.css";
 
 /**
@@ -20,8 +20,10 @@ export function SolYSombraPreview({ seed = "sol-y-sombra/hall" }: { seed?: strin
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const style = createStyle("poster", canvas);
-    if (!style) return;
+    // Always the poster here: the Hall shows several previews at once, and 2D draws them cheaply.
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const style = new PosterPainter(ctx);
     // Half-full stands: the Hall shows several previews at once.
     const stage = new CorridaStage(style, attract(seed), 0.5);
     stage.letter("One cape · one charge · hold still", null);

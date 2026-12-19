@@ -41,6 +41,8 @@ We kept what made _Bull_ tense: a bull of uncertain quality, helpers whose work 
 - **Sound**: a wordless crowd, the olé, hooves, the bull's breath, the cape, a short fanfare.
 - **Keycaps**: eight, one secret, through the Keyring.
 - **Records** per play style, and settings for slow motion, the stands' fullness and the ring's sounds.
+- **The Arena**: the same corrida in real time. The player sweeps the cape and the timing scales the goring odds the cards show; the finish is two presses. A slower pace and an assist ring for those who want them.
+- **The Stylized 3D style**: the same ring as a lit 3D scene, with sculpted people in suits of lights, a bull with a hide and anatomy, a film crew round each pass, and the afternoon and the evening under lamps. It can be switched mid-afternoon; the results are the same in either.
 
 ## Left out
 

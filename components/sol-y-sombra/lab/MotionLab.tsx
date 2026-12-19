@@ -8,6 +8,7 @@ import type { PassKind } from "@/lib/sol-y-sombra/rig/choreography";
 import { Ring, type BeatRequest } from "@/lib/sol-y-sombra/rig/ring";
 import { HeroStage } from "../hero/HeroStage";
 import { ArenaPrototype } from "./ArenaPrototype";
+import { CharacterLab } from "./CharacterLab";
 import { Camera } from "../render/camera";
 import { CAMERA_VIEWS, LabCamera, type CameraView } from "./labCamera";
 import { LAB_DARK, LAB_LIGHT, LabPainter } from "./labPainter";
@@ -326,6 +327,7 @@ function Workbench() {
   const scene = params.get("scene");
   if (scene) return <ScenarioStage scene={scene} frozen={params.get("t")} />;
   if (params.get("arena")) return <ArenaPrototype />;
+  if (params.get("characters")) return <CharacterLab />;
   const quality = params.get("quality");
   return shot ? <HeroStage shot={shot} frozen={params.get("t")} style={params.get("style") === "3d" ? "3d" : "poster"} quality={quality === "low" || quality === "high" ? quality : "medium"} /> : <Lab />;
 }

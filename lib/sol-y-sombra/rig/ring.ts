@@ -68,7 +68,6 @@ const LAP_RADIUS = 16.2;
 
 /** A pass: one person's act and the bull's at once. */
 export class PassAct implements Act, BullAct {
-  readonly until: number;
   /** The tick the horns come closest to the passer's middle. */
   readonly closestTick: number;
 
@@ -77,7 +76,6 @@ export class PassAct implements Act, BullAct {
     readonly startTick: number,
     readonly passer: Torero,
   ) {
-    this.until = (startTick + pass.lengthTicks) * TICK;
     let closest = Infinity;
     let at = 0;
     const middle = pass.centrePoint();
@@ -89,6 +87,11 @@ export class PassAct implements Act, BullAct {
       }
     }
     this.closestTick = startTick + at;
+  }
+
+  /** When the pass is over, in seconds (later if it turned into a goring part-way). */
+  get until() {
+    return (this.startTick + this.pass.lengthTicks) * TICK;
   }
 
   private k(time: number) {
@@ -231,6 +234,28 @@ export class Ring {
   /** The pass on now, by anyone. */
   get passing(): PassAct | null {
     return this.beat.pass;
+  }
+
+  /**
+   * Turns the matador's pass in play into a goring, if it is still early
+   * enough (the Arena decides only when the cape is swept). The crew come
+   * to his rescue as for any goring. True if it took.
+   */
+  amendPass(outcome: "gored"): boolean {
+    const act = this.beat.pass;
+    if (!act || act.passer !== this.matador || outcome !== "gored") return false;
+    if (!act.pass.amendToGoring(act.passer.feet, act.startTick * TICK, this.tick - act.startTick)) return false;
+    this.beat.untilTick = act.startTick + act.pass.lengthTicks;
+    if (this.crew.length) {
+      this.rescued = false;
+      const matador = this.matador;
+      this.at(
+        (act.startTick + act.pass.contactTick) * TICK,
+        () => matador.act === act,
+        () => this.rescue(act),
+      );
+    }
+    return true;
   }
 
   /** Whether the beat on now has played out (a held beat never does). */

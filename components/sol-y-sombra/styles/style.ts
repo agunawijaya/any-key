@@ -1,6 +1,6 @@
 import type { Crowd, Thrown } from "@/lib/sol-y-sombra/crowd";
 import type { SunPatch } from "@/lib/sol-y-sombra/plaza";
-import type { StyleId } from "@/lib/sol-y-sombra/progress";
+import type { QualityId, StyleId } from "@/lib/sol-y-sombra/progress";
 import type { BullPose } from "@/lib/sol-y-sombra/rig/bull";
 import type { Cloth } from "@/lib/sol-y-sombra/rig/cloth";
 import type { Dust } from "@/lib/sol-y-sombra/rig/dust";
@@ -15,8 +15,8 @@ import { PosterPainter } from "./poster/PosterPainter";
  * where, the bull's pose, the capes' cloth, the dust, the crowd, the light,
  * the lettering) without knowing how it will look; a style draws it. The
  * Vintage Poster draws it as a lithograph on a 2D canvas; the Stylized 3D
- * style (11b) will draw the same frame with WebGL. Rules never depend on the
- * style, and neither does the rig.
+ * style draws the same frame with WebGL. Rules never depend on the style,
+ * and neither does the rig.
  *
  * To add a style: make a folder beside `poster/`, implement `RingStyle`, add
  * its id to `StyleId` in lib/sol-y-sombra/progress.ts and a case below.
@@ -68,16 +68,32 @@ export interface RingStyle {
   resize(width: number, height: number, dpr: number): void;
   /** Draws one frame. `camera` is aimed by the director; the style may fit it to the part of the canvas it draws the ring in. */
   paint(frame: RingFrame, camera: Camera, dark: boolean): void;
+  /** Lets go of the GPU or anything else it holds, when it is swapped out. */
+  dispose?(): void;
 }
 
-/** The style for an id, drawing on `canvas`; null where the browser cannot draw it. */
-export function createStyle(id: StyleId, canvas: HTMLCanvasElement): RingStyle | null {
-  switch (id) {
-    case "poster":
-    // The Stylized 3D style arrives in 11b; until then its id falls back to the poster.
-    case "stylized-3d": {
-      const ctx = canvas.getContext("2d");
-      return ctx ? new PosterPainter(ctx) : null;
-    }
+/** Whether this browser can draw WebGL 2, tried on a canvas of its own so the real one stays free for either context. */
+function canDraw3D() {
+  try {
+    return document.createElement("canvas").getContext("webgl2") !== null;
+  } catch {
+    return false;
   }
+}
+
+/**
+ * The style for an id, drawing on `canvas`, ready to paint (the 3D style
+ * loads three.js and sculpts its people first); null where the browser can
+ * draw neither. Where WebGL is missing the Stylized 3D style falls back to
+ * the poster.
+ */
+export async function createStyle(id: StyleId, canvas: HTMLCanvasElement, quality: QualityId = "medium"): Promise<RingStyle | null> {
+  if (id === "stylized-3d" && canDraw3D()) {
+    const { Stylized3DStyle } = await import("./stylized3d/Stylized3DStyle");
+    const style = new Stylized3DStyle(canvas, quality);
+    await style.ready;
+    return style;
+  }
+  const ctx = canvas.getContext("2d");
+  return ctx ? new PosterPainter(ctx) : null;
 }

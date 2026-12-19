@@ -28,7 +28,7 @@ export const solYSombraManifest: GameManifest = {
     { value: "3", label: "traditions" },
     { value: "1", label: "moment of truth" },
   ],
-  modes: ["Classic", "1970s mode"],
+  modes: ["Classic", "Arena", "1970s mode"],
   moonsName: "traditions",
   moons: ["Corrida", "Course Camarguaise (coming)", "Recortes (coming)"],
   trivia: [

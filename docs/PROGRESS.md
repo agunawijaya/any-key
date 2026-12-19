@@ -13,7 +13,7 @@ This file is excluded from formatters (`.prettierignore`) so parallel sessions d
 | Same Trick Twice | `long-memory` | Playable | 6 of 6 | 11 (5 common, 4 rare, 2 legendary) | Daily Endgame, numbered from 2026-10-09 | 09a long-memory light preview (2026-12-12) |
 | Over / Short | `over-short` | Playable | 6 of 6 | 20 (5 common, 12 rare, 3 legendary) | Daily Barrage, numbered from 2026-10-10 | 07b over-short (2026-10-11) |
 | Ten Turns in the Pit | `ten-turns` | Playable | 6 of 6 | 24 (9 common, 11 rare, 4 legendary) | Daily Pit and Daily Arena, numbered from 2026-10-10 | 10b ten-turns Arena (2026-12-19) |
-| Sol y Sombra | `sol-y-sombra` | Playable | 6 of 6 | 8 (3 common, 4 rare, 1 legendary; 1 secret) | None yet (the Daily in 11c) | 11a sol-y-sombra (2026-10-10) |
+| Sol y Sombra | `sol-y-sombra` | Playable | 6 of 6 | 8 (3 common, 4 rare, 1 legendary; 1 secret) | None yet (the Daily in 11c) | 11b 3D and Arena, 11d 3D second pass (2026-12-19) |
 | Dart Dare | `dart-dare` | Playable | 6 of 6 | 13 (5 common, 6 rare, 2 legendary; 1 secret) | Daily Dare, numbered from 2026-12-07 | 04b dart-dare venues (2026-12-07) |
 | Flipwire | `flipwire` | Playable | 6 of 6 | 17 (6 common, 8 rare, 3 legendary; 1 secret) | Daily Wiring, numbered from 2026-12-07 | 08a–08c flipwire (2026-12-07) |
 | Mugwump & Co. | `mugwump-co` | Playable | 6 of 6 | 18 (5 common, 10 rare, 3 legendary; 2 secret) | Daily Hunt, numbered from 2026-12-07 | 06c mugwump-co worlds (2026-12-08) |
@@ -173,8 +173,10 @@ prompts. Items it did fix are not listed.
   between his helpers rather than being carried.
 - The bull deep in the pens' doorway is drawn over the wall (figures are drawn over the cached stands); it is hidden
   once through.
-- Arena (real time) and the Stylized 3D style are prompt 11b; Career, the Course Camarguaise, the Recortes and the
-  Daily are 11c.
+- Career, the Course Camarguaise, the Recortes and the Daily are 11c.
+- The Stylized 3D style on an integrated GPU: medium about 35 fps at 1080p (low about 50); the 60 fps target is for a
+  mid-range laptop GPU, which has not been measured.
+- An Arena goring follows the bull's clean line; the hook implies the last centimetres (ADR 0036).
 
 ### Dart Dare
 

@@ -1,84 +1,487 @@
 /*
- * The crowd in 3D: every spectator of lib/sol-y-sombra/crowd.ts as one
- * instance of a little carved figure (a body, a head, a hat for some), and
- * a second instance for their raised arms. Rising lifts them off their
- * seats, arms swing up and sway, and the wave runs round as people rise in
- * turn. Colours come from the poster's looks, so the stands read as the
- * same crowd in either style.
+ * The crowd in 3D: every spectator of lib/sol-y-sombra/crowd.ts as a little
+ * seated person: a head, a torso with shoulders, two arms, thighs on the
+ * seat. People come in a few builds (broad and slight, in shirts and
+ * jackets, or in dresses), some in hats, some fanning themselves in summer,
+ * coloured per seat from the crowd model's looks.
+ *
+ * Nothing is moved on the CPU but two numbers a person: how far they have
+ * risen and how high their arms are. The vertex shader does the rest:
+ * standing straightens the thighs and lifts the body, raised arms swing up
+ * from the shoulders and sway, a fan flutters. The near rows have rounder
+ * bodies; the far rows, which are a few pixels tall, a cheaper cut.
  */
 
 import * as THREE from "three";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type { Crowd } from "@/lib/sol-y-sombra/crowd";
 import type { PosterPalette } from "../poster/palette";
 
+/** Rows nearer than this get the finer build. */
+const NEAR_ROWS = 6;
+
+/** Parts of a person, written into each vertex so the shader knows how it moves. */
+const PART = { body: 0, armL: 1, armR: 2, thigh: 3, head: 4, fan: 5 } as const;
+
+const SKIN = ["#e6b08a", "#d29a72", "#b97c56", "#8f5a3c", "#f0c4a0", "#a56b48"];
+const HAIR = ["#2a1d16", "#3b2a1e", "#18120e", "#5a4030", "#8a8078"];
+
+type Builder = { positions: number[]; normals: number[]; parts: number[]; tones: number[]; index: number[] };
+
+const builder = (): Builder => ({ positions: [], normals: [], parts: [], tones: [], index: [] });
+
+/**
+ * A ring-lofted tube: a cross-section (an ellipse) at each station along y,
+ * capped at both ends. `tone` says which colour of the person it takes:
+ * 0 clothes, 1 skin, 2 hair, 3 the second garment (trousers or the skirt).
+ */
+function tube(b: Builder, stations: { at: [number, number, number]; rx: number; rz: number }[], sides: number, part: number, tone: number, axis: "y" | "z" = "y") {
+  const start = b.positions.length / 3;
+  for (const s of stations)
+    for (let k = 0; k < sides; k++) {
+      const a = (k / sides) * Math.PI * 2;
+      const cx = Math.cos(a);
+      const cs = Math.sin(a);
+      if (axis === "y") {
+        b.positions.push(s.at[0] + cx * s.rx, s.at[1], s.at[2] + cs * s.rz);
+        b.normals.push(cx * s.rz, 0, cs * s.rx);
+      } else {
+        b.positions.push(s.at[0] + cx * s.rx, s.at[1] + cs * s.rz, s.at[2]);
+        b.normals.push(cx * s.rz, cs * s.rx, 0);
+      }
+      b.parts.push(part);
+      b.tones.push(tone);
+    }
+  for (let i = 0; i < stations.length - 1; i++)
+    for (let k = 0; k < sides; k++) {
+      const a = start + i * sides + k;
+      const c = start + i * sides + ((k + 1) % sides);
+      if (axis === "y") b.index.push(a, a + sides, c, c, a + sides, c + sides);
+      else b.index.push(a, c, a + sides, c, c + sides, a + sides);
+    }
+  // Caps: a fan to a middle point at each end.
+  for (const [i, sign] of [
+    [0, -1],
+    [stations.length - 1, 1],
+  ] as const) {
+    const s = stations[i];
+    const centre = b.positions.length / 3;
+    b.positions.push(...s.at);
+    b.normals.push(axis === "y" ? 0 : 0, axis === "y" ? sign : 0, axis === "z" ? sign : 0);
+    b.parts.push(part);
+    b.tones.push(tone);
+    for (let k = 0; k < sides; k++) {
+      const a = start + i * sides + k;
+      const c = start + i * sides + ((k + 1) % sides);
+      if ((sign > 0) === (axis === "y")) b.index.push(centre, c, a);
+      else b.index.push(centre, a, c);
+    }
+  }
+}
+
+/** A head: a slightly long sphere, with hair over the crown and back. */
+function head(b: Builder, y: number, rings: number, sides: number) {
+  const start = b.positions.length / 3;
+  for (let i = 0; i <= rings; i++) {
+    const polar = (i / rings) * Math.PI;
+    for (let k = 0; k <= sides; k++) {
+      const az = (k / sides) * Math.PI * 2;
+      const nx = Math.sin(polar) * Math.cos(az);
+      const ny = Math.cos(polar);
+      const nz = Math.sin(polar) * Math.sin(az);
+      b.positions.push(nx * 0.088, y + ny * 0.11, nz * 0.094);
+      b.normals.push(nx, ny, nz);
+      b.parts.push(PART.head);
+      // Hair over the top and the back; the face (towards +z) is skin.
+      b.tones.push(ny > 0.35 || (nz < -0.2 && ny > -0.3) ? 2 : 1);
+    }
+  }
+  for (let i = 0; i < rings; i++)
+    for (let k = 0; k < sides; k++) {
+      const a = start + i * (sides + 1) + k;
+      const c = a + sides + 1;
+      b.index.push(a, a + 1, c, a + 1, c + 1, c);
+    }
+}
+
+/** A seated person facing +z, the seat at y = 0: `dress` gives a skirt over the thighs, `fine` the near rows' rounder cut. */
+function person(dress: boolean, broad: boolean, fine: boolean): THREE.BufferGeometry {
+  const b = builder();
+  const sides = fine ? 9 : 5;
+  const w = broad ? 1.12 : 0.94;
+  // The torso, from the seat up to the shoulders, narrower at the waist.
+  tube(
+    b,
+    [
+      { at: [0, 0.02, -0.02], rx: 0.16 * w, rz: 0.12 },
+      { at: [0, 0.2, -0.02], rx: 0.15 * w, rz: 0.11 },
+      { at: [0, 0.4, -0.01], rx: 0.17 * w, rz: 0.11 },
+      { at: [0, 0.54, -0.02], rx: 0.2 * w, rz: 0.1 },
+      { at: [0, 0.6, -0.02], rx: 0.12 * w, rz: 0.07 },
+    ],
+    sides,
+    PART.body,
+    0,
+  );
+  // The neck.
+  tube(
+    b,
+    [
+      { at: [0, 0.58, -0.02], rx: 0.045, rz: 0.045 },
+      { at: [0, 0.68, -0.01], rx: 0.042, rz: 0.042 },
+    ],
+    Math.max(5, sides - 4),
+    PART.body,
+    1,
+  );
+  head(b, 0.77, fine ? 6 : 3, fine ? 9 : 5);
+  // Arms from the shoulders down to the lap.
+  for (const side of [-1, 1]) {
+    const x = side * 0.205 * w;
+    tube(
+      b,
+      [
+        { at: [x, 0.56, -0.02], rx: 0.05, rz: 0.05 },
+        { at: [x * 1.06, 0.33, 0.02], rx: 0.045, rz: 0.045 },
+        { at: [x * 0.9, 0.14, 0.14], rx: 0.04, rz: 0.04 },
+        { at: [x * 0.7, 0.1, 0.24], rx: 0.03, rz: 0.03 },
+      ],
+      Math.max(5, sides - 3),
+      side < 0 ? PART.armL : PART.armR,
+      0,
+    );
+  }
+  // Thighs forward along the seat (or a skirt over them).
+  if (dress)
+    tube(
+      b,
+      [
+        { at: [0, 0.06, -0.05], rx: 0.2 * w, rz: 0.05 },
+        { at: [0, 0.05, 0.42], rx: 0.22 * w, rz: 0.06 },
+      ],
+      sides,
+      PART.thigh,
+      3,
+      "z",
+    );
+  else
+    for (const side of [-1, 1])
+      tube(
+        b,
+        [
+          { at: [side * 0.085 * w, 0.06, -0.04], rx: 0.08, rz: 0.075 },
+          { at: [side * 0.09 * w, 0.06, 0.42], rx: 0.06, rz: 0.055 },
+        ],
+        Math.max(5, sides - 3),
+        PART.thigh,
+        3,
+        "z",
+      );
+  // The shirt front: what shows of the shirt when someone wears a jacket over it (tone 4).
+  for (let v = 0; v < b.tones.length; v++) {
+    const x = b.positions[v * 3];
+    const y = b.positions[v * 3 + 1];
+    const z = b.positions[v * 3 + 2];
+    if (b.parts[v] === PART.body && b.tones[v] === 0 && z > 0.03 && Math.abs(x) < 0.03 + (y - 0.28) * 0.12 && y > 0.28 && y < 0.6) b.tones[v] = 4;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(b.positions, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(b.normals, 3));
+  g.setAttribute("part", new THREE.Float32BufferAttribute(b.parts, 1));
+  g.setAttribute("tone", new THREE.Float32BufferAttribute(b.tones, 1));
+  g.setIndex(b.index);
+  g.computeBoundingSphere();
+  return g;
+}
+
+type Extra = "hat" | "fan" | "mantilla";
+
+/** A hat (a crown and brim), an open fan in the right hand, or a mantilla: the tall comb and the lace veil over it. */
+function accessory(kind: Extra): THREE.BufferGeometry {
+  const b = builder();
+  if (kind === "mantilla") {
+    // The peineta standing up behind the crown, in tortoiseshell (the person's second colour).
+    tube(
+      b,
+      [
+        { at: [0, 0.92, -0.06], rx: 0.075, rz: 0.075 },
+        { at: [0, 0.92, -0.045], rx: 0.075, rz: 0.075 },
+      ],
+      12,
+      PART.head,
+      3,
+      "z",
+    );
+    // The veil, falling from the comb over the back of the head to the shoulders.
+    tube(
+      b,
+      [
+        { at: [0, 0.99, -0.07], rx: 0.07, rz: 0.03 },
+        { at: [0, 0.84, -0.09], rx: 0.13, rz: 0.09 },
+        { at: [0, 0.62, -0.1], rx: 0.2, rz: 0.12 },
+      ],
+      12,
+      PART.head,
+      0,
+    );
+  } else if (kind === "hat") {
+    tube(
+      b,
+      [
+        { at: [0, 0.84, 0], rx: 0.2, rz: 0.2 },
+        { at: [0, 0.855, 0], rx: 0.19, rz: 0.19 },
+      ],
+      14,
+      PART.head,
+      0,
+    );
+    tube(
+      b,
+      [
+        { at: [0, 0.85, 0], rx: 0.1, rz: 0.1 },
+        { at: [0, 0.94, 0], rx: 0.095, rz: 0.095 },
+      ],
+      12,
+      PART.head,
+      0,
+    );
+  } else {
+    // A fan: a half disc of pleats, held up by the right hand in front of the chest.
+    const start = b.positions.length / 3;
+    b.positions.push(0.12, 0.34, 0.24);
+    b.normals.push(0, 0, 1);
+    b.parts.push(PART.fan);
+    b.tones.push(0);
+    for (let k = 0; k <= 10; k++) {
+      const a = Math.PI * (0.1 + (0.8 * k) / 10);
+      b.positions.push(0.12 + Math.cos(a) * 0.16, 0.34 + Math.sin(a) * 0.16, 0.24 + (k % 2) * 0.012);
+      b.normals.push(0, 0, 1);
+      b.parts.push(PART.fan);
+      b.tones.push(0);
+    }
+    for (let k = 0; k < 10; k++) b.index.push(start, start + 1 + k, start + 2 + k);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(b.positions, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(b.normals, 3));
+  g.setAttribute("part", new THREE.Float32BufferAttribute(b.parts, 1));
+  g.setAttribute("tone", new THREE.Float32BufferAttribute(b.tones, 1));
+  g.setIndex(b.index);
+  return g;
+}
+
+/* The shader: standing, arms and fans, from a person's two numbers and their own clock. */
+const MOVE = /* glsl */ `
+attribute float part;
+attribute float tone;
+attribute vec4 motion; // rise, arms, phase, fan
+attribute vec3 clothes;
+attribute vec3 second;
+attribute vec3 skin;
+attribute vec3 hair;
+// How each person sits: leaning forward, tipped aside, head turned, and whether they wear a jacket.
+attribute vec4 pose;
+uniform float uTime;
+varying vec3 vTint;
+
+vec3 turnX(vec3 p, vec3 pivot, float a) {
+  vec3 q = p - pivot;
+  float c = cos(a), s = sin(a);
+  return pivot + vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c);
+}
+
+vec3 turnY(vec3 p, vec3 pivot, float a) {
+  vec3 q = p - pivot;
+  float c = cos(a), s = sin(a);
+  return pivot + vec3(q.x * c + q.z * s, q.y, -q.x * s + q.z * c);
+}
+
+vec3 turnZ(vec3 p, vec3 pivot, float a) {
+  vec3 q = p - pivot;
+  float c = cos(a), s = sin(a);
+  return pivot + vec3(q.x * c - q.y * s, q.x * s + q.y * c, q.z);
+}
+`;
+
+const MOVE_VERTEX = /* glsl */ `
+float rise = motion.x;
+float arms = motion.y;
+float phase = motion.z;
+// Standing: the thighs swing down from the hips, the body lifts.
+if (part > 2.5 && part < 3.5) {
+  moved = turnX(moved, vec3(0.0, 0.06, 0.0), rise * 1.45);
+  objectNormal = turnX(objectNormal, vec3(0.0), rise * 1.45);
+}
+// Arms swing up from the shoulders and sway overhead.
+if (part > 0.5 && part < 2.5) {
+  float side = part < 1.5 ? -1.0 : 1.0;
+  float sway = sin(uTime * 6.0 + phase) * 0.35 * arms;
+  float lift = -arms * 2.7 + sway * side;
+  moved = turnX(moved, vec3(0.0, 0.56, -0.02), lift);
+  objectNormal = turnX(objectNormal, vec3(0.0), lift);
+  moved.x += side * arms * 0.06 * (moved.y - 0.56);
+}
+// A fan flutters in the right hand.
+if (part > 4.5) moved = turnX(moved, vec3(0.0, 0.3, 0.24), sin(uTime * 9.0 + phase) * 0.35 * motion.w);
+// The head turns to look about; the body leans and tips from the seat (less once standing).
+if (part > 3.5 && part < 4.5) { moved = turnY(moved, vec3(0.0, 0.68, -0.01), pose.z); objectNormal = turnY(objectNormal, vec3(0.0), pose.z); }
+if (part < 2.5 || (part > 3.5)) {
+  float lean = pose.x * (1.0 - 0.6 * rise);
+  moved = turnX(moved, vec3(0.0, 0.04, 0.0), lean);
+  moved = turnZ(moved, vec3(0.0, 0.04, 0.0), pose.y);
+  objectNormal = turnX(objectNormal, vec3(0.0), lean);
+}
+moved.y += rise * 0.42 * step(part, 2.5) + rise * 0.42 * step(3.5, part);
+vTint = tone < 0.5 ? clothes : tone < 1.5 ? skin : tone < 2.5 ? hair : tone < 3.5 ? second : (pose.w > 0.5 ? vec3(0.93, 0.9, 0.84) : clothes);
+`;
+
+type Variant = { mesh: THREE.InstancedMesh; people: number[] };
+
+const MUTED = new THREE.Color("#b8a890");
+
+/** A steady random number per person and purpose, so everyone keeps their build and pose. */
+const rand = (i: number, k: number) => {
+  const x = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453;
+  return x - Math.floor(x);
+};
+
 export class Crowd3D {
   readonly group = new THREE.Group();
-  private bodies: THREE.InstancedMesh;
-  private arms: THREE.InstancedMesh;
-  private readonly matrix = new THREE.Matrix4();
-  private readonly q = new THREE.Quaternion();
-  private readonly up = new THREE.Vector3(0, 1, 0);
-  private readonly pos = new THREE.Vector3();
-  private readonly size = new THREE.Vector3();
+  private readonly variants: Variant[] = [];
+  private readonly material: THREE.MeshStandardMaterial;
+  private readonly time = { value: 0 };
 
   constructor(
     private readonly crowd: Crowd,
     palette: PosterPalette,
+    summer = true,
   ) {
-    // A seated figure: a body narrowing to the shoulders, a head; about 1.15 m from the seat.
-    // Merged pieces must agree on indexing: the cylinder is unrolled to match the icosahedron.
-    const body = new THREE.CylinderGeometry(0.15, 0.22, 0.62, 6).toNonIndexed();
-    body.translate(0, 0.31, 0);
-    const head = new THREE.IcosahedronGeometry(0.12, 0);
-    head.translate(0, 0.76, 0);
-    const person = mergeGeometries([body, head])!;
-    const raised = new THREE.CylinderGeometry(0.04, 0.05, 0.55, 5).toNonIndexed();
-    raised.translate(0, 0.27, 0);
-    const pair = mergeGeometries([raised.clone().translate(-0.17, 0, 0), raised.clone().translate(0.17, 0, 0)])!;
-    pair.translate(0, 0.55, 0);
+    this.material = new THREE.MeshStandardMaterial({ roughness: 0.85, side: THREE.DoubleSide });
+    this.material.onBeforeCompile = (shader) => {
+      shader.uniforms.uTime = this.time;
+      // The normal turns with the arms before it is used, so the motion runs with the normal chunk and the position follows.
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", `#include <common>\n${MOVE}`)
+        .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>\nvec3 moved = vec3(position);\n${MOVE_VERTEX}`)
+        .replace("#include <begin_vertex>", "vec3 transformed = moved;");
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vTint;")
+        .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= vTint;");
+    };
+    this.material.customProgramCacheKey = () => "crowd-person";
 
-    const material = new THREE.MeshStandardMaterial({ roughness: 0.95, flatShading: true });
-    this.bodies = new THREE.InstancedMesh(person, material, crowd.count);
-    this.arms = new THREE.InstancedMesh(pair, material, crowd.count);
-    this.bodies.castShadow = false;
-    this.bodies.receiveShadow = true;
-    this.arms.receiveShadow = true;
-    const color = new THREE.Color();
+    // Who sits where, in which build: a stable choice from each seat's look and place.
+    const groups = new Map<string, number[]>();
+    const extras: Record<Extra, number[]> = { hat: [], fan: [], mantilla: [] };
     for (let i = 0; i < crowd.count; i++) {
-      color.set(palette.crowd[crowd.look[i] % palette.crowd.length]);
-      this.bodies.setColorAt(i, color);
-      this.arms.setColorAt(i, color.multiplyScalar(0.9));
+      const fine = crowd.rowOf[i] < NEAR_ROWS;
+      const dress = (crowd.look[i] * 7 + i) % 5 < 2;
+      const broad = (i * 13) % 3 === 0;
+      const key = `${dress}/${broad}/${fine}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(i);
+      // Some women near the sand wear the mantilla, as for a great afternoon; nobody wears it with a hat.
+      if (fine && dress && rand(i, 9) < 0.35) extras.mantilla.push(i);
+      else if ((i * 31 + crowd.look[i]) % 7 < 2) extras.hat.push(i);
+      if (summer && (dress ? (i * 17) % 2 === 0 : (i * 17) % 6 === 0)) extras.fan.push(i);
     }
-    this.group.add(this.bodies, this.arms);
+    for (const [key, people] of groups) {
+      const [dress, broad, fine] = key.split("/").map((x) => x === "true");
+      this.variants.push(this.instanced(person(dress, broad, fine), people, palette));
+    }
+    this.variants.push(this.instanced(accessory("hat"), extras.hat, palette, "hat"));
+    this.variants.push(this.instanced(accessory("fan"), extras.fan, palette, "fan"));
+    this.variants.push(this.instanced(accessory("mantilla"), extras.mantilla, palette, "mantilla"));
+    for (const v of this.variants) this.group.add(v.mesh);
     this.update();
   }
 
-  /** Places everyone for this moment: risen or seated, arms up or down, swaying. */
-  update() {
+  private instanced(geometry: THREE.BufferGeometry, people: number[], palette: PosterPalette, extra?: Extra): Variant {
     const c = this.crowd;
-    for (let i = 0; i < c.count; i++) {
+    const n = people.length;
+    const mesh = new THREE.InstancedMesh(geometry, this.material, Math.max(1, n));
+    mesh.count = n;
+    mesh.receiveShadow = true;
+    mesh.castShadow = false;
+    const clothes = new Float32Array(n * 3);
+    const second = new Float32Array(n * 3);
+    const skin = new Float32Array(n * 3);
+    const hair = new Float32Array(n * 3);
+    const motion = new Float32Array(n * 4);
+    const pose = new Float32Array(n * 4);
+    const colour = new THREE.Color();
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const up = new THREE.Vector3(0, 1, 0);
+    people.forEach((i, k) => {
       const a = c.azimuth[i];
-      const rise = c.rise[i];
-      this.pos.set(Math.cos(a) * c.radius[i], c.seat[i] + rise * 0.42, Math.sin(a) * c.radius[i]);
       // Facing the middle of the ring.
-      this.q.setFromAxisAngle(this.up, -a - Math.PI / 2);
-      this.size.set(1, 1 + rise * 0.25, 1);
-      this.matrix.compose(this.pos, this.q, this.size);
-      this.bodies.setMatrixAt(i, this.matrix);
-      const arms = c.arms[i];
-      this.size.set(1, Math.max(0.001, arms), 1);
-      this.pos.y += c.sway(i) * 0.04;
-      this.matrix.compose(this.pos, this.q, this.size);
-      this.arms.setMatrixAt(i, this.matrix);
+      q.setFromAxisAngle(up, Math.atan2(-Math.cos(a), -Math.sin(a)));
+      // Builds vary: broader or slighter, taller or shorter.
+      const wide = 0.86 + rand(i, 1) * 0.34;
+      const tall = 0.9 + rand(i, 2) * 0.18;
+      m.compose(new THREE.Vector3(Math.cos(a) * c.radius[i], c.seat[i], Math.sin(a) * c.radius[i]), q, new THREE.Vector3(wide, tall, 0.9 + rand(i, 3) * 0.2));
+      pose[k * 4] = (rand(i, 4) - 0.35) * 0.32;
+      pose[k * 4 + 1] = (rand(i, 5) - 0.5) * 0.14;
+      pose[k * 4 + 2] = (rand(i, 6) - 0.5) * 1.1;
+      // About a third of the men wear a jacket over a pale shirt.
+      pose[k * 4 + 3] = rand(i, 7) < 0.35 ? 1 : 0;
+      mesh.setMatrixAt(k, m);
+      const look = c.look[i];
+      colour.set(
+        extra === "hat"
+          ? look % 3 === 0
+            ? "#ecd28c"
+            : look % 3 === 1
+              ? "#2c2724"
+              : "#f6efdf"
+          : extra === "fan"
+            ? palette.crowd[(look + 5) % palette.crowd.length]
+            : extra === "mantilla"
+              ? look % 2 === 0
+                ? "#1c1a1e"
+                : "#f3ece0"
+              : palette.crowd[look % palette.crowd.length],
+      );
+      // Softened towards a warm grey: thousands of saturated shirts would shout over the ring.
+      colour.lerp(MUTED, 0.28).toArray(clothes, k * 3);
+      if (extra === "mantilla") colour.set("#6a3c22").toArray(second, k * 3);
+      else colour.set(palette.crowd[(look * 5 + 3) % palette.crowd.length]).lerp(new THREE.Color("#3a3640"), 0.45).toArray(second, k * 3);
+      colour.set(SKIN[(i * 11) % SKIN.length]).toArray(skin, k * 3);
+      colour.set(HAIR[(i * 3) % HAIR.length]).toArray(hair, k * 3);
+      motion[k * 4 + 2] = c.phase[i];
+      motion[k * 4 + 3] = extra === "fan" ? 1 : 0;
+    });
+    geometry.setAttribute("clothes", new THREE.InstancedBufferAttribute(clothes, 3));
+    geometry.setAttribute("second", new THREE.InstancedBufferAttribute(second, 3));
+    geometry.setAttribute("skin", new THREE.InstancedBufferAttribute(skin, 3));
+    geometry.setAttribute("hair", new THREE.InstancedBufferAttribute(hair, 3));
+    geometry.setAttribute("pose", new THREE.InstancedBufferAttribute(pose, 4));
+    const motionAttr = new THREE.InstancedBufferAttribute(motion, 4);
+    motionAttr.setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute("motion", motionAttr);
+    mesh.instanceMatrix.needsUpdate = true;
+    // The instances span the whole plaza; the mesh's own bounds would cull them by mistake.
+    mesh.frustumCulled = false;
+    return { mesh, people };
+  }
+
+  /** Copies each person's rise and arms into the shader's inputs. */
+  update(time = 0) {
+    this.time.value = time;
+    const c = this.crowd;
+    for (const v of this.variants) {
+      const attr = v.mesh.geometry.getAttribute("motion") as THREE.InstancedBufferAttribute;
+      const a = attr.array as Float32Array;
+      v.people.forEach((i, k) => {
+        a[k * 4] = c.rise[i];
+        a[k * 4 + 1] = c.arms[i];
+      });
+      attr.needsUpdate = true;
     }
-    this.bodies.instanceMatrix.needsUpdate = true;
-    this.arms.instanceMatrix.needsUpdate = true;
   }
 
   dispose() {
-    this.bodies.geometry.dispose();
-    this.arms.geometry.dispose();
-    (this.bodies.material as THREE.Material).dispose();
+    for (const v of this.variants) v.mesh.geometry.dispose();
+    this.material.dispose();
   }
 }

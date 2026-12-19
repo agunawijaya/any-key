@@ -1,6 +1,6 @@
 # Sol y Sombra: how the rebuild works
 
-Three layers, each ignorant of the one above it. **The engine** (`lib/sol-y-sombra/`, pure TypeScript, seeded) decides everything that can be won or lost: the bull, the crews, every pass, the finish, the crowd's roll. **The rig** (`lib/sol-y-sombra/rig/`, pure TypeScript, no DOM) acts each decision out in 3D at 240 ticks a second: skeletons with inverse kinematics, a quadruped bull, a cloth cape, dust. **The style** (`components/sol-y-sombra/styles/`) draws what the rig holds, as a 1900s poster for now. The screens in `components/sol-y-sombra/` ask the player, tell the engine, and hand the result to the stage to play.
+Three layers, each ignorant of the one above it. **The engine** (`lib/sol-y-sombra/`, pure TypeScript, seeded) decides everything that can be won or lost: the bull, the crews, every pass, the finish, the crowd's roll. **The rig** (`lib/sol-y-sombra/rig/`, pure TypeScript, no DOM) acts each decision out in 3D at 240 ticks a second: skeletons with inverse kinematics, a quadruped bull, a cloth cape, dust. **The style** (`components/sol-y-sombra/styles/`) draws what the rig holds: as a 1900s poster on Canvas 2D, or as a lit 3D scene in WebGL. The screens in `components/sol-y-sombra/` ask the player, tell the engine, and hand the result to the stage to play.
 
 ## Module map
 
@@ -15,15 +15,20 @@ Three layers, each ignorant of the one above it. **The engine** (`lib/sol-y-somb
 | `lib/sol-y-sombra/progress.ts`, `awards.ts` | Settings, records per play style, the terminal's tally; keycaps from a finished afternoon |
 | `lib/sol-y-sombra/plaza.ts` | The bullring as a place: sand, barrier, gates, rows, gallery, roof, and the sun's patch on the sand |
 | `lib/sol-y-sombra/crowd.ts` | About 3,700 spectators as numbers (rise, arms, wave), and thrown flowers and hats |
+| `lib/sol-y-sombra/arena.ts`, `arenaBot.ts` | The Arena's pass in its own frame (pace by pass number, the sweep's judgement, `timingFor`), the two-press finish, and a bot with a person's reaction time for the balance check |
 | `lib/sol-y-sombra/rig/` | The rig (next section) |
 | `components/sol-y-sombra/SolYSombra.tsx` | The game in its `GameShell`: one canvas, the menu, an afternoon, the terminal, records, settings |
 | `components/sol-y-sombra/play/afternoon.ts` | An afternoon's sequence: asks the engine, plays the beats, says what the HUD shows |
 | `components/sol-y-sombra/play/CorridaScreen.tsx` and `Hud`, `Choices`, `Verdict`, `icons` | The HUD: the bull's bill, the crowd's meter, the cards, the dial, keys, results |
 | `components/sol-y-sombra/scene/stage.ts` | `CorridaStage`: a ring, the crowd, the director and a style; beats as promises; sound events |
-| `components/sol-y-sombra/scene/director.ts` | Where the camera stands for each beat |
-| `components/sol-y-sombra/scene/useCorridaStage.ts` | The canvas, its size, the animation loop, freezing |
+| `components/sol-y-sombra/scene/director.ts` | Where the camera stands for each beat (the poster) |
+| `components/sol-y-sombra/scene/cinematic.ts` | The 3D style's film crew: establishing, tracking, orbit and crowd shots round each pass |
+| `components/sol-y-sombra/scene/arenaCamera.ts` | The Arena's still camera behind the matador's shoulder |
+| `components/sol-y-sombra/scene/useCorridaStage.ts` | The stage, its clock and freezing; the painter for the chosen style on its own canvas element, swapped in place |
+| `components/sol-y-sombra/play/ArenaControls.tsx` | The Arena's press-and-hold pad, its line, and the two-press finish |
 | `components/sol-y-sombra/styles/style.ts` | The style interface and the frame every style draws |
 | `components/sol-y-sombra/styles/poster/` | The Vintage Poster: palette, plaza and crowd painters, the frame and lettering, the painter |
+| `components/sol-y-sombra/styles/stylized3d/` | The Stylized 3D style (next sections): `Stylized3DStyle`, `sculpt/`, `people/`, `bull/`, `plaza3d`, `sand3d`, `crowd3d`, `props3d`, `environment`, `post`, `textures`, the sculpting workers |
 | `components/sol-y-sombra/render/` | Style-neutral drawing helpers: the camera, the matador's and the bull's figures, shapes |
 | `components/sol-y-sombra/sound.ts` | Every sound, synthesised |
 | `components/sol-y-sombra/Terminal1970s.tsx` | 1970s mode |
@@ -53,7 +58,9 @@ An afternoon (`play/afternoon.ts`):
 stateDiagram-v2
     [*] --> Intro: paseo, the bull enters, the crews work
     Intro --> Choose
-    Choose --> Passing: 1, 2 or 3
+    Choose --> Passing: 1, 2 or 3 (Classic)
+    Choose --> Charge: 1, 2 or 3 (Arena)
+    Charge --> Passing: the cape swept, or the last moment passed; the corrida rolls
     Choose --> Confirm: K before the third pass
     Confirm --> Choose: Esc
     Confirm --> Truth: K / Enter
@@ -63,7 +70,9 @@ stateDiagram-v2
     Passing --> Verdict: seriously gored (helped to the infirmary)
     Down --> Passing: get up (rise, then back to passes or the finish)
     Down --> Verdict: retire (helped off)
-    Truth --> Finishing: 1 or 2
+    Truth --> Finishing: 1 or 2 (Classic)
+    Truth --> Presses: 1 or 2 (Arena)
+    Presses --> Finishing: the aim, then the go
     Finishing --> Verdict: the bull rests (the crowd rises, a salute)
     Finishing --> Truth: a miss
     Finishing --> Down: gored
@@ -90,13 +99,14 @@ Everything in `lib/sol-y-sombra/rig/` is plain TypeScript, unit tested, and draw
 - **The pass** (`choreography.ts`, `Pass`) is planned whole the moment it begins: the bull's run (`planTrack`: a path that aims at the cape, passes at the move's distance, curls away, brakes, turns on the hindquarters), then the cape's sweep a set angle ahead of the horns, the body's turn with it, and the footwork. Outcomes from the engine shape it: a close call brings the line in; a goring brings it in further and throws the matador; a finish that works ends with the bull lying down.
 - **The bull** (`bull.ts`) is steered like a carriage and trailer: the withers go where the cue says, the hips follow at the body's length. A gait clock (walk, trot, gallop, blended by speed) times the legs; hooves land where the shoulder or hip will be and stay put. Moods (head carriage, braking, arousal, rest) ease through springs. `bullActs.ts` holds what it does between passes: watch, run a route, lie down, get up.
 - **The cape** (`cloth.ts`) is a 17 × 12 Verlet cloth: stretch, shear and bend links, air drag on each face, wind, pinned to the fists with weights (a hand taking hold gathers the cloth rather than yanking it), colliding with the bodies and the horns.
+- **A late goring** (`Pass.amendToGoring`, `Ring.amendPass`): the Arena decides a pass's outcome only when the cape is swept. A pass planned clean can become a goring while the horns are still coming: the bull keeps its line and hooks, the footwork still to come is dropped and the matador is thrown as in a planned goring. The decision is in [ADR 0036](../adr/0036-sol-y-sombra-stylized-3d-and-arena.md).
 - **The ring** (`ring.ts`) holds the matador, two crew, the bull and the dust, and plays **beats**: a pass (by anyone), a fall, getting up, being helped off, siting the bull, the paseo, the bull's entrance and exit, the crews' work, a salute, a bow, a lap. A beat hands acts to people and the bull, and says when it is over. The ring also chooses where the crew wait (away from the action) and sends them to the matador when he's down.
 
 ## Play styles, traditions and styles: how to add one
 
-- **A play style** (`lib/sol-y-sombra/playStyles.ts`) decides how the player acts: Classic picks cards. Arena (11b) will hand the engine a timing quality: `moveOdds(move, timing)` and `makePass(move, timing)` already take it as a multiplier on the goring chance. To add one: an entry in `PLAY_STYLES` with `available: true`, a screen beside `play/CorridaScreen.tsx` that drives `Corrida` its own way, and a branch in `SolYSombra.tsx`. Records are kept per play style.
+- **A play style** (`lib/sol-y-sombra/playStyles.ts`) decides how the player acts: Classic picks cards; the Arena hands the engine a timing quality and a nerve, `makePass(move, timing, nerve)` and `tryFinish(finish, timing)`, the timing a multiplier on the goring chance Classic rolls. The Arena's flow lives in `play/afternoon.ts` (`arenaPass`, `truthPressed`), judged on the ring's own clock: the best sweep is 0.35 s before the horns pass closest, the window is `paceFor(pass)` scaled by the move. To add one: an entry in `PLAY_STYLES` with `available: true`, its branch in the afternoon and its controls on the screen. Records are kept per play style.
 - **A tradition** (`lib/sol-y-sombra/traditions.ts`) decides what the afternoon is for: the moves offered and the finale. The Course Camarguaise and Recortes (11c) plug in with their own moves and a time finale; the verdict and the ring stay the same. To add one: its moves and finale in `TRADITIONS`, the ring beats its moves need (a new `PassKind` in `choreography.ts`, planned like the others), and the cards read from the tradition.
-- **A style** (`components/sol-y-sombra/styles/style.ts`) draws a `RingFrame`: the people's skeletons and costumes, the bull's pose, the capes' cloth, dust, the crowd, the light and the lettering. It implements `RingStyle` (`resize`, `paint`); `createStyle` picks it from the player's setting. The Vintage Poster is a `PosterPainter` on Canvas 2D; the Stylized 3D style (11b) will be a WebGL `RingStyle` drawing the same frame. Nothing in the engine or the rig changes.
+- **A style** (`components/sol-y-sombra/styles/style.ts`) draws a `RingFrame`: the people's skeletons and costumes, the bull's pose, the capes' cloth, dust, the crowd, the light and the lettering. It implements `RingStyle` (`resize`, `paint`, `dispose`); `createStyle(id, canvas, quality)` makes it, asynchronously (the 3D style loads three.js and sculpts first), and `CorridaStage.setStyle` swaps it without touching the ring. Each style draws on its own canvas element, since a canvas that has drawn 2D can't draw WebGL. The Vintage Poster is a `PosterPainter` on Canvas 2D; the Stylized 3D style is a WebGL `Stylized3DStyle` drawing the same frame. Nothing in the engine or the rig changes, and `check:sol-y-sombra` proves the results identical in both.
 
 ## Drawing
 
@@ -105,6 +115,17 @@ Everything in `lib/sol-y-sombra/rig/` is plain TypeScript, unit tested, and draw
 - **Figures** (`render/matadorFigure.ts`, `bullFigure.ts`) turn skeletons and poses into outlined shapes; styles give them colours (`styles/poster/dress.ts` for the crew's suits).
 - **The HUD** is HTML over the canvas: `play/play.module.css` places the cards inside the poster's window using `--u`, the poster's own unit, which the stage sets as it sizes the canvas.
 - **Motion**: reduced motion keeps the crowd still, turns off slow motion and cuts the long walks short (`CorridaStage.cut`).
+
+## The Stylized 3D style
+
+`styles/stylized3d/Stylized3DStyle.ts` draws the `RingFrame` with three.js, loaded only when chosen.
+
+- **Sculpted bodies.** `sculpt/field.ts` builds shapes as distance fields: lofts of cross-sections whose radii follow monotone curves along a smoothed path (the calf, the waist, the bull's morrillo and tucked flank), ellipsoids, round cones, and smooth unions and carves. `sculpt/surfaceNets.ts` meshes a field on a narrow-band grid (watertight by construction), slides each vertex onto the surface and takes the gradient as its normal, eases back any fold, and averages the normals. `sculpt/skin.ts` weights each vertex to the bones of the surfaces it lies near, so joints bend like flesh. The people (`people/humanSculpt.ts`: body, the chaquetilla as its own shell, head, hair, montera, hands) and the bull (`bull/bullSculpt.ts`: hide, legs, head in planes, horns, tail, cloven hooves) are sculpted in their rig's rest pose by a pool of Web Workers (`sculptPool.ts`, about a second), once per visit.
+- **Bones.** `sculpt/bones.ts` aims a skeleton from the rig's joints every frame: each bone starts from a rig orientation or its parent's (carried from the rest pose, so forearms never wrap), swings the shortest way onto its joint and stretches to reach it; limb bones turn to face their bend. The same recipe gives the bind pose. 19 bones for a person (`people/humanRig.ts`), 37 for the bull (`bull/bullRig.ts`). Nothing is rebuilt per frame: the GPU skins.
+- **Painted per pixel.** Each mesh's `position` is a point of the rest body, so the shaders (`people/suitMaterial.ts`, `bull/hideMaterial.ts`) know the garment or the part of the hide from there: stockings, breeches with braided alamares, sash, shirt and tie, the jacket's silk with gold braid along every edge and seam, sequins tilted one by one; skin with lips and brows; the bull's coat lying back along the body, the curly forehead, the wet muzzle, horns pale to dark, sweat and dust as the fight goes on, the breath swelling the barrel. Every relief is a code-made height map turned into normals by screen-space derivatives (`textures.ts`).
+- **The ring.** `plaza3d.ts` (planked barrier, burladeros, the gate's tunnel by interior mapping, a plain stand-in drum that throws the stands' shade), `sand3d.ts` (raked relief, damp edge, prints that stay), `crowd3d.ts` (instanced people in a few builds and dresses with hats, fans and mantillas, standing and cheering in the vertex shader), `props3d.ts` (the cape, dust, roses and hats).
+- **Light.** The sun throws real shadows; `environment.ts` renders the ring from its middle into a prefiltered environment map once per appearance; the evening has a moon and four floodlights. `post.ts`: GTAO on the ring's own surfaces (medium, high), applied in the grade; half-size bloom; the filmic curve; a grade and vignette; SMAA (FXAA on low). No multisampling: every later pass would have to resolve it.
+- **Quality** (`low`, `medium`, `high`): pixel ratio, shadow-map size, occlusion and its samples, antialiasing.
 
 ## Sound
 
@@ -122,11 +143,12 @@ Everything in `lib/sol-y-sombra/rig/` is plain TypeScript, unit tested, and draw
 |---|---|---|
 | `tests/unit/sol-y-sombra-engine.test.ts` | The 1978 formulas and quirks; the Classic rules case by case | `npx vitest run tests/unit/sol-y-sombra-engine.test.ts` |
 | `tests/unit/sol-y-sombra-rig.test.ts` | No foot or hoof slides; no joint jolts; horns clear of the body; cloth stable; IK exact | `npx vitest run tests/unit/sol-y-sombra-rig.test.ts` |
-| `scripts/check-sol-y-sombra.ts` | The 1978 numbers, the cards against the engine, the bots' bands, every draw winnable | `npm run check:sol-y-sombra` |
-| `tests/e2e/sol-y-sombra.spec.ts` | Afternoons by mouse and keyboard, a goring and getting up, retiring, the infirmary, the early truth, pausing and leaving, the terminal, settings | `npx next build`, then `npx playwright test --config playwright.sol-y-sombra.config.ts` (port 3221) |
+| `tests/unit/sol-y-sombra-sculpt.test.ts` | Every sculpted mesh closed, facing outward, fully skinned; every bone's tip on its joint within 1 mm through a programme; the Arena's late goring throws him in time and refuses after | `npx vitest run tests/unit/sol-y-sombra-sculpt.test.ts` |
+| `scripts/check-sol-y-sombra.ts` | The 1978 numbers, the cards against the engine, the bots' bands, every draw winnable, the Arena bot's band at both paces, and one afternoon's passes identical in both styles | `npm run check:sol-y-sombra` |
+| `tests/e2e/sol-y-sombra.spec.ts` | Afternoons by mouse and keyboard, a goring and getting up, retiring, the infirmary, the early truth, pausing and leaving, the terminal, settings; an Arena afternoon by keyboard and its ways out; switching to the 3D style mid-afternoon and back; changing the 3D quality | `npx next build`, then `npx playwright test --config playwright.sol-y-sombra.config.ts` (port 3221) |
 | `tests/shots/shots.spec.ts` (Sol y Sombra block) | Screenshots of every screen in both appearances at 1280 × 720 and 1920 × 1080 | `npm run shots` |
 
-`?seed=` in the address replays an afternoon (the e2e tests use it); `/sol-y-sombra/lab?scene=gored|help|retire|finish|miss|paseo` plays the beats between passes on their own.
+`?seed=` in the address replays an afternoon (the e2e tests use it); `/sol-y-sombra/lab?scene=gored|help|retire|finish|miss|paseo` plays the beats between passes on their own; `/sol-y-sombra/lab?shot=veronica|crowd|arena-close|portrait&style=3d&quality=…` shows a hero frame in 3D; `/sol-y-sombra/lab?characters=1` is the character lab (the matador and the bull on a turntable of sand); `/sol-y-sombra/lab?arena=1` is the Arena's 2D feel prototype.
 
 ## Known limits
 
@@ -135,3 +157,4 @@ Everything in `lib/sol-y-sombra/rig/` is plain TypeScript, unit tested, and draw
 - The hurt matador walks between his helpers; nobody is carried on a stretcher.
 - Figures are drawn over the cached stands, so a bull deep in the pens' doorway is drawn over the wall rather than inside it; the stage hides it once it has gone through.
 - One matador, one bull per afternoon; a real corrida has six bulls and three matadors.
+- 3D: an Arena goring follows the bull's clean line, so the horn's last centimetres are implied by the hook; the 3D crowd cannot be thinned by the camera, only by the stands setting; on an integrated GPU medium runs at about 35–40 fps at 1080p (see NOTES).

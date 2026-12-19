@@ -447,6 +447,39 @@ const SCREENS: Screen[] = [
     },
   },
   {
+    name: "sol-y-sombra-3d-menu",
+    path: "/sol-y-sombra",
+    go: async (page) => {
+      await solYSombraSettings(page, [/^Stylized 3D/]);
+      await page.waitForTimeout(6000);
+    },
+  },
+  {
+    name: "sol-y-sombra-3d-pass",
+    path: `/sol-y-sombra?seed=${SEEDS.shoulders}`,
+    go: async (page) => {
+      await solYSombraSettings(page, [/^Stylized 3D/]);
+      await toTheCards(page);
+      await page.keyboard.press("1");
+      await page.waitForTimeout(300);
+      await page.keyboard.press("Space");
+      await page.waitForTimeout(3200);
+    },
+  },
+  {
+    name: "sol-y-sombra-arena",
+    path: `/sol-y-sombra?seed=${SEEDS.shoulders}`,
+    go: async (page) => {
+      await solYSombraSettings(page, [/^Arena/, /^Stylized 3D/]);
+      await toTheCards(page);
+      await page.keyboard.press("1");
+      // The charge, the cape held out, the assist ring drawing in on the sand.
+      await page.getByText(/Let go to sweep it as the horns reach the cloth/).waitFor({ timeout: 60_000 });
+      await page.keyboard.down("Space");
+      await page.waitForTimeout(1800);
+    },
+  },
+  {
     name: "sol-y-sombra-1970s",
     path: "/sol-y-sombra",
     go: async (page) => {
@@ -919,6 +952,14 @@ async function toTheDartCards(page: Page) {
 }
 
 /** Sol y Sombra: into the ring, past the paseo, the bull's entrance and the crews' work, to the first cards. */
+/** Sol y Sombra's settings chosen through the screen, then back to the game menu. */
+async function solYSombraSettings(page: Page, choices: RegExp[]) {
+  await page.getByRole("button", { name: "Game settings" }).click();
+  for (const name of choices) await page.locator("label", { has: page.getByRole("radio", { name }) }).click();
+  await page.getByRole("button", { name: "Back to the game menu" }).click();
+  await page.locator("canvas[data-ready=true]").waitFor({ timeout: 60_000 });
+}
+
 async function toTheCards(page: Page) {
   await page.getByRole("button", { name: /^Enter the ring/ }).click();
   while (!(await passCards(page).isVisible())) {

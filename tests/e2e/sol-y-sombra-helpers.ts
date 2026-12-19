@@ -99,3 +99,62 @@ export async function playAfternoon(page: Page, way: Way, within = 200_000) {
   }
   await expect(results(page)).toBeVisible();
 }
+
+/** The Arena's charge, with its line saying what to do. */
+export const arenaHint = (page: Page) => page.getByText(/Let go to sweep it as the horns reach the cloth/);
+/** The Arena's finish in two presses. */
+export const arenaTruth = (page: Page) => page.getByRole("group", { name: /: the moment of truth$/ });
+
+/**
+ * Plays an Arena afternoon by keyboard: three veronicas, each with the cape
+ * held out on Space and swept after `hold` ms, then the finish over the
+ * horns in two presses of Space, getting up after any light goring.
+ */
+export async function playArenaAfternoon(page: Page, hold = 1400, within = 240_000) {
+  const deadline = Date.now() + within;
+  let passes = 0;
+  while (Date.now() < deadline) {
+    if (await results(page).isVisible()) return;
+    if (await passCards(page).isVisible()) {
+      if (passes < 3) {
+        await page.keyboard.press("1");
+        passes++;
+        await arenaHint(page).waitFor({ timeout: 60_000 });
+        await page.keyboard.down("Space");
+        await page.waitForTimeout(hold);
+        await page.keyboard.up("Space");
+      } else await page.keyboard.press("k");
+      await page.waitForTimeout(300);
+      continue;
+    }
+    if (await finishCards(page).isVisible()) {
+      await page.keyboard.press("1");
+      await arenaTruth(page).waitFor({ timeout: 60_000 });
+      await page.waitForTimeout(500);
+      await page.keyboard.press("Space");
+      await page.waitForTimeout(1300);
+      await page.keyboard.press("Space");
+      await page.waitForTimeout(800);
+      continue;
+    }
+    if (await downCards(page).isVisible()) {
+      await page.keyboard.press("1");
+      await page.waitForTimeout(300);
+      continue;
+    }
+    const confirm = page.getByRole("dialog", { name: "The moment of truth already?" });
+    if (await confirm.isVisible()) {
+      await page.keyboard.press("k");
+      continue;
+    }
+    const proceed = page.getByRole("button", { name: "Continue" });
+    if ((await proceed.isVisible()) && (await proceed.isEnabled())) {
+      await page.keyboard.press("Enter");
+      await page.waitForTimeout(300);
+      continue;
+    }
+    if (await page.getByRole("button", { name: /Skip ahead/ }).isVisible()) await page.keyboard.press("Space");
+    await page.waitForTimeout(250);
+  }
+  await expect(results(page)).toBeVisible();
+}

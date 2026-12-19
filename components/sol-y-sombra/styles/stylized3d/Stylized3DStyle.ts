@@ -1,10 +1,13 @@
 /*
  * The Stylized 3D style: the same RingFrame the poster draws, as a lit 3D
- * diorama in three.js. The plaza, the crowd, the people, the bull and the
- * cape are built in code (plaza3d, crowd3d, figures3d); the sun throws real
- * shadows, so the stands lay their shade across the sand; a blue sky fills
- * the shade and a rim light picks out the figures. By evening the ring sits
- * under warm lamps with stars over the stands.
+ * scene in three.js. The plaza, the sand, the crowd, the people, the bull
+ * and the cape are built in code (plaza3d, sand3d, crowd3d, people/, bull/,
+ * props3d); the people and the bull are sculpted once in workers and
+ * skinned to the rig. The sun throws real shadows, so the stands lay their
+ * shade across the sand; the ring itself, rendered into an environment map,
+ * is what the silk, the gold and the wet hide reflect. After the render come
+ * ambient occlusion, bloom, the tone curve and a grade (post.ts). By evening
+ * the ring sits under warm lamps with stars over the stands.
  *
  * The camera is the director's, as for the poster: a pinhole aimed at the
  * action, here copied into a perspective camera.
@@ -16,29 +19,41 @@ import { roofRim } from "@/lib/sol-y-sombra/plaza";
 import type { Cloth } from "@/lib/sol-y-sombra/rig/cloth";
 import type { StyleId } from "@/lib/sol-y-sombra/progress";
 import type { Camera } from "../../render/camera";
-import type { PosterPalette } from "../poster/palette";
+import { POSTER_LIGHT, type PosterPalette } from "../poster/palette";
 import type { RingFrame, RingStyle } from "../style";
+import { Bull3D, bullGeometries } from "./bull/Bull3D";
 import { Crowd3D } from "./crowd3d";
-import { Bull3D, Cape3D, Dust3D, Person3D, Thrown3D } from "./figures3d";
+import { aimSky, buildEnvironment, skyDome } from "./environment";
+import { Cape3D, Dust3D, Thrown3D } from "./props3d";
 import { type Lighting, lightingFor, paletteFor } from "./palette";
+import { Person3D, personGeometries } from "./people/Person3D";
 import { buildPlaza } from "./plaza3d";
+import { AO_LAYER, Post, type Quality } from "./post";
+import { Sand } from "./sand3d";
 
-export type Quality = "low" | "medium" | "high";
+export type { Quality };
 
-const QUALITY: Record<Quality, { pixelRatio: number; shadow: number; antialias: boolean }> = {
-  low: { pixelRatio: 1, shadow: 1024, antialias: false },
-  medium: { pixelRatio: 1.5, shadow: 2048, antialias: true },
-  high: { pixelRatio: 2, shadow: 4096, antialias: true },
+const QUALITY: Record<Quality, { pixelRatio: number; shadow: number }> = {
+  low: { pixelRatio: 1, shadow: 2048 },
+  medium: { pixelRatio: 1, shadow: 2048 },
+  high: { pixelRatio: 1.5, shadow: 4096 },
 };
 
-const LAMPS = 8;
+/** Four lamps light the ring as well as eight, at half the cost per pixel. */
+const LAMPS = 4;
 const MOTES = 120;
+
+type People = Awaited<ReturnType<typeof personGeometries>>;
+type BullShapes = Awaited<ReturnType<typeof bullGeometries>>;
 
 export class Stylized3DStyle implements RingStyle {
   readonly id: StyleId = "stylized-3d";
+  /** Settles once the people and the bull are sculpted; until then the ring is drawn empty. */
+  readonly ready: Promise<void>;
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.1, 400);
+  private post: Post;
   private dark: boolean | null = null;
   private palette: PosterPalette = paletteFor(false);
   private lighting: Lighting = lightingFor(false);
@@ -51,6 +66,7 @@ export class Stylized3DStyle implements RingStyle {
   private lamps: THREE.Group | null = null;
   private motes: THREE.Points | null = null;
   private plaza: THREE.Group | null = null;
+  private sand: Sand | null = null;
   private crowd: { source: Crowd; view: Crowd3D } | null = null;
   private people: Person3D[] = [];
   private bull: Bull3D | null = null;
@@ -58,36 +74,49 @@ export class Stylized3DStyle implements RingStyle {
   private dust: Dust3D | null = null;
   private thrown: Thrown3D | null = null;
   private assist: THREE.Mesh | null = null;
+  private environment: THREE.Texture | null = null;
+  private shapes: { people: People; bull: BullShapes } | null = null;
   private width = 1;
   private height = 1;
+  private sunWay = new THREE.Vector3(0.5, 0.6, -0.4);
+  /** Where the camera is this frame: anyone standing almost on the lens is left out of the picture. */
+  private eye = new THREE.Vector3();
 
   constructor(
     canvas: HTMLCanvasElement,
     private readonly quality: Quality = "medium",
   ) {
     const q = QUALITY[quality];
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: q.antialias, powerPreference: "high-performance" });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" });
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(q.shadow, q.shadow);
     const reach = roofRim().radius + 4;
     Object.assign(this.sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 260 });
-    this.sun.shadow.bias = -0.0004;
-    this.sun.shadow.normalBias = 0.03;
+    this.sun.shadow.bias = -0.0003;
+    this.sun.shadow.normalBias = 0.025;
     this.scene.add(this.world, this.sun, this.sun.target, this.rim, this.hemisphere);
+    this.post = new Post(this.renderer, this.scene, this.camera, quality);
+    this.ready = Promise.all([personGeometries(), bullGeometries()]).then(([people, bull]) => {
+      this.shapes = { people, bull };
+    });
   }
 
   resize(width: number, height: number, dpr: number) {
     this.width = width;
     this.height = height;
-    this.renderer.setPixelRatio(Math.min(dpr, QUALITY[this.quality].pixelRatio));
+    const ratio = Math.min(dpr, QUALITY[this.quality].pixelRatio);
+    this.renderer.setPixelRatio(ratio);
     this.renderer.setSize(width, height, false);
+    this.post.setSize(width, height, ratio);
   }
 
   dispose() {
+    this.post.dispose();
+    this.environment?.dispose();
     this.renderer.dispose();
   }
 
@@ -99,6 +128,9 @@ export class Stylized3DStyle implements RingStyle {
     this.lighting = lightingFor(dark);
     const l = this.lighting;
     this.world.clear();
+    for (const p of this.people) p.dispose();
+    this.bull?.dispose();
+    this.crowd?.view.dispose();
     this.crowd = null;
     this.people = [];
     this.bull = null;
@@ -106,9 +138,12 @@ export class Stylized3DStyle implements RingStyle {
     this.scene.fog = new THREE.Fog(l.fog.color, l.fog.near, l.fog.far);
     this.renderer.toneMappingExposure = l.exposure;
     this.sky = skyDome(l);
+    aimSky(this.sky, this.sunWay);
     this.world.add(this.sky);
     this.plaza = buildPlaza(this.palette);
     this.world.add(this.plaza);
+    this.sand = new Sand(sandColour(), dampColour(this.palette, dark), this.palette.painted.sun);
+    this.world.add(this.sand.group);
     this.stars = l.stars ? starField() : null;
     if (this.stars) this.world.add(this.stars);
     this.lamps = l.lamps ? lampRing(l.lamps) : null;
@@ -117,7 +152,7 @@ export class Stylized3DStyle implements RingStyle {
     this.world.add(this.motes);
     this.dust = new Dust3D(this.palette.dust);
     this.thrown = new Thrown3D(this.palette);
-    this.world.add(this.dust.points, this.thrown.mesh);
+    this.world.add(this.dust.points, this.thrown.group);
     this.sun.color.set(l.sun.color);
     this.sun.intensity = l.sun.intensity;
     this.rim.color.set(l.rim.color);
@@ -125,16 +160,36 @@ export class Stylized3DStyle implements RingStyle {
     this.hemisphere.color.set(l.hemisphere.sky);
     this.hemisphere.groundColor.set(l.hemisphere.ground);
     this.hemisphere.intensity = l.hemisphere.intensity;
+    this.post.setLook(dark);
+    this.environment?.dispose();
+    this.environment = null;
+  }
+
+  /** The ring as seen from its middle, rendered once per appearance for everything to reflect. */
+  private reflectRing() {
+    const view = new THREE.Group();
+    for (const o of [this.sky, this.plaza, this.sand?.group, this.lamps, this.stars]) if (o) view.add(o.clone());
+    if (this.crowd) view.add(this.crowd.view.group.clone());
+    // The capture needs the light too, without the cost of shadows.
+    const sun = this.sun.clone();
+    sun.castShadow = false;
+    sun.target.position.set(0, 0, 0);
+    view.add(sun, sun.target, this.hemisphere.clone());
+    this.environment = buildEnvironment(this.renderer, this.lighting, view, this.sunWay);
+    this.scene.environment = this.environment;
+    this.scene.environmentIntensity = this.dark ? 0.4 : 0.7;
   }
 
   /* ---------- A frame ---------- */
 
   paint(frame: RingFrame, camera: Camera, dark: boolean) {
     if (this.dark !== dark) this.build(dark);
-    this.place(frame);
+    this.eye.set(camera.eye.x, camera.eye.y, camera.eye.z);
     this.light(frame);
+    this.place(frame);
+    if (!this.environment) this.reflectRing();
     this.aim(camera);
-    this.renderer.render(this.scene, this.camera);
+    this.post.render();
   }
 
   private place(frame: RingFrame) {
@@ -143,40 +198,51 @@ export class Stylized3DStyle implements RingStyle {
         this.world.remove(this.crowd.view.group);
         this.crowd.view.dispose();
       }
-      this.crowd = { source: frame.crowd, view: new Crowd3D(frame.crowd, this.palette) };
+      this.crowd = { source: frame.crowd, view: new Crowd3D(frame.crowd, this.palette, !this.dark) };
       this.world.add(this.crowd.view.group);
     }
-    this.crowd.view.update();
+    this.crowd.view.update(frame.time);
 
-    while (this.people.length < frame.figures.length) {
-      const i = this.people.length;
-      const person = new Person3D(this.palette.matador, frame.figures[i].dress);
-      this.people.push(person);
-      this.world.add(person.group);
-    }
-    this.people.forEach((p, i) => {
-      p.group.visible = i < frame.figures.length;
-      if (p.group.visible) p.update(frame.figures[i]);
-    });
-
-    if (frame.bull) {
-      if (!this.bull) {
-        this.bull = new Bull3D(this.palette);
-        this.world.add(this.bull.group);
+    if (this.shapes) {
+      while (this.people.length < frame.figures.length) {
+        const i = this.people.length;
+        const person = new Person3D(this.shapes.people, this.palette.matador, frame.figures[i].dress);
+        person.group.traverse((o) => o.layers.enable(AO_LAYER));
+        this.people.push(person);
+        this.world.add(person.group);
       }
-      this.bull.group.visible = true;
-      this.bull.update(frame.bull);
-    } else if (this.bull) this.bull.group.visible = false;
+      this.people.forEach((p, i) => {
+        // The matador (the first figure) is always drawn; his crew are left out when they stand on the lens.
+        p.group.visible = i < frame.figures.length && (i === 0 || !this.onTheLens(frame.figures[i].skeleton.pelvis));
+        if (p.group.visible) p.update(frame.figures[i]);
+      });
+      if (frame.bull) {
+        if (!this.bull) {
+          this.bull = new Bull3D(this.shapes.bull, this.palette);
+          this.bull.group.traverse((o) => o.layers.enable(AO_LAYER));
+          this.world.add(this.bull.group);
+        }
+        this.bull.group.visible = true;
+        this.bull.update(frame.bull);
+      } else if (this.bull) {
+        this.bull.group.visible = false;
+        this.bull.reset();
+      }
+    }
+    this.sand?.mark(frame.bull, frame.figures.map((f) => f.skeleton));
 
     for (const cloth of frame.capes) {
       if (!this.capes.some((c) => c.cloth === cloth)) {
         const view = new Cape3D(cloth, this.palette);
+        view.group.traverse((o) => o.layers.enable(AO_LAYER));
         this.capes.push({ cloth, view });
         this.world.add(view.group);
       }
     }
     for (const c of this.capes) {
-      c.view.group.visible = frame.capes.includes(c.cloth);
+      const pos = c.cloth.pos;
+      const first = frame.capes[0] === c.cloth;
+      c.view.group.visible = frame.capes.includes(c.cloth) && (first || !this.onTheLens({ x: pos[0], z: pos[2] }));
       if (c.view.group.visible) c.view.update();
     }
     this.dust?.update(frame.dust);
@@ -184,7 +250,21 @@ export class Stylized3DStyle implements RingStyle {
     this.showAssist(frame.assist ?? null);
     this.drift(frame.time);
     const opening = this.plaza?.userData.gateOpening as THREE.Mesh | undefined;
-    if (opening) (opening.material as THREE.MeshBasicMaterial).color.set(this.palette.gateDark).lerp(new THREE.Color(this.palette.gateGlow), frame.gateGlow);
+    if (opening) {
+      const u = (opening.material as THREE.ShaderMaterial).uniforms;
+      u.uGlow.value = frame.gateGlow;
+      u.uDark.value = this.dark ? 1 : 0;
+    }
+  }
+
+  /**
+   * A crew man (or his cape) closer to the lens than anyone would stand to a
+   * film camera: the director's shots are framed for the matador and the
+   * bull, and a man that near would fill a corner of the picture with half
+   * a body. He is simply not drawn.
+   */
+  private onTheLens(p: { x: number; z: number }) {
+    return Math.hypot(p.x - this.eye.x, p.z - this.eye.z) < 3.2;
   }
 
   /** The assist ring: a gold circle on the sand drawing in on the crossing point, turning white when it is time to sweep. */
@@ -208,18 +288,21 @@ export class Stylized3DStyle implements RingStyle {
   /** The sun from where the frame says it is; the rim light from across the ring, low. */
   private light(frame: RingFrame) {
     const s = frame.sun;
+    this.sunWay.set(-s.x, -s.y, -s.z);
     this.sun.position.set(-s.x * 90, -s.y * 90, -s.z * 90);
     this.sun.target.position.set(0, 0, 0);
     this.rim.position.set(s.x * 60, 14, s.z * 60);
-    if (this.sky) (this.sky.material as THREE.ShaderMaterial).uniforms.sun.value.set(-s.x, -s.y, -s.z);
+    if (this.sky) aimSky(this.sky, this.sunWay);
   }
 
   private aim(camera: Camera) {
     this.camera.fov = (camera.fov * 180) / Math.PI;
     this.camera.aspect = this.width / this.height;
+    this.camera.near = 0.05;
     this.camera.position.set(camera.eye.x, camera.eye.y, camera.eye.z);
     this.camera.lookAt(camera.target.x, camera.target.y, camera.target.z);
     this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
   }
 
   /** Motes turning slowly in the light over the sand. */
@@ -230,34 +313,16 @@ export class Stylized3DStyle implements RingStyle {
   }
 }
 
-/* ---------- The sky, the stars, the lamps and the motes ---------- */
+/* ---------- Colours ---------- */
 
-function skyDome(l: Lighting): THREE.Mesh {
-  const material = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    fog: false,
-    uniforms: {
-      top: { value: new THREE.Color(l.sky.top) },
-      horizon: { value: new THREE.Color(l.sky.horizon) },
-      sun: { value: new THREE.Vector3(0, 1, 0) },
-      glow: { value: new THREE.Color(l.sun.color) },
-      night: { value: l.stars ? 1 : 0 },
-    },
-    vertexShader: `varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-    fragmentShader: `
-      uniform vec3 top; uniform vec3 horizon; uniform vec3 sun; uniform vec3 glow; uniform float night;
-      varying vec3 vDir;
-      void main() {
-        float h = clamp(vDir.y, 0.0, 1.0);
-        vec3 c = mix(horizon, top, pow(h, 0.55));
-        float s = max(0.0, dot(normalize(vDir), normalize(sun)));
-        c += glow * (pow(s, 64.0) * 1.6 + pow(s, 6.0) * 0.25) * (1.0 - night * 0.8);
-        gl_FragColor = vec4(c, 1.0);
-      }`,
-  });
-  return new THREE.Mesh(new THREE.SphereGeometry(300, 32, 16), material);
-}
+/**
+ * The sand, from the poster's afternoon gold a little paled (pure poster gold turns olive in the sky's shade).
+ * The evening uses the same sand: under the lamps it should still look like sand, not mud.
+ */
+const sandColour = () => new THREE.Color(POSTER_LIGHT.sand.sun).lerp(new THREE.Color("#ead8bf"), 0.18).getStyle();
+const dampColour = (p: PosterPalette, dark: boolean) => new THREE.Color(p.sand.sun).lerp(new THREE.Color(dark ? "#3a2a22" : "#8a5a32"), 0.55).getStyle();
+
+/* ---------- The stars, the lamps and the motes ---------- */
 
 function starField(): THREE.Points {
   const n = 1400;
@@ -275,19 +340,25 @@ function starField(): THREE.Points {
   return new THREE.Points(g, new THREE.PointsMaterial({ color: "#f3e9cf", size: 1.1, sizeAttenuation: false, fog: false }));
 }
 
-/** Lamps on posts round the top of the stands, each a warm light over the sand and a glowing globe. */
+/**
+ * Lamps on posts round the top of the stands: each a glowing globe bright
+ * enough to bloom, and a floodlight thrown down onto the sand, so the ring
+ * lies in warm overlapping pools with the moonlit shade between them.
+ */
 function lampRing(lamp: { color: string; intensity: number }): THREE.Group {
   const group = new THREE.Group();
   const rim = roofRim();
-  const globe = new THREE.MeshBasicMaterial({ color: lamp.color });
+  const globe = new THREE.MeshBasicMaterial({ color: new THREE.Color(lamp.color).multiplyScalar(4) });
   for (let i = 0; i < LAMPS; i++) {
-    const a = (i / LAMPS) * Math.PI * 2 + 0.2;
+    const a = (i / LAMPS) * Math.PI * 2 + 0.6;
     const at = new THREE.Vector3(Math.cos(a) * (rim.radius - 1), rim.height + 0.9, Math.sin(a) * (rim.radius - 1));
-    const light = new THREE.PointLight(lamp.color, lamp.intensity, 70, 1.4);
+    const light = new THREE.SpotLight(lamp.color, lamp.intensity, 90, 0.3, 0.6, 1.1);
     light.position.copy(at);
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), globe);
+    // Each lamp throws its pool onto the sand across the ring, a little round from opposite, so the pools sit apart.
+    light.target.position.set(-Math.cos(a + 0.5) * 6, 0, -Math.sin(a + 0.5) * 6);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 8), globe);
     bulb.position.copy(at);
-    group.add(light, bulb);
+    group.add(light, light.target, bulb);
   }
   return group;
 }

@@ -10,9 +10,18 @@
  * from the prompt as written and with the mistakes mended.
  * The Classic corrida: the odds on the cards against what the engine rolls,
  * the balance targets for five bots, and every kind of draw winnable.
+ * The Arena: a bot with a person's reaction time and judgement survives
+ * inside its band, at either pace.
+ * The styles: one seeded afternoon played through the stage in the Vintage
+ * Poster and in the Stylized 3D style comes out the same, beat for beat.
  */
 
+import { CorridaStage } from "../components/sol-y-sombra/scene/stage";
+import type { RingStyle } from "../components/sol-y-sombra/styles/style";
 import { createRng } from "../lib/kit/rng";
+import { newPass, paceFor, stepPass } from "../lib/sol-y-sombra/arena";
+import { ArenaBot, botTruth, HUMAN } from "../lib/sol-y-sombra/arenaBot";
+import type { BeatRequest } from "../lib/sol-y-sombra/rig/ring";
 import { BOTS, tallyCorridas } from "../lib/sol-y-sombra/bots";
 import { Corrida } from "../lib/sol-y-sombra/corrida";
 import { crewRating, goringChance, killChance, merit, numberInput, OriginalBull, risk, yesNo, type OriginalEvent } from "../lib/sol-y-sombra/original";
@@ -216,6 +225,100 @@ for (const bot of BOTS) {
     return JSON.stringify([c.history, c.decide()]);
   };
   if (run() !== run()) fail("a seeded corrida isn't repeatable");
+}
+
+/* ---------- The Arena ---------- */
+
+/** The corrida's phase, read afresh: a pass can change it, which TypeScript's narrowing doesn't know. */
+const phaseOf = (c: Corrida): string => c.phase;
+
+console.log("\nThe Arena");
+/**
+ * A season of Arena afternoons by a bot that sees the bull a reaction time
+ * late and misjudges its arrival a little, as a person does: a veronica, an
+ * outside pass and a veronica again, round and round for six passes, getting
+ * up after a light goring, then the finish over the horns in two presses.
+ */
+function arenaSeason(games: number, slow: boolean) {
+  const rng = createRng(`arena/${slow ? "slow" : "normal"}`);
+  let survived = 0;
+  let rested = 0;
+  let good = 0;
+  let sweeps = 0;
+  for (let g = 0; g < games; g++) {
+    const c = new Corrida(`arena/${slow}/${g}`);
+    const moves = ["veronica", "outside", "veronica"] as const;
+    while (c.phase === "pass" && c.passes < 6) {
+      const move = moves[c.passes % moves.length];
+      const pass = newPass(move, paceFor(c.passes + 1, slow), rng.float);
+      const bot = new ArenaBot(HUMAN, rng.float);
+      for (let t = 0; t < 30 * 120 && pass.phase !== "done"; t++) stepPass(pass, bot.act(pass));
+      const report = pass.report!;
+      sweeps++;
+      if (report.judgement === "good") good++;
+      c.makePass(move, report.timing, report.nerve);
+      if (phaseOf(c) === "down") c.carryOn();
+    }
+    if (c.phase === "pass") c.beginTruth();
+    while (c.phase === "truth") c.tryFinish("over-the-horns", botTruth(HUMAN, rng.float).timing ?? 1);
+    if (c.phase === "down") c.retire();
+    if (c.ending !== "infirmary") survived++;
+    if (c.ending === "rested") rested++;
+  }
+  return { survived: survived / games, rested: rested / games, good: good / sweeps };
+}
+// 11b tuned the Arena so that a careful person comes through about five afternoons in six; the band allows for the dice.
+const ARENA_BAND: [number, number] = [0.76, 0.92];
+for (const slow of [false, true]) {
+  const season = arenaSeason(Math.max(400, Math.round(N / 25)), slow);
+  console.log(`  ${slow ? "slower" : "normal"} pace: good sweeps ${pct(season.good)}, comes through ${pct(season.survived)}, the bull rests ${pct(season.rested)}`);
+  if (season.survived < ARENA_BAND[0] || season.survived > ARENA_BAND[1])
+    fail(`the Arena bot comes through ${pct(season.survived)} at ${slow ? "the slower" : "normal"} pace, outside ${pct(ARENA_BAND[0])}–${pct(ARENA_BAND[1])}`);
+}
+
+/* ---------- The styles ---------- */
+
+console.log("\nThe styles");
+/**
+ * One afternoon's passes, seeded, played through the stage with each style's painter
+ * standing in (they choose their own camera; nothing else), every beat to
+ * its end. The corrida's results and where everyone stood after every beat
+ * must agree exactly.
+ */
+function afternoonIn(styleId: "poster" | "stylized-3d") {
+  const painter: RingStyle = { id: styleId, resize: () => {}, paint: () => {} };
+  // From the middle of the ring, with thin stands: the paseo and a full house are slow to simulate, and play no part in the passes.
+  const stage = new CorridaStage(painter, { seed: "styles/ring", crew: true, opening: "centre", program: [], loop: false }, 0.05);
+  stage.resize(1280, 720, 1);
+  const corrida = new Corrida("styles");
+  const trace: string[] = [];
+  const play = (beat: BeatRequest) => {
+    void stage.play(beat);
+    for (let t = 0; t < 90 * 20 && !stage.ring.beatOver; t++) {
+      stage.advance(1 / 20, false);
+      stage.paint(false);
+    }
+    const r = stage.ring;
+    trace.push([r.skeleton.pelvis.x, r.skeleton.pelvis.z, r.bull.front.x, r.bull.front.z].map((v) => v.toFixed(6)).join(","));
+  };
+  for (const move of ["veronica", "outside", "veronica", "swirl"] as const) {
+    if (corrida.phase !== "pass") break;
+    const result = corrida.makePass(move);
+    play({ kind: "site" });
+    play({ kind: "pass", pass: move, side: result.side === "right" ? 1 : -1, outcome: result.outcome });
+    if (phaseOf(corrida) === "down") {
+      corrida.carryOn();
+      play({ kind: "rise" });
+    }
+  }
+  return { results: JSON.stringify(corrida.history), trace: trace.join("|") };
+}
+{
+  const poster = afternoonIn("poster");
+  const threeD = afternoonIn("stylized-3d");
+  console.log(`  ${poster.trace.split("|").length} beats played in each style, the same to the micrometre`);
+  if (poster.results !== threeD.results) fail("the corrida's results differ between the styles");
+  if (poster.trace !== threeD.trace) fail("the ring plays differently in the two styles");
 }
 
 console.log(failures ? `\n${failures} checks failed` : "\nall Sol y Sombra checks passed");

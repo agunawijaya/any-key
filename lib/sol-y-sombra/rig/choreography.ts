@@ -445,13 +445,14 @@ export class Pass {
   /** When the cape is gathered and the matador turns to face the bull again. */
   readonly recoverTick: number;
   private readonly faceHeading: number;
-  readonly lengthTicks: number;
-  private readonly tossTick: number;
+  lengthTicks: number;
+  private tossTick: number;
   private readonly spinTicks: [number, number];
   readonly paw: boolean;
   /** How close the horns' line came to the matador's middle, by the plan. */
   readonly plannedClosest: number;
-  readonly outcome: PassOutcome;
+  /** Clean, close, gored or rests; a clean pass can still become a goring (see `amendToGoring`). */
+  outcome: PassOutcome;
   /** When the horns reach him, for a goring: from then on he is thrown and falls. */
   readonly contactTick: number;
   /** Which way he is thrown: away from the bull's line. */
@@ -539,6 +540,24 @@ export class Pass {
       // The pass isn't over until the matador has finished his last step.
       this.lengthTicks = Math.max(this.lengthTicks, Math.ceil((feet.busyUntil - startTime) / TICK) + Math.round(0.25 / TICK));
     }
+  }
+
+  /**
+   * Turns a pass planned clean into a goring, while there is still time
+   * before the horns reach him: the Arena decides the outcome only when the
+   * player sweeps the cape, part-way through the charge. The bull keeps its
+   * line; its head hooks up as it reaches him, the footwork still to come is
+   * dropped, and he is thrown as a planned goring throws him. False once it
+   * is too late (or for a finish, or a pass already other than clean).
+   */
+  amendToGoring(feet: Footwork, startTime: number, nowTick: number) {
+    if (this.outcome !== "clean" || isFinish(this.kind) || nowTick > this.contactTick - Math.round(0.04 / TICK)) return false;
+    this.outcome = "gored";
+    this.tossTick = this.contactTick;
+    feet.clearAfter(startTime + nowTick * TICK);
+    this.bookThrow(feet, startTime);
+    this.lengthTicks = Math.max(this.track.turnEnd, this.contactTick + Math.round(1.6 / TICK));
+    return true;
   }
 
   /** The angle of a point round the matador, from straight ahead towards the pass side. */

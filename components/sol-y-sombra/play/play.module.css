@@ -651,3 +651,100 @@
     transition: none;
   }
 }
+
+/* ---------- The Arena ---------- */
+
+/* The pad over the ring that takes the press-and-hold; every card and button sits above it. */
+.arenaPad {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+
+.arenaPad:active {
+  cursor: grabbing;
+}
+
+.arenaHint {
+  max-width: min(620px, calc(100vw - 32px));
+  padding: 8px 14px;
+  border: 1.5px solid var(--sy-ink);
+  border-radius: 4px;
+  background: var(--sy-glass);
+  color: var(--sy-ink);
+  font:
+    500 14px/1.4 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+  text-align: center;
+}
+
+.arenaHint p {
+  margin: 0;
+}
+
+.arenaTruth {
+  display: grid;
+  gap: 8px;
+  width: min(440px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border: 2px solid var(--sy-ink);
+  border-radius: 4px;
+  background: var(--sy-card);
+  box-shadow: 4px 4px 0 var(--sy-ink);
+  color: var(--sy-ink);
+}
+
+.arenaGauge {
+  position: relative;
+  height: 34px;
+  padding: 0;
+  border: 2px solid var(--sy-ink);
+  border-radius: 3px;
+  background: var(--sy-glass);
+  cursor: pointer;
+}
+
+.arenaGauge:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.arenaGold {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: var(--sy-gold-soft);
+}
+
+.arenaMarker {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 4px;
+  margin-left: -2px;
+  background: var(--sy-ink);
+}
+
+.arenaMarker[data-fixed] {
+  background: var(--sy-red);
+}
+
+.arenaTell {
+  height: 10px;
+  border: 1.5px solid var(--sy-ink);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.arenaTell span {
+  display: block;
+  height: 100%;
+  background: var(--sy-ink);
+}
+
+.arenaTell[data-dropped] span {
+  background: var(--sy-red);
+}

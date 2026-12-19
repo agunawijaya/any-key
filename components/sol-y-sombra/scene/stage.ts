@@ -5,6 +5,8 @@ import { Procession } from "@/lib/sol-y-sombra/rig/procession";
 import { Ring, type BeatRequest, type RingOptions } from "@/lib/sol-y-sombra/rig/ring";
 import { addScaled, clamp, flat, flatDistance, headingDir, headingRight, smootherstep, type Vec3 } from "@/lib/sol-y-sombra/rig/vec";
 import { Camera } from "../render/camera";
+import { ArenaCamera, clothCentre } from "./arenaCamera";
+import { CinematicDirector } from "./cinematic";
 import { CREW_DRESS } from "../styles/poster/dress";
 import type { Figure, RingFrame, RingStyle } from "../styles/style";
 import { Director, type Framing } from "./director";
@@ -51,7 +53,16 @@ export class CorridaStage {
   /** Carried out on shoulders: the last scene, played by its own little cast. */
   procession: Procession | null = null;
   private readonly director = new Director();
-  private readonly style: RingStyle;
+  /** The Stylized 3D style's film crew: wide, tracking and orbiting shots round each pass. */
+  private readonly cinematic = new CinematicDirector();
+  private readonly arenaCamera = new ArenaCamera();
+  private style: RingStyle | null;
+  private size: [number, number, number] | null = null;
+  /**
+   * The Arena's pass in play: the camera stays behind the matador, and the
+   * assist ring (if wanted) draws in on the crossing. Null outside the Arena.
+   */
+  arena: { assist: boolean; timeScale: number } | null = null;
   private time = 0;
   private stamp: { text: string; at: number } | null = null;
   private risingSince: number | null = null;
@@ -63,7 +74,7 @@ export class CorridaStage {
   onEvent: ((event: StageEvent) => void) | null = null;
   private heard = { landings: 0, tick: 0, capeFast: false };
 
-  constructor(style: RingStyle, options: RingOptions, density = 1) {
+  constructor(style: RingStyle | null, options: RingOptions, density = 1) {
     this.style = style;
     this.ring = new Ring(options);
     this.density = density;
@@ -85,9 +96,27 @@ export class CorridaStage {
   }
 
   /** How the stage behaves for the player's settings. */
-  configure(options: { slowMotion: boolean; stillCrowd: boolean }) {
+  configure(options: { slowMotion: boolean; stillCrowd: boolean; steadyCamera?: boolean }) {
     this.slowMotion = options.slowMotion;
     this.stillCrowd = options.stillCrowd;
+    if (options.steadyCamera !== undefined) this.steadyCamera = options.steadyCamera;
+  }
+
+  /** Swaps the look (the poster or the 3D), keeping everything in the ring as it is; returns the one replaced. */
+  setStyle(style: RingStyle | null) {
+    const old = this.style;
+    this.style = style;
+    if (style && this.size) style.resize(...this.size);
+    return old;
+  }
+
+  get styleId() {
+    return this.style?.id ?? null;
+  }
+
+  /** Steady camera: no film crew's moves (reduced motion). */
+  set steadyCamera(on: boolean) {
+    this.cinematic.locked = on;
   }
 
   /** How worked up the crowd is, 0 to 1. */
@@ -236,7 +265,8 @@ export class CorridaStage {
   /* ---------- Time and paint ---------- */
 
   advance(dt: number, slowable = true) {
-    const slow = this.slowMotion && slowable ? this.ring.slowMotion() : 1;
+    // In the Arena the ring is the player's clock: no slow motion round the pass, only the chosen pace.
+    const slow = this.arena ? this.arena.timeScale : this.slowMotion && slowable ? this.ring.slowMotion() : 1;
     const step = dt * slow;
     const from = this.ring.tick;
     this.ring.advance(step);
@@ -297,16 +327,19 @@ export class CorridaStage {
   }
 
   resize(width: number, height: number, dpr: number) {
-    this.style.resize(width, height, dpr);
+    this.size = [width, height, dpr];
+    this.style?.resize(width, height, dpr);
   }
 
   paint(dark: boolean) {
-    this.style.paint(this.procession ? this.processionScene() : this.ringScene(), this.camera, dark);
+    this.style?.paint(this.procession ? this.processionScene() : this.ringScene(), this.camera, dark);
   }
 
   private ringScene(): RingFrame {
     const ring = this.ring;
-    this.director.frame(ring, this.camera, this.framing);
+    if (this.arena && this.framing === "ring" && ring.passing?.passer === ring.matador) this.arenaCamera.frame(ring, this.camera);
+    else if (this.style?.id === "stylized-3d") this.cinematic.frame(ring, this.camera, this.framing);
+    else this.director.frame(ring, this.camera, this.framing);
     const figures: Figure[] = ring.people.map((person, i) => ({
       skeleton: person.skeleton,
       strands: [...person.tassels.map((c) => c.points), ...person.fringes.map((c) => c.points)],
@@ -334,8 +367,20 @@ export class CorridaStage {
       gateGlow: 0,
       torilOpen:
         (ring.beatKind === "bull-enters" || ring.beatKind === "bull-leaves") && flatDistance(ring.bull.front, around(PLAZA.torilAzimuth, PLAZA.ring)) < 6,
+      assist: this.assistRing(),
       time: this.time,
     };
+  }
+
+  /** The Arena's assist ring: where the horns will cross the cape, closing in as the moment to sweep comes. */
+  private assistRing(): RingFrame["assist"] {
+    const ring = this.ring;
+    const act = ring.passing;
+    if (!this.arena?.assist || !act || act.passer !== ring.matador || act.pass.outcome === "gored") return null;
+    const toClosest = (act.closestTick - ring.tick) * TICK;
+    if (toClosest < -0.1 || toClosest > 1.4) return null;
+    const cloth = clothCentre(ring.cape.pos);
+    return { x: cloth.x, z: cloth.z, closing: clamp(1 - toClosest / 1.4, 0, 1), sweep: toClosest < 0.32 };
   }
 
   /** Carried out on shoulders, through the great gate into the evening. */

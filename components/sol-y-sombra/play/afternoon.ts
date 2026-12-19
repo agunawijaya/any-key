@@ -1,7 +1,9 @@
+import { ARENA_MOVES, CAPE_REACH, paceFor, timingFor, type SweepJudgement } from "@/lib/sol-y-sombra/arena";
 import { afterCorrida } from "@/lib/sol-y-sombra/awards";
 import { Corrida, type FinishResult, type PassResult, type Verdict } from "@/lib/sol-y-sombra/corrida";
 import type { PlayStyleId } from "@/lib/sol-y-sombra/playStyles";
 import { updateProgress } from "@/lib/sol-y-sombra/progress";
+import { TICK } from "@/lib/sol-y-sombra/rig/choreography";
 import type { BeatRequest } from "@/lib/sol-y-sombra/rig/ring";
 import { FINISHES, MOVES, type FinishId, type MoveId } from "@/lib/sol-y-sombra/rules";
 import { TIERS } from "@/lib/sol-y-sombra/verdict";
@@ -10,7 +12,8 @@ import { sound } from "../sound";
 import type { Toast } from "./Hud";
 
 /*
- * One afternoon in the ring, the Classic way, as a sequence. The corrida
+ * One afternoon in the ring, as a sequence (Classic, or the Arena's real
+ * time passes and two-press finish). The corrida
  * (lib/sol-y-sombra/corrida.ts) decides every roll the moment the player
  * chooses; the afternoon asks the stage to act each result out, waits for
  * it, and says what the HUD should show next.
@@ -23,6 +26,10 @@ import type { Toast } from "./Hud";
 export type View =
   | { kind: "intro"; step: "paseo" | "bull" | "crew" }
   | { kind: "choose" }
+  /** Arena: the bull is coming; hold the cape out, let go to sweep. */
+  | { kind: "arena"; move: MoveId; step: "cite" | "charge" | "swept" }
+  /** Arena: the finish in two presses, aim then go. */
+  | { kind: "arena-truth"; finish: FinishId }
   | { kind: "confirm" }
   | { kind: "passing" }
   | { kind: "down"; serious: boolean }
@@ -41,7 +48,19 @@ export const EARLY = 3;
 /** The name stamped across the poster when the crowd rises. */
 const MATADOR = "EL NOVATO";
 
-export type AfternoonOptions = { playStyle: PlayStyleId; reduced: boolean };
+export type AfternoonOptions = { playStyle: PlayStyleId; reduced: boolean; arenaSlow?: boolean; arenaAssist?: boolean };
+
+/**
+ * In the Arena the sweep is judged on the ring's own clock: the best moment
+ * is this long before the horns pass closest (time for the cloth to draw
+ * them away), and the window round it is the Arena engine's for the pass.
+ */
+const ARENA_LEAD = 0.35;
+/** The cape held out for this long as the bull comes counts as working as close as the move allows. */
+const FULL_NERVE_HOLD = 1.5;
+
+/** What the player is doing with the cape during an Arena pass. */
+type Sweep = { holdingSince: number | null; sweptAt: number | null; fidget: number; settled: (() => void) | null };
 
 export class Afternoon {
   readonly corrida: Corrida;
@@ -53,6 +72,7 @@ export class Afternoon {
   private run = 0;
   private carriedOn = false;
   private options: AfternoonOptions;
+  private sweep: Sweep | null = null;
 
   constructor(
     seed: string,
@@ -67,6 +87,11 @@ export class Afternoon {
 
   configure(options: AfternoonOptions) {
     this.options = options;
+  }
+
+  /** How this afternoon is played: fixed when it began. */
+  get playStyle() {
+    return this.options.playStyle;
   }
 
   private get stage() {
@@ -122,6 +147,8 @@ export class Afternoon {
 
   stop() {
     this.run++;
+    this.sweep = null;
+    if (this.stage) this.stage.arena = null;
     this.stage?.release();
   }
 
@@ -135,6 +162,7 @@ export class Afternoon {
 
   async pass(move: MoveId) {
     if (this.view.kind !== "choose" || this.corrida.phase !== "pass") return;
+    if (this.options.playStyle === "arena") return this.arenaPass(move);
     const result = this.corrida.makePass(move);
     this.show({ kind: "passing" }, null);
     this.letter(MOVES[move].name.toUpperCase());
@@ -145,6 +173,93 @@ export class Afternoon {
     if (result.outcome === "close") this.cheer(0.8);
     this.letter(null);
     this.show({ kind: "choose" }, toastFor(result));
+  }
+
+  /* ---------- Arena passes ---------- */
+
+  /**
+   * An Arena pass: the matador sites, the bull paws and charges, and the
+   * player sweeps the cape. The pass is planned clean; the corrida rolls
+   * the instant the cape is swept (or the last moment it could be), on
+   * Classic's own odds scaled by the timing, and a goring is played from
+   * there (the ring's `amendPass`).
+   */
+  private async arenaPass(move: MoveId) {
+    const s = this.stage;
+    if (!s) return;
+    const run = this.run;
+    this.show({ kind: "arena", move, step: "cite" }, null);
+    this.letter(MOVES[move].name.toUpperCase());
+    if (!(await this.play({ kind: "site" }))) return;
+    const number = this.corrida.passes + 1;
+    s.arena = { assist: this.options.arenaAssist ?? true, timeScale: this.options.arenaSlow ? 0.78 : 1 };
+    this.sweep = { holdingSince: null, sweptAt: null, fidget: 0, settled: null };
+    const passing = s.play({ kind: "pass", pass: move, side: rigSide(this.corrida.nextSide), paw: number === 1, outcome: "clean" });
+    this.show({ kind: "arena", move, step: "charge" });
+    const act = s.ring.passing;
+    const closest = act ? act.closestTick * TICK : s.ring.time + 2;
+    const pace = paceFor(number, this.options.arenaSlow);
+    const window = pace.window * ARENA_MOVES[move].window;
+    const ideal = closest - ARENA_LEAD;
+    // The last moment a goring can still be played from: just before the horn would reach him.
+    const deadline = act ? (act.startTick + act.pass.contactTick) * TICK - 0.03 : closest;
+    await this.until(() => this.sweep?.sweptAt !== null || s.ring.time >= deadline, run);
+    if (run !== this.run || !this.sweep) return;
+    const sweep = this.sweep;
+    this.sweep = null;
+    const sweptAt = sweep.sweptAt;
+    const error = sweptAt === null ? Infinity : sweptAt - ideal;
+    const judgement: SweepJudgement = sweptAt === null ? "none" : error < -window ? "early" : error > window ? "late" : "good";
+    const held = sweep.holdingSince === null || sweptAt === null ? 0 : Math.max(0, sweptAt - sweep.holdingSince);
+    const closeness = Math.min(1, held / FULL_NERVE_HOLD);
+    const stillness = Math.exp(-sweep.fidget / 0.35);
+    const spec = ARENA_MOVES[move];
+    // The cape's line is the move's own, so it never runs through the body: only the sweep and the nerve vary.
+    const timing = timingFor(judgement, error, window, CAPE_REACH, closeness);
+    const nerve = 0.6 * spec.nerve * closeness * stillness * (judgement === "good" ? 1 : 0.25);
+    const result = this.corrida.makePass(move, timing, nerve);
+    if (result.outcome === "gored") s.ring.amendPass("gored");
+    // A goring is told once it has happened on the sand (by the fall that follows), not the instant it was decided.
+    const told = { ...toastFor(result), detail: `${sweepLine(judgement)} ${toastFor(result).detail}` };
+    this.show({ kind: "arena", move, step: "swept" }, result.outcome === "gored" ? null : told);
+    await passing;
+    s.arena = null;
+    if (run !== this.run) return;
+    this.stage?.warm(this.corrida.total / 22);
+    if (result.outcome === "gored") return this.gored(result);
+    if (result.outcome === "close") this.cheer(0.8);
+    this.letter(null);
+    this.show({ kind: "choose" });
+  }
+
+  /** Arena: the cape held out (pointer down or Space down). */
+  holdCape() {
+    const sweep = this.sweep;
+    const ring = this.stage?.ring;
+    if (sweep && ring && sweep.holdingSince === null && sweep.sweptAt === null) sweep.holdingSince = ring.time;
+  }
+
+  /** Arena: the cape swept (pointer up or Space up). */
+  sweepCape() {
+    const sweep = this.sweep;
+    const ring = this.stage?.ring;
+    if (sweep && ring && sweep.sweptAt === null) sweep.sweptAt = ring.time;
+  }
+
+  /** Arena: the hand drifting while the cape is held, in screen heights per second of movement. */
+  fidget(amount: number) {
+    if (this.sweep && this.sweep.holdingSince !== null && this.sweep.sweptAt === null) this.sweep.fidget += amount;
+  }
+
+  /** Waits, frame by frame, until a condition holds or the afternoon has moved on. */
+  private until(done: () => boolean, run: number) {
+    return new Promise<void>((resolve) => {
+      const check = () => {
+        if (run !== this.run || done()) resolve();
+        else requestAnimationFrame(check);
+      };
+      check();
+    });
   }
 
   private async gored(result: PassResult | FinishResult) {
@@ -201,12 +316,30 @@ export class Afternoon {
     if (this.view.kind === "confirm") this.show({ kind: "choose" });
   }
 
+  /** The finish chosen: in Classic it plays at once; in the Arena the two presses come first. */
   async finish(id: FinishId) {
     if (this.view.kind !== "truth" || this.corrida.phase !== "truth") return;
-    const result = this.corrida.tryFinish(id);
+    if (this.options.playStyle === "arena") {
+      this.letter("THE MOMENT OF TRUTH");
+      if (!(await this.play({ kind: "site", distance: 7.5 }))) return;
+      this.show({ kind: "arena-truth", finish: id }, null);
+      return;
+    }
+    return this.playFinish(id, 1);
+  }
+
+  /** Arena: the presses are in; their quality scales the finish's chance. */
+  async truthPressed(id: FinishId, timing: number) {
+    if (this.view.kind !== "arena-truth") return;
+    return this.playFinish(id, timing);
+  }
+
+  private async playFinish(id: FinishId, timing: number) {
+    if (this.corrida.phase !== "truth") return;
+    const result = this.corrida.tryFinish(id, timing);
     this.show({ kind: "finishing" }, null);
     this.letter(FINISHES[id].name.toUpperCase());
-    await this.play({ kind: "site", distance: 7.5 });
+    if (this.options.playStyle !== "arena") await this.play({ kind: "site", distance: 7.5 });
     if (
       !(await this.play({ kind: "pass", pass: id, side: -1, outcome: result.outcome === "rests" ? "rests" : result.outcome === "gored" ? "gored" : "clean" }))
     )
@@ -284,6 +417,20 @@ export class Afternoon {
     }
     if (run !== this.run) return;
     this.show({ kind: "results", verdict });
+  }
+}
+
+/** The Arena's word on the sweep, before what came of it. */
+function sweepLine(judgement: SweepJudgement) {
+  switch (judgement) {
+    case "good":
+      return "A well-timed sweep.";
+    case "early":
+      return "Swept too soon.";
+    case "late":
+      return "Swept late.";
+    default:
+      return "The cape never moved.";
   }
 }
 

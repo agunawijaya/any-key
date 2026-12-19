@@ -6,12 +6,14 @@ import { Results } from "@/components/kit/Results";
 import { usePlayScreen, useShell } from "@/components/kit/shell-context";
 import { isFreeKey } from "@/lib/kit/keys";
 import type { Corrida, PassResult, Verdict } from "@/lib/sol-y-sombra/corrida";
-import { useProgress } from "@/lib/sol-y-sombra/progress";
+import { updateProgress, useProgress } from "@/lib/sol-y-sombra/progress";
+import { PLAY_STYLES } from "@/lib/sol-y-sombra/playStyles";
 import { MOVE_LIST, type MoveId } from "@/lib/sol-y-sombra/rules";
 import { TIERS } from "@/lib/sol-y-sombra/verdict";
 import type { StageHandle } from "../scene/useCorridaStage";
 import { sound } from "../sound";
 import { Afternoon } from "./afternoon";
+import { ArenaHint, ArenaPad, ArenaTruth } from "./ArenaControls";
 import { ConfirmTruth, DownTray, FinishTray, MoveTray } from "./Choices";
 import { BullCard, MeterCard, PassToast, SkipHint } from "./Hud";
 import { VerdictDial } from "./Verdict";
@@ -30,7 +32,8 @@ export function CorridaScreen({ seed, handle, density, onMenu, onAgain }: Props)
   const settings = useProgress().settings;
   const reduced = useReducedMotion();
   const [, setVersion] = useState(0);
-  const [afternoon] = useState(() => new Afternoon(seed, handle, { playStyle: settings.playStyle, reduced }, () => setVersion((v) => v + 1)));
+  const options = { playStyle: settings.playStyle, reduced, arenaSlow: settings.arenaSlow, arenaAssist: settings.arenaAssist };
+  const [afternoon] = useState(() => new Afternoon(seed, handle, options, () => setVersion((v) => v + 1)));
   const [paused, setPaused] = useState(false);
   const { view, toast, corrida, unlocked, bullNumber } = afternoon;
 
@@ -40,10 +43,11 @@ export function CorridaScreen({ seed, handle, density, onMenu, onAgain }: Props)
     handle.freeze(paused || shell.tab !== "play");
   }, [handle, paused, shell.tab]);
 
+  // The play style is fixed for the afternoon; the Arena's pace and assist, and the comforts, follow the settings.
   useEffect(() => {
-    afternoon.configure({ playStyle: settings.playStyle, reduced });
-    handle.stage?.configure({ slowMotion: settings.slowMotion && !reduced, stillCrowd: reduced });
-  }, [afternoon, handle, reduced, settings.playStyle, settings.slowMotion]);
+    afternoon.configure({ playStyle: afternoon.playStyle, reduced, arenaSlow: settings.arenaSlow, arenaAssist: settings.arenaAssist });
+    handle.stage?.configure({ slowMotion: settings.slowMotion && !reduced, stillCrowd: reduced, steadyCamera: reduced });
+  }, [afternoon, handle, reduced, settings.arenaAssist, settings.arenaSlow, settings.slowMotion]);
 
   // The ring's own sounds: hooves, the bull's breath, the stands' olé, the cape.
   useEffect(() => {
@@ -76,6 +80,13 @@ export function CorridaScreen({ seed, handle, density, onMenu, onAgain }: Props)
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (paused || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
     const digit = Number(event.key);
+    // The Arena: Space held is the cape held out.
+    if (view.kind === "arena" && event.key === " ") {
+      event.preventDefault();
+      afternoon.holdCape();
+      return;
+    }
+    if (view.kind === "arena-truth") return;
     if (event.key === " " && ["intro", "passing", "finishing", "after"].includes(view.kind)) {
       event.preventDefault();
       afternoon.skip();
@@ -101,10 +112,22 @@ export function CorridaScreen({ seed, handle, density, onMenu, onAgain }: Props)
     }
   });
 
+  const onKeyUp = useEffectEvent((event: KeyboardEvent) => {
+    if (view.kind === "arena" && event.key === " ") {
+      event.preventDefault();
+      afternoon.sweepCape();
+    }
+  });
+
   useEffect(() => {
     const listener = (event: KeyboardEvent) => onKey(event);
+    const up = (event: KeyboardEvent) => onKeyUp(event);
     window.addEventListener("keydown", listener);
-    return () => window.removeEventListener("keydown", listener);
+    window.addEventListener("keyup", up);
+    return () => {
+      window.removeEventListener("keydown", listener);
+      window.removeEventListener("keyup", up);
+    };
   }, []);
 
   /* ---------- The shell ---------- */
@@ -115,7 +138,11 @@ export function CorridaScreen({ seed, handle, density, onMenu, onAgain }: Props)
     paused,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
-    items: [{ label: "Start a new afternoon", onSelect: onAgain }],
+    items: [
+      { label: "Start a new afternoon", onSelect: onAgain },
+      // The look can change mid-afternoon: only the painter is swapped, the ring carries on.
+      { label: settings.style === "poster" ? "Switch to Stylized 3D" : "Switch to Vintage Poster", onSelect: () => updateProgress((p) => ({ ...p, settings: { ...p.settings, style: p.settings.style === "poster" ? "stylized-3d" : "poster" } })) },
+    ],
     losesProgress: !over && corrida.history.length > 0,
     roundName: "this afternoon",
     onMenu,
@@ -129,8 +156,11 @@ export function CorridaScreen({ seed, handle, density, onMenu, onAgain }: Props)
 
   return (
     <div className={styles.hud} data-afternoon={view.kind}>
+      {view.kind === "arena" && view.step === "charge" && !paused && (
+        <ArenaPad onHold={() => afternoon.holdCape()} onSweep={() => afternoon.sweepCape()} onFidget={(amount) => afternoon.fidget(amount)} />
+      )}
       <div className={styles.left}>{showBull && <BullCard corrida={corrida} number={bullNumber} crews={showCrew} />}</div>
-      {view.kind !== "intro" && view.kind !== "results" && view.kind !== "verdict" && view.kind !== "after" && (
+      {view.kind !== "intro" && view.kind !== "results" && view.kind !== "verdict" && view.kind !== "after" && view.kind !== "arena-truth" && (
         <div className={styles.right}>
           <MeterCard corrida={corrida} />
         </div>
@@ -144,6 +174,8 @@ export function CorridaScreen({ seed, handle, density, onMenu, onAgain }: Props)
         {view.kind === "down" && (
           <DownTray serious={view.serious} corrida={corrida} onCarryOn={() => void afternoon.carryOn()} onRetire={() => void afternoon.retire()} />
         )}
+        {view.kind === "arena" && <ArenaHint step={view.step} assist={settings.arenaAssist} />}
+        {view.kind === "arena-truth" && <ArenaTruth finish={view.finish} onDone={(timing) => void afternoon.truthPressed(view.finish, timing)} />}
         {cinematic && <SkipHint onSkip={() => afternoon.skip()} />}
       </div>
       {view.kind === "confirm" && <ConfirmTruth corrida={corrida} onConfirm={() => afternoon.goToTruth()} onCancel={() => afternoon.keepWorking()} />}
@@ -152,7 +184,7 @@ export function CorridaScreen({ seed, handle, density, onMenu, onAgain }: Props)
         <Results
           title={TIERS[view.verdict.tier].name}
           tone={view.verdict.tier >= 2 ? "win" : view.verdict.tier === 1 ? "neutral" : "loss"}
-          kicker={`Classic · Corrida · bull No. ${bullNumber} · ${endingLine(corrida)}`}
+          kicker={`${PLAY_STYLES[afternoon.playStyle].name} · Corrida · bull No. ${bullNumber} · ${endingLine(corrida)}`}
           playAgainLabel="Another afternoon"
           onPlayAgain={onAgain}
           onMenu={onMenu}

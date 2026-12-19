@@ -18,6 +18,8 @@ If the horn catches you, you're thrown onto the sand, and your crew run in to dr
 - **A crowd you can watch**: a meter of bravery, artistry, the bull's worth, the risk you took and your finish, and one roll at the end, shown on a dial as it lands.
 - **No blood, no death**: gorings throw the matador down; a serious one ends in the infirmary, with him fine; the bull rests and goes home.
 - **1970s mode**: the 1978 program, question for question, with every quirk it had.
+- **The Arena**: hold the cape out yourself and sweep it as the horns arrive; your timing changes the odds.
+- **Two looks**: the living poster, or a Stylized 3D ring where the sequins catch the sun and a film crew follows each pass.
 
 The full list is in [CHANGES-FROM-ORIGINAL.md](CHANGES-FROM-ORIGINAL.md).
 

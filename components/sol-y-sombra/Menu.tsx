@@ -8,7 +8,7 @@ import panel from "./panel.module.css";
 import styles from "./Menu.module.css";
 
 /*
- * The game menu: the poster's ring plays itself behind, and on the left
+ * The game menu: the ring plays itself behind, and on the left
  * the ways in. An afternoon in the ring comes first.
  */
 
@@ -56,7 +56,7 @@ export function Menu({ progress, onPlay, onTerminal, onRecords, onSettings }: Pr
         </button>
       </div>
 
-      <p className={styles.soon}>Arena and Career play, and the bloodless Course Camarguaise and Recortes, are on their way.</p>
+      <p className={styles.soon}>Career play, and the bloodless Course Camarguaise and Recortes, are on their way.</p>
 
       <div className={styles.footer}>
         <p className={styles.tally}>

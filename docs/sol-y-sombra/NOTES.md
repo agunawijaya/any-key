@@ -194,11 +194,67 @@ New pieces: `torero.ts` (a person with a cape, tassels and fringes; acts swapped
 | An afternoon, start to results, skipping nothing | About two to four minutes for five passes; the paseo, the entrance and the crews' work about 45 s, each skippable |
 | End-to-end tests | `tests/e2e/sol-y-sombra.spec.ts`, ten tests on a production build at port 3221 |
 
+## The Stylized 3D style and the Arena (prompts 11b and 11d)
+
+11b built a first 3D style, a cinematic camera and the Arena's engine and feel prototype. The owner found the look "drawn with simple polygons", so 11d rebuilt the bodies and the light; 11d's second stage finished every scene in the style and brought the Arena into the game. The decisions are in [ADR 0036](../adr/0036-sol-y-sombra-stylized-3d-and-arena.md).
+
+### First pass and final, side by side
+
+| Shot | First pass (11b) | Final (11d) |
+|---|---|---|
+| Veronica, afternoon | ![](media/hero/stylized3d-first-pass-veronica-light.jpg) | ![](media/hero/stylized3d-veronica-light.jpg) |
+| Veronica, evening | ![](media/hero/stylized3d-first-pass-veronica-dark.jpg) | ![](media/hero/stylized3d-veronica-dark.jpg) |
+| The crowd rises, afternoon | ![](media/hero/stylized3d-first-pass-crowd-light.jpg) | ![](media/hero/stylized3d-crowd-light.jpg) |
+| The crowd rises, evening | ![](media/hero/stylized3d-first-pass-crowd-dark.jpg) | ![](media/hero/stylized3d-crowd-dark.jpg) |
+| The Arena's close pass, afternoon | ![](media/hero/stylized3d-first-pass-arena-close-light.jpg) | ![](media/hero/stylized3d-arena-close-light.jpg) |
+| The Arena's close pass, evening | ![](media/hero/stylized3d-first-pass-arena-close-dark.jpg) | ![](media/hero/stylized3d-arena-close-dark.jpg) |
+| Portrait at the closest point (new) | | ![](media/hero/stylized3d-portrait-light.jpg) ![](media/hero/stylized3d-portrait-dark.jpg) |
+
+### What the first pass got wrong, and what replaced it
+
+| First pass | Final |
+|---|---|
+| The matador a stack of 12-sided tubes, ball joints, a faceless sphere head, ball hands | One sculpted, skinned body (lofted anatomical sections, welded), a jacket as its own shell over a white shirt, a face with eyes, brows, nose and lips, hair and coleta, a two-lobed montera, hands closed round the cape |
+| The bull an elliptical tube on 8-sided pipes | A hide with the morrillo, deep brisket and dewlap, ribcage, tucked flank and haunches; legs with knee, hock, cannon, fetlock and cloven hooves; a head in planes with a wet eye and a curly forehead; horns one tapering curve |
+| The crowd identical boxes with a ball on top | Instanced seated people in builds, dresses, jackets, hats, fans and mantillas, leaning and turning, standing and cheering in the vertex shader |
+| Flat light, plastic materials | An environment map of the ring itself, GTAO, bloom on the sequins and lamps, a grade and vignette; code-made relief on silk, gold braid, sequins, hide, sand and wood |
+
+### Critique rounds
+
+| Round | Looked at | Found | Changed |
+|---|---|---|---|
+| Lab 1–5 | The matador and the bull alone on the sand | A mannequin face (sunken eyes, painted lips), a beret of a montera, ragged fingers, an elf's ear; a horse's head on the bull, its dewlap sticking out like an arm, flat loft ends making boxes at the stifle; brown, not black | Eyes forward with an almond opening and a correct pole for the iris; lips sculpted and tinted from their own shape; montera smaller and trimmed; fingers as chains of round cones; lofts closed in domes; a deep neck along the throat line; the coat darkened |
+| Hero 1 | The three 11b shots in the ring | The sand washed out and no sol and sombra; square dust; the crowd shouting in saturated colour | A warmer sand, a lilac sky light and less of the ring's reflection on the sand; round soft dust; the crowd's clothes softened towards a warm grey |
+| Hero 2–3 | Light, and a new portrait | Stripes of column shadow across the sand; the shade olive; the portrait aimed at empty sand | The columns cast no shadow (one clean sombra line, a stand-in drum throws the stands' shade); the grade pushes shade blue; the portrait's clock fixed |
+| Hero 4–5 | Both appearances | The evening one amber monotone; the bull's far side a black hole | A moon, a cooler sky light, fewer lamps; a stronger rim light |
+| Owner round 1 | Owner review | The bull a rubber balloon (gloss, pillows, seams), no planes in its head, the neck a blob into the head; the face caricatured; heavy seat, thin legs; the jacket not a jacket, the embroidery paisley stickers; the evening mud; the gate a black hole; flowers stones; the crowd pegs | A matte coat with a visible fur relief running with the hair; lofts drawn through smooth curves, normals averaged; the head rebuilt in planes; the neck shared by hide and head and handed over gently; a calmer face with heavy lids; seat reduced, thighs and calves fuller; a short jacket over a white shirt with braid on every edge and seam; floodlight pools on real sand; the gate's tunnel by interior mapping; roses on stems and thrown hats; builds, poses, jackets, fans and mantillas |
+| Stage 2, 1 | Whole afternoons in the game in 3D: Classic in the afternoon at 1920 × 1080, the Arena in the evening at 1280 × 720 (menu, paseo, entrance, the crews, cards, passes, a goring, the truth, the verdict, the results) | Everything plays; a crew man standing by the camera fills a corner of the card view with half a body; the "Seriously hurt" line shown before the matador is thrown in the Arena | Crew men near the lens are left out; an Arena goring is told once it has happened |
+| Stage 2, 2 | The same, swapped: Classic at 1280 × 720 in the afternoon and at 1920 × 1080 in the evening | The crew man still in shot, standing a little further off than the first guess | The rule widened to 3.2 m, and kept to the crew and their capes (the matador is always drawn) |
+| Stage 2, 3 | The ending: the finish, the bull resting, the crowd rising, the verdict and the carry-out through the great gate, both appearances | At night the open gate's glow, through the bloom, hazed the whole picture | The gate's far end glows less at night |
+
+### Performance
+
+Measured on the motion loop at 1920 × 1080 on the laptop's integrated Intel UHD Graphics (ANGLE, Direct3D 11), frames per second averaged over three to five seconds. That GPU is below the "mid-range laptop GPU" the prompt targets; the shares below are what to expect to scale.
+
+| Quality | What it draws | Afternoon | Evening |
+|---|---|---|---|
+| Low | Pixel ratio 1, 2048 shadow map, no occlusion, FXAA | 56 | 48 |
+| Medium | Pixel ratio 1, 2048 shadow map, GTAO (4 samples, 0.4 size), SMAA | 37 | 35 |
+| High | Pixel ratio 1.5, 4096 shadow map, GTAO (12 samples, half size), SMAA | 34 | 32 |
+
+Before the work on cost (the first round-one build) the same GPU gave low 47 and medium 16 in the afternoon.
+
+Where a medium frame goes on that GPU: occlusion about a third, bloom about a sixth, the crowd about a tenth, the rest the scene and the grade. Lessons: multisampling the composer's target made every later pass resolve it (dropping it doubled the frame rate); the stands must not be drawn into the shadow map every frame (a stand-in drum throws their shade); occlusion must see only the ring's own surfaces. Sculpting: about a second in four workers, once per visit.
+
 ## Regression checks
 
 `npm run check:sol-y-sombra` (`scripts/check-sol-y-sombra.ts`): the 1970s formulas against hand-worked values; the crews' draw shares (±2 points); the inversion in both formulas; the two kills identical in 2,000 paired games; more than one roll per verdict; every fatal goring still awarded; YES/NO and numbers read as BASIC reads them; waiting for pass seven kills 19.8% and dies 70.1% (±2 points); the cards' odds against the engine (within four standard errors); the verdict's odds against its roll (±1.5 points); each bot's serious-goring and shoulders rates inside their bands; every draw winnable (best bot ≥ 25% shoulders) and careful play seriously gored ≤ 15% in every draw; a seeded corrida repeatable.
 
+It also holds the Arena: a bot that sees the bull a reaction time late (0.20–0.32 s) and misjudges its arrival by about 60 ms comes through 91% of afternoons at either pace (band 76–92%, good sweeps 98–99%), and the styles: one seeded afternoon's passes played through the stage with each style's painter give the same results and the same positions to the micrometre after every beat.
+
 `tests/unit/sol-y-sombra-engine.test.ts` (19 tests) covers the same rules case by case.
+
+`tests/unit/sol-y-sombra-sculpt.test.ts` sculpts every mesh and checks it closed (every edge used once each way), its normals pointing out of the shape (fewer than 0.1% probe inward, in the tightest creases between fingers), folded slivers under 0.2%, every vertex's weights summing to one; aims both skeletons through a programme of passes, a fall and getting up, with every bone tip within a millimetre of its joint; and the Arena's late goring, accepted before the contact and refused after.
 
 `tests/unit/sol-y-sombra-rig.test.ts` plays the loop for 40 s and locks: no planted foot or hoof slides (exactly 0); no matador joint jolts beyond 150 m/s²; the horns stay at least 20 cm off the trunk; the run is deterministic; no cape particle passes 25 m/s; a settled cloth keeps its links within 8 % of their rest length; IK meets every reachable target exactly and straightens smoothly beyond reach.
 

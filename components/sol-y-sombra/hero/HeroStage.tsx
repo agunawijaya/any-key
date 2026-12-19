@@ -62,8 +62,10 @@ export function HeroStage({ shot: name, frozen, style = "poster", quality = "med
     const loading = style === "3d"
       ? import("../styles/stylized3d/Stylized3DStyle").then(({ Stylized3DStyle }) => {
           if (disposed) return;
-          painter = new Stylized3DStyle(canvas, quality);
+          const style = new Stylized3DStyle(canvas, quality);
+          painter = style;
           measure();
+          return style.ready;
         })
       : Promise.resolve();
     Promise.all([loading, ...[headlineFont, bannerFont, printFont].map((f) => document.fonts.load(`40px ${f.style.fontFamily}`))]).finally(() => {

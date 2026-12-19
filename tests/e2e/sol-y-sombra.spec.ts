@@ -1,15 +1,23 @@
 import { expect, test, type Page } from "@playwright/test";
 import { open, pauseItems, seed } from "./helpers";
-import { downCards, finishCards, passCards, playAfternoon, quietSolYSombra, results, ROUTE, SAVE_KEY, SEEDS } from "./sol-y-sombra-helpers";
+import { arenaHint, downCards, finishCards, passCards, playAfternoon, playArenaAfternoon, quietSolYSombra, results, ROUTE, SAVE_KEY, SEEDS } from "./sol-y-sombra-helpers";
 
 /*
  * Sol y Sombra, end to end: an afternoon by mouse and by keyboard alone,
  * through to the shoulders and to a lap of honour; a goring, getting up, and
  * retiring; a serious goring; the moment of truth asked for too early; the
  * 1970s terminal and its capital-letters rule; the settings and the records;
- * and every way out. Reduced motion cuts the long walks short, so the
- * afternoons here are quick.
+ * and every way out. The Arena by keyboard to its results, and its ways
+ * out. The Stylized 3D style: switched on mid-afternoon from the pause menu
+ * and back, and its quality changed. Reduced motion cuts the long walks
+ * short, so the afternoons here are quick.
  */
+
+/** Settings saved before the page opens, over the defaults. */
+const withSettings = (settings: Record<string, unknown>) => ({ ...quietSolYSombra, [SAVE_KEY]: { version: 1, data: { settings } } });
+
+/** Which painter the ring's canvas has, once it is ready. */
+const canvasStyle = (page: Page) => page.locator("canvas[data-ready=true]").getAttribute("data-style");
 
 const pauseMenu = (page: Page) => page.getByRole("group", { name: "Pause menu" });
 
@@ -160,9 +168,12 @@ test.describe("Sol y Sombra", () => {
     await seed(page, quietSolYSombra);
     await open(page, ROUTE);
     await page.getByRole("button", { name: "Game settings" }).click();
-    await expect(page.getByRole("radio", { name: /Arena/ })).toBeDisabled();
+    await expect(page.getByRole("radio", { name: /Arena/ })).toBeEnabled();
+    await expect(page.getByRole("radio", { name: /Stylized 3D/ })).toBeEnabled();
     await expect(page.getByRole("radio", { name: /Course Camarguaise/ })).toBeDisabled();
-    await expect(page.getByRole("radio", { name: /Stylized 3D/ })).toBeDisabled();
+    // The 3D quality and the Arena's own settings show only when they apply.
+    await expect(page.getByRole("group", { name: "3D quality" })).toBeHidden();
+    await expect(page.getByRole("group", { name: "Arena pace" })).toBeHidden();
     await choose(page, "Half full");
     await page.getByRole("group", { name: "Slow motion at the closest moment" }).locator("label", { hasText: "Off" }).click();
     await page.reload();
@@ -174,5 +185,71 @@ test.describe("Sol y Sombra", () => {
     await expect(page.getByRole("heading", { name: "Records" })).toBeVisible();
     await page.getByRole("button", { name: "Back to the game menu" }).click();
     await expect(page.getByRole("button", { name: /^Enter the ring/ })).toBeVisible();
+  });
+
+  test("the Arena by keyboard: hold the cape out on Space, sweep, finish in two presses, to the results", async ({ page }) => {
+    await seed(page, withSettings({ playStyle: "arena" }));
+    await open(page, `${ROUTE}?seed=${SEEDS.shoulders}`);
+    await expect(page.getByRole("button", { name: /^Enter the ring/ })).toContainText("Arena");
+    await page.getByRole("button", { name: /^Enter the ring/ }).click();
+    await playArenaAfternoon(page);
+    await expect(results(page)).toContainText(/^Arena · Corrida|Arena · Corrida/);
+    const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}"), SAVE_KEY);
+    expect(saved.data.records.arena.corridas).toBe(1);
+  });
+
+  test("the Arena's ways out: Esc mid-charge pauses; nothing is lost on the first pass, so Game menu leaves at once", async ({ page }) => {
+    await seed(page, withSettings({ playStyle: "arena" }));
+    await open(page, `${ROUTE}?seed=${SEEDS.lap}`);
+    await page.getByRole("button", { name: /^Enter the ring/ }).click();
+    await expect(passCards(page)).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press("1");
+    await expect(arenaHint(page)).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press("Escape");
+    await expect(pauseMenu(page)).toBeVisible();
+    // The corrida rolls only when the cape is swept, so mid-way through the first charge there is nothing to lose.
+    await page.getByRole("dialog", { name: "Paused" }).getByRole("button", { name: /^Game menu/ }).click();
+    await expect(page.getByRole("alertdialog")).toBeHidden();
+    await expect(page.getByRole("button", { name: /^Enter the ring/ })).toBeVisible();
+    // Back in, the afternoon starts afresh, and the cape is no longer held out.
+    await page.getByRole("button", { name: /^Enter the ring/ }).click();
+    await expect(page.getByRole("button", { name: /Skip ahead/ }).or(passCards(page))).toBeVisible({ timeout: 60_000 });
+    await expect(arenaHint(page)).toBeHidden();
+  });
+
+  test("the Stylized 3D style: switched on mid-afternoon from the pause menu, the afternoon carries on, and back", async ({ page }) => {
+    await enter(page, SEEDS.lap);
+    await expect(passCards(page)).toBeVisible({ timeout: 60_000 });
+    expect(await canvasStyle(page)).toBe("poster");
+    await page.keyboard.press("1");
+    await expect(passCards(page)).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog", { name: "Paused" }).getByRole("button", { name: /^Switch to Stylized 3D/ }).click();
+    await page.keyboard.press("Escape");
+    await expect.poll(() => canvasStyle(page), { timeout: 60_000 }).toBe("stylized-3d");
+    // The same afternoon: the bull's bill and the pass count are still there.
+    await expect(page.getByRole("region", { name: "The bull" })).toBeVisible();
+    await expect(passCards(page)).toBeVisible();
+    await page.keyboard.press("1");
+    await expect(passCards(page)).toBeVisible({ timeout: 60_000 });
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog", { name: "Paused" }).getByRole("button", { name: /^Switch to Vintage Poster/ }).click();
+    await page.keyboard.press("Escape");
+    await expect.poll(() => canvasStyle(page), { timeout: 60_000 }).toBe("poster");
+    await playAfternoon(page, { by: "keys" });
+    await expect(results(page)).toBeVisible();
+  });
+
+  test("the 3D quality changes the painter in place, and is kept", async ({ page }) => {
+    await seed(page, withSettings({ style: "stylized-3d" }));
+    await open(page, ROUTE);
+    await expect.poll(() => canvasStyle(page), { timeout: 60_000 }).toBe("stylized-3d");
+    await page.getByRole("button", { name: "Game settings" }).click();
+    await expect(page.getByRole("group", { name: "3D quality" })).toBeVisible();
+    await page.getByRole("group", { name: "3D quality" }).locator("label", { hasText: "Low" }).click();
+    await page.getByRole("button", { name: "Back to the game menu" }).click();
+    await expect.poll(() => canvasStyle(page), { timeout: 60_000 }).toBe("stylized-3d");
+    const saved = await page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? "{}"), SAVE_KEY);
+    expect(saved.data.settings.quality).toBe("low");
   });
 });
