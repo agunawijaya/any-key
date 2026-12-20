@@ -1,13 +1,29 @@
 # Prompt 11c — Sol y Sombra: Career play style, the Course Camarguaise and Recortes traditions, Daily
 
-> Run in Claude Code from `E:\Projects\BASIC Programs\Porting\web`, after 11b is committed. Runs alone, or in
+> Run in Claude Code from `E:\Projects\BASIC Programs\Porting\web`, after 11e is committed (d9ae1b6). Runs alone, or in
 > parallel with prompts in other game folders. Recommended: Claude Opus 5.5, effort xhigh.
 > **Owner checkpoint** after the season plan, the two new traditions' motion pass and hero frames (stage 1).
 
 ## 0. Read first
 
-`CLAUDE.md`, the builder skill, `docs/sol-y-sombra/` (all interfaces, NOTES), both styles, Classic and Arena, 11b's
-report if the owner pasted it. This whole prompt.
+`CLAUDE.md`, the builder skill, `docs/sol-y-sombra/` (all interfaces, NOTES), both styles, Classic and Arena, the
+reports of 11b, 11d and 11e in NOTES.md. This whole prompt.
+
+**Since this prompt was written** (11b, 11d, 11e): the Stylized 3D style is a full skinned, lit 3D ring; the Arena
+play style is in the game; the barrier is a rule in the rig (`lib/sol-y-sombra/rig/barrier.ts`): the bull never
+crosses it except through the open toril. Every new tradition and the Career must keep that rule. Where a tradition
+puts people over the barrier (the raseteurs vaulting it in the Course Camarguaise, recortadores escaping), that is
+an explicit, animated exception for people only, built on the same rule. A Camargue bull leaping the barrier after a
+raseteur is a real and famous moment: include it only as a deliberate, scripted, animated jump into the callejón with
+the crowd's reaction, never by loosening the rule.
+
+**First, one small fix the owner asked for (Stylized 3D):** the bull's muzzle reads like a duck's bill in profile
+(see `docs/sol-y-sombra/media/hero/stylized3d-barrier-light.jpg`). Re-sculpt the muzzle and the lower face in
+`components/sol-y-sombra/styles/stylized3d/bull/bullSculpt.ts`: a broad, deep, squarish muzzle with a soft wet nose
+and flared nostrils, a deep jaw under it, the face line from the forehead down to the nose straight or slightly
+convex (a fighting bull's profile), never a flat, narrow, upturned bill. Check it from the side, three-quarters and
+front, light and dark, re-shoot the `stylized3d-barrier` and `stylized3d-portrait` frames, and note it in NOTES.md.
+The owner is satisfied with the matador's face and proportions: do not spend time on them.
 
 ## 1. Scope
 

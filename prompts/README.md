@@ -39,6 +39,7 @@ leave alone, who owns the kit, and which dev-server port to use. Every session r
 | 11e | [11e-sol-y-sombra-barrier-and-polish.md](11e-sol-y-sombra-barrier-and-polish.md) | Sol y Sombra: the bull can no longer pass through the barrier (turned along the boards instead), the toril opens in 3D, and the 3D polish left from 11d (matador face and proportions, bull eye and fur, crowd variety) | After 11d is committed; never at the same time as 11c | None (frames in the report) | Done |
 | 12 | [12-bopbox-encore.md](12-bopbox-encore.md) | Bop Box polish: "Sirih Kuning" song, Reggae and Keroncong genres, six new breakdance power-moves | Any time (own folder) | Breakdance move screenshots | Done |
 | 12a | [12a-bopbox-reggae-lead.md](12a-bopbox-reggae-lead.md) | Bop Box reggae: horn section (trumpet, tenor sax, trombone) carries the tune instead of a flute; red-gold-green stage and clothes; every player in locs or a rasta tam | After 12 is committed | None (screenshots in the report) | Done |
+| 13 | [13-bopbox-three-tunes.md](13-bopbox-three-tunes.md) | Bop Box: three more tunes from `wmtell.bas`, `magdalen.bas` and `menuet.bas` (William Tell Overture finale, Minuet in G, Musette in D) in every style, Original Score for all three, a GW-BASIC `PLAY` interpreter and "The listings" to hear the three programs as they ran | Any time (own folder); can run beside 11c | None (screenshots in the report) | Ready |
 
 Polish prompts for the four existing games follow after 00, based on the architect's visual review.
 
