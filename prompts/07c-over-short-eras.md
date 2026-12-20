@@ -9,6 +9,13 @@
 `CLAUDE.md`, the builder skill, `docs/over-short/ARCHITECTURE.md` (the era interface and "how to add an era"), the
 Great War era, every play style and mode, 07b's report if the owner pasted it. This whole prompt.
 
+**A session already started this prompt (2026-12-19) and stopped part-way.** Its work is uncommitted in the working
+tree: `components/over-short/eras/age-of-sail/` and `eras/seventies/` (begun), changes to `eras/index.ts`,
+`eras/types.ts`, `field/FieldSlip.tsx`, `play/FiringScreen.module.css`, `play/ReportSlip.tsx`, and new
+`play/TellerPicture.tsx`, `play/telling.ts`, `scene/landscape.ts`, `app/over-short/hero/`. Nothing of the Toy
+Tabletop era and no docs yet. Read `git status` and `git diff` first, judge what is there, keep what is good and
+continue from it; do not start over and do not repeat work that is done.
+
 ## 1. Scope
 
 Three eras behind the existing `Era` interface. Eras are cosmetic: they must not change any physics, mission,
