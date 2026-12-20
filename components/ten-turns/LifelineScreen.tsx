@@ -27,6 +27,7 @@ import { type LifelineChoreo, lifelineFreshScene, settleScene, turnBeats } from 
 import { ARROWS, directionForKey, directionFromArrows, keyRows } from "./play/keys";
 import { type MarksView, noMarks } from "./scene/view";
 import type { PitStyle } from "./styles/style";
+import { settingsItem } from "./hooks";
 import type { PitCanvasApi } from "./usePitCanvas";
 import { Medal } from "./PitScreen";
 import styles from "./PitScreen.module.css";
@@ -42,6 +43,10 @@ type Props = {
   onRecord: (summary: LifelineSummary) => string[];
   onSound: (name: SoundName) => void;
   onMenu: () => void;
+  /** Game settings are open over the pit: the game holds still and ignores keys and clicks until they close. */
+  held?: boolean;
+  /** Opens the game settings over the pit, from the pause menu. */
+  onSettings?: () => void;
   onAgain: () => void;
   onNext?: () => void;
 };
@@ -67,7 +72,7 @@ function refusalFor(state: LifelineState, cell: Cell): string {
   return "Can't go there.";
 }
 
-export function LifelineScreen({ pit, last, canvas, canvasSize, settings, onRecord, onSound, onMenu, onAgain, onNext }: Props) {
+export function LifelineScreen({ pit, last, canvas, canvasSize, settings, onRecord, onSound, onMenu, onAgain, onNext, held, onSettings }: Props) {
   const reduced = useReducedMotion();
   const stateRef = useRef<LifelineState | null>(null);
   const [snapshot, setSnapshot] = useState<LifelineState>(() => startLifeline(pit));
@@ -78,7 +83,8 @@ export function LifelineScreen({ pit, last, canvas, canvasSize, settings, onReco
   });
   const [director] = useState(() => new Director());
   const [phase, setPhase] = useState<Phase>("player");
-  const [paused, setPaused] = useState(false);
+  const [pausedHere, setPaused] = useState(false);
+  const paused = pausedHere || !!held;
   const [hover, setHover] = useState<Cell | null>(null);
   const [pending, setPending] = useState<Cell | null>(null);
   const [refusal, setRefusal] = useState<{ text: string; cell: Cell | null; at: number } | null>(null);
@@ -277,10 +283,10 @@ export function LifelineScreen({ pit, last, canvas, canvasSize, settings, onReco
 
   usePlayScreen({
     screen: phase === "over" ? "results" : "play",
-    paused,
+    paused: pausedHere,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
-    items: [{ label: "Start this pit again", onSelect: onAgain }],
+    items: [{ label: "Start this pit again", onSelect: onAgain }, ...settingsItem(onSettings, () => setPaused(false))],
     losesProgress: phase !== "over" && snapshot.turn > 1,
     roundName: "this pit",
     onMenu,
@@ -296,7 +302,7 @@ export function LifelineScreen({ pit, last, canvas, canvasSize, settings, onReco
   const crouched = state.rabbits.some((r) => r.crouched);
 
   return (
-    <div className={styles.screen}>
+    <div className={styles.screen} inert={held}>
       <div
         ref={surface}
         className={styles.surface}

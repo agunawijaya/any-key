@@ -14,3 +14,17 @@ const readDark = () => document.documentElement.dataset.theme === "dark";
 export function useDarkAppearance() {
   return useSyncExternalStore(subscribeTheme, readDark, () => false);
 }
+
+/** The pause menu's way into the game settings, when the screen offers it: the pause menu closes and the settings open over the held game. */
+export const settingsItem = (onSettings: (() => void) | undefined, unpause: () => void) =>
+  onSettings
+    ? [
+        {
+          label: "Game settings",
+          onSelect: () => {
+            unpause();
+            onSettings();
+          },
+        },
+      ]
+    : [];

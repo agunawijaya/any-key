@@ -17,6 +17,7 @@ import { createArenaControls } from "./play/arenaInput";
 import { createArenaClock } from "./play/arenaLoop";
 import { ArenaPresenter } from "./play/arenaScene";
 import type { SoundName } from "./play/choreography";
+import { settingsItem } from "./hooks";
 import type { PitCanvasApi } from "./usePitCanvas";
 import styles from "./PitScreen.module.css";
 import own from "./ArenaScreen.module.css";
@@ -39,6 +40,10 @@ type Props = {
   /** The heartbeat for the round being played; null quiets it. */
   onTension: (round: number | null) => void;
   onMenu: () => void;
+  /** Game settings are open over the pit: the game holds still and ignores keys and clicks until they close. */
+  held?: boolean;
+  /** Opens the game settings over the pit, from the pause menu. */
+  onSettings?: () => void;
   onAgain: () => void;
 };
 
@@ -80,7 +85,7 @@ function hudOf(state: ArenaState): Hud {
   };
 }
 
-export function ArenaScreen({ plan, daily, canvas, settings, onRecord, onSound, onTension, onMenu, onAgain }: Props) {
+export function ArenaScreen({ plan, daily, canvas, settings, onRecord, onSound, onTension, onMenu, onAgain, held, onSettings }: Props) {
   const reduced = useReducedMotion();
   const [state] = useState(() => {
     const rng = createRng(daily ? dailyArenaSeed(daily.number) : `ten-turns/arena/${Date.now().toString(36)}/${Math.random().toString(36).slice(2)}`);
@@ -90,7 +95,8 @@ export function ArenaScreen({ plan, daily, canvas, settings, onRecord, onSound, 
   const [controls] = useState(() => createArenaControls());
   const [hud, setHud] = useState<Hud>(() => hudOf(game));
   const [started, setStarted] = useState(false);
-  const [paused, setPaused] = useState(false);
+  const [pausedHere, setPaused] = useState(false);
+  const paused = pausedHere || !!held;
   const [ending, setEnding] = useState<Ending | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const [shared, setShared] = useState<string | null>(null);
@@ -229,13 +235,13 @@ export function ArenaScreen({ plan, daily, canvas, settings, onRecord, onSound, 
 
   usePlayScreen({
     screen: ending ? "results" : "play",
-    paused,
+    paused: pausedHere,
     onPause: () => {
       controls.release();
       setPaused(true);
     },
     onResume: () => setPaused(false),
-    items: [{ label: "Start again", onSelect: onAgain }],
+    items: [{ label: "Start again", onSelect: onAgain }, ...settingsItem(onSettings, () => setPaused(false))],
     losesProgress: started && !ending,
     roundName: "this game",
     onMenu,
@@ -248,7 +254,7 @@ export function ArenaScreen({ plan, daily, canvas, settings, onRecord, onSound, 
   const kicker = plan.mode === "daily" ? `Daily Arena #${daily?.number ?? ""}` : endless ? "Endless Arena" : `Arena · ${plan.layout.name}`;
 
   return (
-    <div className={styles.screen}>
+    <div className={styles.screen} inert={held}>
       <div
         ref={surface}
         className={`${styles.surface} ${own.surface}`}

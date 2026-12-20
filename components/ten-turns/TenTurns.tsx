@@ -75,6 +75,9 @@ function Game() {
   const reduced = useReducedMotion();
   const progress = useProgress();
   const [screen, setScreen] = useState<Screen>({ kind: "menu" });
+  /** Game settings opened from the pause menu, over a game that holds still beneath them. */
+  const [settingsOver, setSettingsOver] = useState(false);
+  const openSettings = useCallback(() => setSettingsOver(true), []);
   const covered = screen.kind === "terminal" || screen.kind === "records" || screen.kind === "settings";
   const lifelineMap = useMemo(() => lifelinePits(progress), [progress]);
   const tacticsMap = useMemo(() => tacticsPits(progress), [progress]);
@@ -98,7 +101,10 @@ function Game() {
   }, [dark, inPit, shell.tab, sound]);
   useEffect(() => () => sound.stop(), [sound]);
 
-  const toMenu = useCallback(() => setScreen({ kind: "menu" }), []);
+  const toMenu = useCallback(() => {
+    setSettingsOver(false);
+    setScreen({ kind: "menu" });
+  }, []);
   const startPit = useCallback((game: PitGame) => setScreen({ kind: "pit", game, key: Date.now() }), []);
   const record = useCallback((summary: GameSummary) => updateProgress((p) => recordGame(p, summary)), []);
   const recordRope = useCallback((summary: LifelineSummary) => updateProgress((p) => recordLifeline(p, summary)), []);
@@ -166,6 +172,8 @@ function Game() {
           onMenu={toMenu}
           onAgain={() => startRope(screen.index)}
           onNext={() => startRope(screen.index + 1)}
+          held={settingsOver}
+          onSettings={openSettings}
         />
       )}
       {screen.kind === "pit" && (
@@ -180,6 +188,8 @@ function Game() {
           onMenu={toMenu}
           onAgain={() => startPit(screen.game)}
           onNext={screen.game.kind === "tactics" ? () => nextPit((screen.game as { plan: PitPlan }).plan) : undefined}
+          held={settingsOver}
+          onSettings={openSettings}
         />
       )}
       {screen.kind === "arena" && (
@@ -194,18 +204,23 @@ function Game() {
           onTension={sound.tension}
           onMenu={toMenu}
           onAgain={() => setScreen({ ...screen, plan: screen.plan.mode === "survival" ? survivalPlan(difficulty, String(Date.now())) : screen.plan, key: Date.now() })}
+          held={settingsOver}
+          onSettings={openSettings}
         />
       )}
-      {screen.kind === "daily" && <DailyScreen key={screen.key} canvas={canvas} canvasSize={size} onRecord={record} onSound={sound.play} onMenu={toMenu} onAgain={() => setScreen({ kind: "daily", key: Date.now() })} />}
+      {screen.kind === "daily" && (
+        <DailyScreen key={screen.key} canvas={canvas} canvasSize={size} onRecord={record} onSound={sound.play} onMenu={toMenu} onAgain={() => setScreen({ kind: "daily", key: Date.now() })} held={settingsOver} onSettings={openSettings} />
+      )}
       {screen.kind === "terminal" && <Terminal1970s onMenu={toMenu} />}
       {screen.kind === "records" && <Records progress={progress} onBack={toMenu} />}
       {screen.kind === "settings" && <GameSettings progress={progress} onBack={toMenu} />}
+      {settingsOver && inPit && <GameSettings progress={progress} onBack={() => setSettingsOver(false)} backLabel="← Back to the game" />}
     </main>
   );
 }
 
 /** The Daily: wait for today's pit to be dug, then play it. */
-function DailyScreen({ canvas, canvasSize, onRecord, onSound, onMenu, onAgain }: Pick<Parameters<typeof PitScreen>[0], "canvas" | "canvasSize" | "onRecord" | "onSound" | "onMenu" | "onAgain">) {
+function DailyScreen({ canvas, canvasSize, onRecord, onSound, onMenu, onAgain, held, onSettings }: Pick<Parameters<typeof PitScreen>[0], "canvas" | "canvasSize" | "onRecord" | "onSound" | "onMenu" | "onAgain" | "held" | "onSettings">) {
   const { pit, failed } = useDailyPit();
   const progress = useProgress();
   const game = useMemo<PitGame | null>(() => (pit ? { kind: "daily", plan: pit.plan, number: pit.number, key: pit.key } : null), [pit]);
@@ -223,5 +238,5 @@ function DailyScreen({ canvas, canvasSize, onRecord, onSound, onMenu, onAgain }:
         {failed ? "Today's pit wouldn't dig. Try again in a moment." : "Digging today's pit…"}
       </p>
     );
-  return <PitScreen game={game} canvas={canvas} canvasSize={canvasSize} settings={progress.settings} onRecord={onRecord} onSound={onSound} onMenu={onMenu} onAgain={onAgain} />;
+  return <PitScreen game={game} canvas={canvas} canvasSize={canvasSize} settings={progress.settings} onRecord={onRecord} onSound={onSound} onMenu={onMenu} onAgain={onAgain} held={held} onSettings={onSettings} />;
 }

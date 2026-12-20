@@ -3,9 +3,11 @@
 import { useEffect, useRef } from "react";
 import { bookFont, shoutFont } from "../fonts";
 import { useDarkAppearance } from "../hooks";
-import { StorybookStyle } from "../styles/storybook/StorybookStyle";
+import { styleEntry } from "../styles";
+import type { StyleId } from "../styles/style";
 import { ARENA_SHOTS } from "./arenaShots";
 import { HERO_SHOTS } from "./heroShots";
+import { STYLE_SHOTS } from "./styleShots";
 import styles from "./LifelineHero.module.css";
 
 /*
@@ -14,7 +16,7 @@ import styles from "./LifelineHero.module.css";
  * moment, and `?night=1` or `?night=0` overrides the collection's appearance.
  */
 
-export function LifelineHero({ shot, frozen, night }: { shot: string; frozen: number | null; night: boolean | null }) {
+export function LifelineHero({ shot, frozen, night, style: styleId = "storybook" }: { shot: string; frozen: number | null; night: boolean | null; style?: StyleId }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const dark = useDarkAppearance();
   const nightRef = useRef(night ?? dark);
@@ -26,10 +28,11 @@ export function LifelineHero({ shot, frozen, night }: { shot: string; frozen: nu
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d")!;
-    const style = new StorybookStyle(ctx, { shout: shoutFont.style.fontFamily, book: bookFont.style.fontFamily });
-    const hero = HERO_SHOTS[shot] ?? ARENA_SHOTS[shot] ?? HERO_SHOTS.walk;
+    const style = styleEntry(styleId).create(ctx, { shout: shoutFont.style.fontFamily, book: bookFont.style.fontFamily });
+    const hero = HERO_SHOTS[shot] ?? ARENA_SHOTS[shot] ?? STYLE_SHOTS[shot] ?? HERO_SHOTS.walk;
     let ready = false;
     let boardSet = false;
+    let preluded = false;
 
     const fit = () => {
       const box = canvas.getBoundingClientRect();
@@ -53,12 +56,20 @@ export function LifelineHero({ shot, frozen, night }: { shot: string; frozen: nu
       raf = requestAnimationFrame(loop);
       if (!ready) return;
       style.setNight(nightRef.current);
-      const frame = hero.frame(frozen ?? (now - started) / 1000);
-      if (!boardSet) {
-        style.setBoard(frame.board);
-        boardSet = true;
+      const time = frozen ?? (now - started) / 1000;
+      if (hero.release) style.renderRelease(hero.release(time));
+      else {
+        const frame = hero.frame(time);
+        if (!boardSet) {
+          style.setBoard(frame.board);
+          boardSet = true;
+        }
+        if (!preluded) {
+          for (const before of hero.prelude?.() ?? []) style.render(before);
+          preluded = true;
+        }
+        style.render(frame);
       }
-      style.render(frame);
       // A few frames in, the backdrop is painted and the picture is ready to be captured.
       if (++frames === 6) canvas.dataset.ready = "true";
     };
@@ -68,7 +79,7 @@ export function LifelineHero({ shot, frozen, night }: { shot: string; frozen: nu
       sizing.disconnect();
       style.dispose();
     };
-  }, [shot, frozen]);
+  }, [shot, frozen, styleId]);
 
   return (
     <div className={`${styles.stage} ${bookFont.variable} ${shoutFont.variable}`}>

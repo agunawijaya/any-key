@@ -91,10 +91,10 @@ flowchart LR
 | `components/ten-turns/play/arenaScene.ts`, `arenaLoop.ts`, `arenaInput.ts` | The Arena's `SceneFrame` and sounds from the rules' state and events; the fixed-tick clock; keys, pointer and gamepad |
 | `components/ten-turns/ChapterMap.tsx`, `campaigns.tsx` | The chapter map for either campaign, and the two campaigns' pits as the map shows them |
 | `components/ten-turns/play/lifelineBeats.ts`, `lifelineScene.ts` | Lifeline's beats (step, hops, bonk, crouch, walk, yank, haul, dusk) and its `SceneFrame` from the rules' state |
-| `components/ten-turns/lab/`, `app/ten-turns/lab/page.tsx` | The lab: Lifeline's and the Arena's hero frames, painted live (`/ten-turns/lab?shot=walk\|stumble\|haul\|two\|long-ear\|arena-target\|arena-near&t=&night=`) |
+| `components/ten-turns/lab/`, `app/ten-turns/lab/page.tsx` | The lab: hero frames painted live in any look (`/ten-turns/lab?style=storybook\|arena\|graph-paper\|lab&shot=walk\|stumble\|haul\|two\|long-ear\|arena-target\|arena-near\|pounce\|release\|props\|crunch&t=&night=`) |
 | `components/ten-turns/play/` | `choreography.ts` (beats for every moment), `director.ts` (the beat queue), `keys.ts`, `demo.ts` |
 | `components/ten-turns/scene/` | `view.ts` (the `SceneFrame` contract), `camera.ts` (the pit's perspective) |
-| `components/ten-turns/styles/` | `style.ts` (the interface), `index.ts` (the list), `storybook/` (the one style so far) |
+| `components/ten-turns/styles/` | `style.ts` (the interface), `index.ts` (the list), `motion.ts` (reduced motion for the styles), `storybook/` (the Storybook and its themes), `gladiator/` and `lab/` (two themes), `graph/` (the plotter) |
 | `components/ten-turns/Terminal1970s.tsx`, `desk1970s.ts` | 1970s mode: the terminal's words, big letters and plotter |
 | `components/ten-turns/sound.ts` | Every sound, synthesised |
 | `scripts/check-ten-turns.ts` | The regression checks (`npm run check:ten-turns`) |
@@ -369,6 +369,39 @@ into an offscreen canvas per size, appearance and pit; every frame draws it, the
 things sorted back to front, then effects. A big moment zooms in by stretching the painted backdrop for a moment and
 repainting it sharp once the zoom holds still. No `ctx.filter` in the frame loop: soft shadows are radial gradients.
 
+### Themes: the Gladiator Arena and the Sci-Fi Lab
+
+The Storybook's way of drawing takes a **theme** (`styles/storybook/theme.ts`, ADR 0035). The camera, the beats, the
+poses and every effect are shared; a theme supplies what the world is made of. The Spooky Storybook is
+`STORYBOOK_THEME`, and two more are listed as styles of their own:
+
+| Theme part | Gladiator Arena (`styles/gladiator/`) | Sci-Fi Lab (`styles/lab/`) |
+|---|---|---|
+| `look` | `look.ts`: a blazing noon, a torchlit night; the arena's own stone, sand, crowd, banners and torch colours (`ArenaStone`) | `look.ts`: a clean white chamber, emergency red; panels, tiles, glass, watchers, markings (`Chamber`) |
+| `paintPit` | `arena.ts`: raked sand, a podium wall of dressed stone with banners and a gated arch, the coping, tiers of stone seats with the shadow crowd (eyes catching the torchlight at night), the striped awning, torches and their pools | `chamber.ts`: white tiles with target rings, a drain and a hazard ring, curved wall panels with a light strip, a steel lip, the deck, the far wall with the observation window and its watchers, red beacons at night |
+| `props` | `props.ts`: a broken column for a rock, a trapdoor for a burrow, stacked shields for a stone, a basket for a carrot patch | `props.ts`: a crate for a rock, a vent for a burrow, a pylon for a stone, a bait capsule for a carrot, a dispenser for a patch |
+| `dress` | `dress.ts`: the challenger's leather cap (the hat the rabbit snatches) and wooden shield; the champion's crested helmet | `dress.ts`: the scientist's cap with goggles and a clipboard; the specimen's glowing chevrons and brow stripe |
+| `release` | `release.ts`: the stands seen from the sand; the crowd on its feet, flowers and pennants raining, the champion throwing its helmet | `release.ts`: the chamber door; the light turns green, the door opens in vapour, the watchers clap |
+| `critters` | gold dust by day, embers rising by night | specks in the light; a slow red swell on emergency power (never a flash) |
+| `headroom` | none | room above the far rim for the observation window |
+
+The figures take **dress** (`KidDress`, `RabbitDress` in `kid.ts` and `rabbit.ts`): a hat that replaces the bobble
+hat wherever it appears (worn, snatched, flying), something on the head, something held in front, the lantern on or
+off; a rabbit's head, body and the snatched hat.
+
+### The 1970s Graph Paper (`styles/graph/`)
+
+A `PitStyle` of its own: the pit as a pen plotter draws it, from straight above, one cell to a square.
+
+| File | What |
+|---|---|
+| `GraphPaperStyle.ts` | The plan: grid, the pit's double circle, ticked axes, compass bearings, the title block; the board in plotted symbols; trajectories with protractors and bearings (0 east, 90 north), the in-flight pen head and, straight after another pounce, the frantic false starts; Lifeline's hatched danger tiles, rope box, footprints, rope and the friend; the Arena's bullseye target, speed strokes and near miss; the teletype log in the margin, kept by watching the frames; the stamp for shouts, the tear for a crunch, a fresh sheet for the squish's page; scanlines and the dark edge on the phosphor screen |
+| `plotter.ts` | The pen: strokes a hair off true, redrawn four times a second (still under reduced motion), blots, hatching, glow on the phosphor; the kid's and the rabbit's pen sketches; plotted rocks |
+| `release.ts` | "Fig. 2, release": a section through the pit with the ladder, the climb, the sun, the sulking rabbit, leader lines and a dimension |
+| `look.ts` | The two sheets: cream paper with blue and red pens, a green phosphor screen |
+
+Figures stand upright on their square; a lift is drawn as a short rise with a dotted drop line to the spot.
+
 ### How to add a style
 
 1. Make `components/ten-turns/styles/<id>/` with a class that implements `PitStyle`. Draw from the `SceneFrame`
@@ -444,7 +477,8 @@ far-off hoot). The Arena adds dash (a quick rush of torn air), near (a bright st
   so its survival rates are lower bounds.
 - The Daily Pit is generated in the browser, one to three seconds in a Web Worker, then kept for the day in local
   storage. A browser without module workers can't open it.
-- One style ships in 10a; the other three are listed as coming.
+- The Graph Paper ignores the camera's zoom (its plan never moves) and draws a figure in the air a little up the sheet
+  rather than in perspective.
 - Lifeline has no daily yet: its pits are tuned by hand from the search in NOTES.md, and a daily would need that
   search (about a second a pit) to run in the browser with the same targets.
 - The Arena's difficulty is proved by a stand-in, not a solver: its survival rates are upper bounds for people. Its

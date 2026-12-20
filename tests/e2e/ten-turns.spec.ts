@@ -267,7 +267,7 @@ test.describe("Ten Turns in the Pit", () => {
     await expect(page.getByRole("dialog", { name: "Paused" })).toHaveCount(0);
     await page.getByRole("button", { name: /^Pause/ }).click();
     await expect(page.getByRole("dialog", { name: "Paused" })).toBeVisible();
-    expect(await pauseItems(page)).toEqual(["Resume", "Start this pit again", "How to play", "Settings", "Game menu", "Back to the Hall"]);
+    expect(await pauseItems(page)).toEqual(["Resume", "Start this pit again", "Game settings", "How to play", "Settings", "Game menu", "Back to the Hall"]);
     await pauseMenu(page).getByRole("button", { name: "Back to the Hall" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Leave" }).click();
     await expect(page).toHaveURL(/\/$/);
@@ -448,7 +448,7 @@ test.describe("Ten Turns in the Pit: Arena", () => {
     expect(crouched).toBe(true);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Paused" })).toBeVisible();
-    expect(await pauseItems(page)).toEqual(["Resume", "Start again", "How to play", "Settings", "Game menu", "Back to the Hall"]);
+    expect(await pauseItems(page)).toEqual(["Resume", "Start again", "Game settings", "How to play", "Settings", "Game menu", "Back to the Hall"]);
     await pauseMenu(page).getByRole("button", { name: "Resume" }).click();
     await expect(page.getByRole("dialog", { name: "Paused" })).toHaveCount(0);
   });
@@ -511,5 +511,27 @@ test.describe("Ten Turns in the Pit: Arena", () => {
         await context.close();
       }
     }
+  });
+
+  test("the look switches mid-game from the game settings, and the game carries on where it was", async ({ page }) => {
+    await seed(page, withSettings({ playStyle: "tactics" }));
+    await open(page, ROUTE);
+    await page.getByRole("button", { name: /^Play Tactics/ }).click();
+    await page.getByRole("button", { name: /^First Drop/ }).click();
+    await dropByClick(page);
+    await expect(stepPads(page).first()).toBeVisible();
+    const before = await page.getByText(/^Turn \d+ of \d+\./).textContent();
+    for (const look of [/^Gladiator Arena/, /^1970s Graph Paper/, /^Sci-Fi Lab/, /^Spooky Storybook/]) {
+      await page.keyboard.press("Escape");
+      await pauseMenu(page).getByRole("button", { name: "Game settings" }).click();
+      await expect(page.getByRole("button", { name: "← Back to the game" })).toBeVisible();
+      await choose(page, look);
+      await page.waitForTimeout(400);
+      await page.getByRole("button", { name: "← Back to the game" }).click();
+      await expect(stepPads(page).first()).toBeVisible();
+      expect(await page.getByText(/^Turn \d+ of \d+\./).textContent()).toBe(before);
+    }
+    await stepPads(page).first().click();
+    await expect(page.getByText(/^Turn 2 of \d+\./)).toBeAttached({ timeout: 20_000 });
   });
 });

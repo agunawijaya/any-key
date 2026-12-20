@@ -1,4 +1,7 @@
 import type { StyleFactory, StyleId } from "./style";
+import { GLADIATOR_THEME } from "./gladiator/theme";
+import { GraphPaperStyle } from "./graph/GraphPaperStyle";
+import { LAB_THEME } from "./lab/theme";
 import { StorybookStyle } from "./storybook/StorybookStyle";
 
 /*
@@ -10,9 +13,9 @@ export type StyleEntry = { id: StyleId; name: string; blurb: string; create: Sty
 
 export const STYLES: StyleEntry[] = [
   { id: "storybook", name: "Spooky Storybook", blurb: "A picture book come alive: a meadow, a moonlit pit, a very fluffy menace.", create: (ctx, fonts) => new StorybookStyle(ctx, fonts) },
-  { id: "arena", name: "Gladiator Arena", blurb: "Coming soon.", create: null },
-  { id: "graph-paper", name: "1970s Graph Paper", blurb: "Coming soon.", create: null },
-  { id: "lab", name: "Sci-Fi Lab", blurb: "Coming soon.", create: null },
+  { id: "arena", name: "Gladiator Arena", blurb: "A stone arena, a roaring crowd, and an undefeated champion in a tiny crested helmet.", create: (ctx, fonts) => new StorybookStyle(ctx, fonts, GLADIATOR_THEME) },
+  { id: "graph-paper", name: "1970s Graph Paper", blurb: "The pit as a pen plotter draws it, angles and all, on graph paper or a green screen.", create: (ctx) => new GraphPaperStyle(ctx) },
+  { id: "lab", name: "Sci-Fi Lab", blurb: "A test chamber, scientists behind the glass, and an escaped specimen with glowing markings.", create: (ctx, fonts) => new StorybookStyle(ctx, fonts, LAB_THEME) },
 ];
 
 /** The chosen style if it is ready, otherwise the Storybook. */

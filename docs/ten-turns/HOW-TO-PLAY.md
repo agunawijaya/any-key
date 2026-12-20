@@ -182,7 +182,10 @@ Game settings (from the game menu or the pause menu):
   again. The Daily Arena is always Normal.
 - **Arena game speed**: Full, or Slower, which runs the whole Arena (you and the rabbit alike) at three quarters of
   the speed. A Daily Arena played slower says so in its share line.
-- **Look**: the Spooky Storybook. Three more styles are coming.
+- **Look**: the Spooky Storybook; the Gladiator Arena (a stone arena, a roaring crowd, a champion in a crested
+  helmet); the 1970s Graph Paper (the pit as a pen plotter draws it, every pounce's angle written in, on paper or a
+  green screen); or the Sci-Fi Lab (a test chamber, scientists behind the glass, an escaped specimen). A look changes
+  nothing in the game, and it can be changed in the middle of one: pause, then Game settings.
 - **The rabbit's plan** (Tactics): always shown, only while you hold `I`, or never.
 - **Confirm steps** (Lifeline): step at once, or wait for `Enter` (or the same step chosen again) before going.
 - **Keyboard**: QWERTY, AZERTY or QWERTZ, so the eight letters form the same square on yours.

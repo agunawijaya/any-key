@@ -52,6 +52,8 @@ the same chain odds, the same blind drop and the same one-in-317 squish.
 - **The Daily Pit**: one Tactics pit a day, generated from the day's number and checked for fairness, with a share
   line.
 - **1970s mode** with a plotter beside the terminal showing where everyone really is.
+- **Three more looks**, all drawn in code: the Gladiator Arena, the 1970s Graph Paper (a plotter's view, with the
+  angles the original printed drawn in) and the Sci-Fi Lab. A look never changes the game.
 - **The Spooky Storybook**: the pit, the kid, the rabbit, the pounce, the squish and the release drawn in code, by day
   and by moonlight; for Lifeline, the friend on the rim with their rope and lantern, a russet Knight and a long-eared
   grey rabbit, danger tiles, footprints and the haul; sound for every moment.

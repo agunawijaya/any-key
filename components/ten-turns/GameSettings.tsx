@@ -33,15 +33,15 @@ function Segmented<T extends string | boolean>({ name, legend, hint, value, choi
   );
 }
 
-export function GameSettings({ progress, onBack }: { progress: Progress; onBack: () => void }) {
+export function GameSettings({ progress, onBack, backLabel = "← Game menu" }: { progress: Progress; onBack: () => void; backLabel?: string }) {
   const s = progress.settings;
   const prefs = usePrefs();
   const set = <K extends keyof Settings>(key: K, value: Settings[K]) => updateProgress((p) => ({ ...p, settings: { ...p.settings, [key]: value } }));
 
   return (
     <section className={`${panel.panel} ${panel.roomy} ${panel.spread} ${styles.settings}`} aria-labelledby="tt-settings">
-      <button type="button" className={`${panel.quiet} ${panel.back}`} onClick={onBack}>
-        ← Game menu
+      <button type="button" className={`${panel.quiet} ${panel.back}`} onClick={onBack} data-autofocus>
+        {backLabel}
       </button>
       <h2 id="tt-settings" className={panel.title}>
         Game settings

@@ -10,6 +10,18 @@ import { alpha, type Pt } from "./paint";
 
 export type Expression = "brave" | "scared" | "shock" | "joy" | "sheepish";
 
+/**
+ * What a style puts on the kid over the Storybook's drawing, in the kid's own units: something on the head (drawn
+ * after the face), something held in front (drawn last), and whether they carry the lantern by night.
+ */
+export type KidDress = {
+  /** Worn in place of the bobble hat (its brim at y -1.22), and what the rabbit snatches. */
+  hat?: (ctx: CanvasRenderingContext2D, look: Look) => void;
+  head?: (ctx: CanvasRenderingContext2D, look: Look, pose: KidPose) => void;
+  front?: (ctx: CanvasRenderingContext2D, look: Look, pose: KidPose) => void;
+  lantern?: boolean;
+};
+
 export type KidPose = {
   face: Expression;
   /** Where the eyes look, -1 to 1 each way. */
@@ -31,6 +43,7 @@ export type KidPose = {
   /** False once the rabbit has snatched the bobble hat. */
   hat?: boolean;
   time: number;
+  dress?: KidDress;
 };
 
 export const STANDING: KidPose = {
@@ -220,7 +233,7 @@ export function drawKid(ctx: CanvasRenderingContext2D, look: Look, pose: KidPose
   if (pose.back) backpack(ctx, look, p.pack);
   else coatDetails(ctx, look);
 
-  if (look.night && !pose.back) lantern(ctx, look, pose.time);
+  if (look.night && !pose.back && pose.dress?.lantern !== false) lantern(ctx, look, pose.time);
   if (!handsBehind) drawArms(ctx, pose, p);
 
   // The scarf wraps the neck; its tail hangs in front unless the wind takes it behind.
@@ -232,6 +245,7 @@ export function drawKid(ctx: CanvasRenderingContext2D, look: Look, pose: KidPose
   }
 
   head(ctx, look, pose, p);
+  if (!pose.back) pose.dress?.head?.(ctx, look, pose);
   if (pose.armsUp && !pose.back) for (const side of ["left", "right"] as const) grippingMitten(ctx, look, pose.hands[side], p.mitten);
   ctx.restore();
   if (seated) {
@@ -241,6 +255,7 @@ export function drawKid(ctx: CanvasRenderingContext2D, look: Look, pose: KidPose
       soleTread(ctx, look, boot);
     }
   }
+  if (!pose.back) pose.dress?.front?.(ctx, look, pose);
   ctx.restore();
 }
 
@@ -393,7 +408,7 @@ function head(ctx: CanvasRenderingContext2D, look: Look, pose: KidPose, p: Retur
   }
 
   if (pose.hat === false) messyHair(ctx, look, hair);
-  else bobbleHat(ctx, look);
+  else (pose.dress?.hat ?? bobbleHat)(ctx, look);
 
   if (!pose.back) face(ctx, look, pose);
 }

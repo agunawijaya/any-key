@@ -306,6 +306,25 @@ tries. Fierce is for people who have learned to turn sharply when the clever rab
 with the kid in it, measured the same way, runs 49 to 60. Both draw about a hundred fills and strokes a frame, and
 the main thread is idle 86 % of the time, so the limit is the dev build and the GPU, not the Arena's code.
 
+### The four looks
+
+Prompt 10c added the Gladiator Arena, the 1970s Graph Paper and the Sci-Fi Lab (ADR 0035). A look is drawing only:
+`tests/unit/ten-turns-styles.test.ts` plays the same seeded Tactics demo (360 frames) and the same seeded Arena game
+on Fierce through all four styles, using a canvas that draws nothing, and gets identical games from each. It also draws
+the release, the squish's page, the crunch and the burp in every style by day and by night.
+
+Frame rates on the development laptop, dev build, 1920 × 1080, 240 frames after the game has settled:
+
+| Look | Classic, light | Arena, light | Classic, dark | Arena, dark |
+|---|---|---|---|---|
+| Spooky Storybook | 60.2 | 60.0 | 60.1 | 58.9 |
+| Gladiator Arena | 59.2 | 59.9 | 60.1 | 60.0 |
+| 1970s Graph Paper | 60.1 | 60.1 | 60.3 | 60.1 |
+| Sci-Fi Lab | 60.1 | 60.1 | 58.8 | 60.3 |
+
+Each style paints its backdrop once per size, appearance and pit. Every frame it draws only the figures, props, marks
+and effects. The plotter's glow uses `shadowBlur` on its own strokes only; the Lab's light strips are painted once.
+
 ## Regression checks
 
 `npm run check:ten-turns` (`scripts/check-ten-turns.ts`, about 50 to 100 s on eight cores; `--quick` for a faster pass):
@@ -328,6 +347,7 @@ the main thread is idle 86 % of the time, so the limit is the dev build and the 
   least 70 % (400 games a line; 120 with `--quick`).
 - `tests/unit/ten-turns-lifeline.test.ts`: every Lifeline rule.
 - `tests/unit/ten-turns-arena.test.ts`: every Arena rule.
+- `tests/unit/ten-turns-styles.test.ts`: the same seeded games in all four looks, and every moment drawn in each.
 - `tests/unit/ten-turns-detokenize.test.ts`: the detokenizer on a hand-made program.
 
 ## Open questions

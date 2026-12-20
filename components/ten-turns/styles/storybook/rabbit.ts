@@ -10,6 +10,18 @@ import { bobbleHat } from "./kid";
 import type { Look } from "./look";
 import { alpha, type Pt } from "./paint";
 
+/**
+ * What a style puts on the rabbit over the Storybook's drawing, in the rabbit's own units: something on the head
+ * (drawn after the face, in the head's frame) and something on the body (drawn over the fur). `pose` is "sit" for
+ * the sitting drawing and "leap" for the pounce.
+ */
+export type RabbitDress = {
+  /** The kid's hat as this style draws it, worn after it is snatched. */
+  snatched?: (ctx: CanvasRenderingContext2D, look: Look) => void;
+  head?: (ctx: CanvasRenderingContext2D, look: Look, pose: "sit" | "leap", menace: number) => void;
+  body?: (ctx: CanvasRenderingContext2D, look: Look, pose: "sit" | "leap", menace: number) => void;
+};
+
 export type RabbitPose = {
   /** 1 sitting; below 1 squashed into a crouch or a landing; above 1 stretched in a leap. */
   squash: number;
@@ -36,6 +48,7 @@ export type RabbitPose = {
   wearsHat?: boolean;
   /** Ear length, 1 for an ordinary rabbit: Lifeline's Long-ear has much longer ones. */
   ears?: number;
+  dress?: RabbitDress;
 };
 
 export const RESTING: RabbitPose = { squash: 1, tilt: 0, menace: 0, mouth: 0, earsBack: 0, reach: 0, blink: 0, nose: 0, look: { x: 0.2, y: 0 }, time: 0, sulk: 0 };
@@ -118,6 +131,7 @@ export function drawRabbit(ctx: CanvasRenderingContext2D, look: Look, pose: Rabb
     { x: -0.18, y: -0.32 },
     { x: 0.05, y: -0.22 },
   ]);
+  pose.dress?.body?.(ctx, look, "sit", pose.menace);
 
   /* ---- Hind feet ---- */
   const farFoot = ellipse(lerp(-0.2, -0.16, reach), lerp(-0.06, 0.12, reach), 0.23, 0.08, lerp(0, 1.45, reach));
@@ -140,7 +154,8 @@ export function drawRabbit(ctx: CanvasRenderingContext2D, look: Look, pose: Rabb
     });
     paintFigure(ctx, [...headParts, ...headFur], furPaint);
     face(ctx, look, pose);
-    if (pose.wearsHat) snatchedHat(ctx, look);
+    pose.dress?.head?.(ctx, look, "sit", pose.menace);
+    if (pose.wearsHat) snatchedHat(ctx, look, pose.dress);
   });
 
   /* ---- Front paws: tucked, reaching, or folded in a sulk ---- */
@@ -157,14 +172,14 @@ export function drawRabbit(ctx: CanvasRenderingContext2D, look: Look, pose: Rabb
 
 const NECK = { x: 0.06, y: -0.8 };
 
-/** The kid's bobble hat, worn at a jaunty angle between the ears. */
-function snatchedHat(ctx: CanvasRenderingContext2D, look: Look) {
+/** The kid's bobble hat, or whatever the style has them wear, at a jaunty angle between the ears. */
+function snatchedHat(ctx: CanvasRenderingContext2D, look: Look, dress?: RabbitDress) {
   const k = 0.6;
   ctx.save();
   ctx.translate(0.1, -1.27 + 1.22 * k);
   ctx.rotate(0.18);
   ctx.scale(k, k);
-  bobbleHat(ctx, look);
+  (dress?.snatched ?? bobbleHat)(ctx, look);
   ctx.restore();
 }
 
@@ -443,6 +458,7 @@ export type LeapPose = {
   time: number;
   wearsHat?: boolean;
   ears?: number;
+  dress?: RabbitDress;
 };
 
 /**
@@ -515,6 +531,7 @@ export function drawLeapingRabbit(ctx: CanvasRenderingContext2D, look: Look, pos
     ctx.stroke();
   }
   ctx.restore();
+  pose.dress?.body?.(ctx, look, "leap", pose.menace);
 
   // Front paws reaching for the target.
   const reachOut = 0.92 + (s - 1) * 0.6;
@@ -535,7 +552,8 @@ export function drawLeapingRabbit(ctx: CanvasRenderingContext2D, look: Look, pos
   const headFur = furTufts([head, ...cheeks], { seed: seed + 5, spacing: 0.13, length: 0.075, width: 0.09 });
   paintFigure(ctx, [head, ...cheeks, ...headFur], paint);
   face(ctx, look, { ...RESTING, menace: pose.menace, mouth: pose.mouth, look: pose.look, time: pose.time });
-  if (pose.wearsHat) snatchedHat(ctx, look);
+  pose.dress?.head?.(ctx, look, "leap", pose.menace);
+  if (pose.wearsHat) snatchedHat(ctx, look, pose.dress);
   ctx.restore();
   ctx.restore();
 }

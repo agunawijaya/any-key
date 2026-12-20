@@ -42,6 +42,7 @@ import type { IntentMark, MarksView } from "./scene/view";
 import { noMarks } from "./scene/view";
 import type { SoundName } from "./play/choreography";
 import type { PitStyle } from "./styles/style";
+import { settingsItem } from "./hooks";
 import type { PitCanvasApi } from "./usePitCanvas";
 import styles from "./PitScreen.module.css";
 
@@ -57,6 +58,10 @@ type Props = {
   onRecord: (summary: GameSummary) => string[];
   onSound: (name: SoundName) => void;
   onMenu: () => void;
+  /** Game settings are open over the pit: the game holds still and ignores keys and clicks until they close. */
+  held?: boolean;
+  /** Opens the game settings over the pit, from the pause menu. */
+  onSettings?: () => void;
   onAgain: () => void;
   onNext?: () => void;
 };
@@ -82,7 +87,7 @@ function refusalFor(state: TacticsState, cell: Cell): string {
   return "Can't go there.";
 }
 
-export function PitScreen({ game, canvas, canvasSize, settings, onRecord, onSound, onMenu, onAgain, onNext }: Props) {
+export function PitScreen({ game, canvas, canvasSize, settings, onRecord, onSound, onMenu, onAgain, onNext, held, onSettings }: Props) {
   const reduced = useReducedMotion();
   const plan = useMemo(() => (game.kind === "classic" ? classicPlan() : game.plan), [game]);
   const isClassic = game.kind === "classic";
@@ -94,7 +99,8 @@ export function PitScreen({ game, canvas, canvasSize, settings, onRecord, onSoun
   const [scene] = useState(() => freshScene(startPit(plan)));
   const [director] = useState(() => new Director());
   const [phase, setPhase] = useState<Phase>("drop");
-  const [paused, setPaused] = useState(false);
+  const [pausedHere, setPaused] = useState(false);
+  const paused = pausedHere || !!held;
   const [tool, setTool] = useState<Tool>(null);
   const [cursor, setCursor] = useState<Cell>(() => ({ x: 0, y: -Math.floor(plan.radius * 0.6) }));
   const [hover, setHover] = useState<Cell | null>(null);
@@ -431,10 +437,10 @@ export function PitScreen({ game, canvas, canvasSize, settings, onRecord, onSoun
 
   usePlayScreen({
     screen: phase === "over" ? "results" : "play",
-    paused,
+    paused: pausedHere,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
-    items: [{ label: isClassic ? "New game" : "Start this pit again", onSelect: onAgain, shortcut: undefined }],
+    items: [{ label: isClassic ? "New game" : "Start this pit again", onSelect: onAgain, shortcut: undefined }, ...settingsItem(onSettings, () => setPaused(false))],
     losesProgress: phase !== "drop" && phase !== "over",
     roundName: isClassic ? "this game" : "this pit",
     onMenu,
@@ -452,7 +458,7 @@ export function PitScreen({ game, canvas, canvasSize, settings, onRecord, onSoun
   const odds = useMemo(() => [1, 2, 3].map((k) => chainChance(plan.rabbits[0].temperament, k)), [plan]);
 
   return (
-    <div className={styles.screen}>
+    <div className={styles.screen} inert={held}>
       <div
         ref={surface}
         className={styles.surface}

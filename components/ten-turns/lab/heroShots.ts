@@ -11,7 +11,16 @@ import { lifelineScene, rimAngle } from "../play/lifelineScene";
 import type { SceneFrame } from "../scene/view";
 import { pitShape, wallRadius } from "../styles/storybook/pit";
 
-export type HeroShot = { name: string; frame: (time: number) => SceneFrame };
+import type { ReleaseMoment } from "../styles/style";
+
+/** A hero frame: a moment in the pit, or with `release` the last page. */
+export type HeroShot = {
+  name: string;
+  frame: (time: number) => SceneFrame;
+  release?: (time: number) => ReleaseMoment;
+  /** Frames painted once before the shot, for styles that remember what came before (the plotter's teletype). */
+  prelude?: () => SceneFrame[];
+};
 
 const c = (x: number, y: number): Cell => ({ x, y });
 

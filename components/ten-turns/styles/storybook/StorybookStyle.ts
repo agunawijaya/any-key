@@ -8,20 +8,21 @@
 import { type Cell, inCircle, keyOf } from "@/lib/ten-turns/geometry";
 import type { PitCamera, Point3 } from "../../scene/camera";
 import { type BoardView, type KidView, type LifelineView, type RabbitView, type RescuerView, type SceneFrame, type Spot, standingKid } from "../../scene/view";
-import type { PitStyle, ReleaseMoment, ScreenSpot } from "../style";
+import type { PitStyle, ReleaseMoment, ScreenSpot, StyleId } from "../style";
 import { dashTrail, furWhoosh, heldBreath, shadowTarget } from "./arenaMarks";
-import { castShadow, circlingStars, critters, dustPuff, landingShadow, motionLines, paperFinish, softEllipse } from "./fx";
+import { castShadow, circlingStars, dustPuff, landingShadow, motionLines, softEllipse } from "./fx";
 import { bobbleHat, drawKid, STANDING, type KidPose } from "./kid";
 import { shout } from "./lettering";
-import { lookFor, type Look } from "./look";
+import type { Look } from "./look";
 import { turnPage } from "./page";
 import { paperTile, type Pt } from "./paint";
-import { paintPit, pitCamera, pitShape, type PitLayers, type PitShape } from "./pit";
-import { boulder, burrow, cairn, carrot, carrotPatch, cellRing, intentArc, rustlingGrass } from "./props";
+import { pitCamera, pitShape, type PitLayers, type PitShape } from "./pit";
+import { cellRing, intentArc, rustlingGrass } from "./props";
 import { drawFlatRabbit, drawLeapingRabbit, drawRabbit, RESTING } from "./rabbit";
-import { StorybookRelease } from "./release";
 import { drawGlovesOverRope, drawRescuer, FRIEND_STANDING, gripOf, type RescuerPose } from "./rescuer";
 import { drawRopeRun, ropeKnot, ropePath, ropeRuns, type RopeRun } from "./rope";
+import { motionReduced } from "../motion";
+import { type ReleasePainter, STORYBOOK_THEME, type Theme } from "./theme";
 import { dangerColor, dangerTiles, figureRing, footprints, RIM_PATH, ropeGoal, ropeSpots } from "./tiles";
 
 /**
@@ -56,8 +57,8 @@ const RIBBONS = ["#d8432e", "#2e7fd8", "#e8b63a"];
 type Zoom = SceneFrame["zoom"];
 
 export class StorybookStyle implements PitStyle {
-  readonly id = "storybook" as const;
-  private look: Look = lookFor(false);
+  readonly id: StyleId;
+  private look: Look;
   private width = 1;
   private height = 1;
   private dpr = 1;
@@ -72,14 +73,17 @@ export class StorybookStyle implements PitStyle {
   /** The zoom a sharp painting is being made for, so a held zoom asks for it once, not every frame. */
   private zoomPending = "";
   private paper: CanvasPattern | null = null;
-  private release: StorybookRelease;
+  private release: ReleasePainter;
   private current: PitCamera = this.camera;
 
   constructor(
     private readonly ctx: CanvasRenderingContext2D,
     private readonly fonts: { shout: string; book: string },
+    private readonly theme: Theme = STORYBOOK_THEME,
   ) {
-    this.release = new StorybookRelease(ctx);
+    this.id = theme.id;
+    this.look = theme.look(false);
+    this.release = theme.release(ctx);
   }
 
   resize(width: number, height: number, dpr: number) {
@@ -92,7 +96,7 @@ export class StorybookStyle implements PitStyle {
 
   setNight(night: boolean) {
     if (this.look.night === night) return;
-    this.look = lookFor(night);
+    this.look = this.theme.look(night);
     this.release.setNight(night);
     this.repaint();
   }
@@ -102,7 +106,8 @@ export class StorybookStyle implements PitStyle {
     const framingChanged = !this.board || this.board.radius !== board.radius || (this.board.layout ?? "tactics") !== layout;
     this.board = board;
     if (framingChanged) {
-      this.shape = pitShape(board.radius, layout);
+      const shape = pitShape(board.radius, layout);
+      this.shape = { ...shape, headroom: Math.max(shape.headroom, this.theme.headroom ?? 0) };
       this.size = SIZES[layout];
       this.repaint();
     }
@@ -112,7 +117,7 @@ export class StorybookStyle implements PitStyle {
     if (this.width < 2) return;
     this.camera = pitCamera(this.width, this.height, this.shape);
     this.current = this.camera;
-    this.layers = paintPit(this.camera, this.look, this.width, this.height, this.dpr, this.shape);
+    this.layers = this.theme.paintPit(this.camera, this.look, this.width, this.height, this.dpr, this.shape);
     this.zoomed = null;
     this.zoomPending = "";
     this.paper ??= this.ctx.createPattern(paperTile(256, 5), "repeat");
@@ -168,8 +173,9 @@ export class StorybookStyle implements PitStyle {
       ribbon.set(keyOf(a), RIBBONS[i % RIBBONS.length]);
       ribbon.set(keyOf(b), RIBBONS[i % RIBBONS.length]);
     });
-    for (const c of board.caved) burrow(ctx, look, at(c), "caved", null);
-    for (const c of board.burrows) burrow(ctx, look, at(c), "open", ribbon.get(keyOf(c)) ?? null);
+    const props = this.theme.props;
+    for (const c of board.caved) props.burrow(ctx, look, at(c), "caved", null);
+    for (const c of board.burrows) props.burrow(ctx, look, at(c), "open", ribbon.get(keyOf(c)) ?? null);
     if (frame.marks.rustle) for (const c of frame.marks.rustle) rustlingGrass(ctx, look, at(c), c, t);
     for (const c of frame.marks.reachable) cellRing(ctx, look, at(c), "reachable");
     for (const c of frame.marks.targets) cellRing(ctx, look, at(c), "target");
@@ -208,10 +214,10 @@ export class StorybookStyle implements PitStyle {
     // Upright things, back to front.
     type Item = { y: number; draw: () => void };
     const items: Item[] = [];
-    for (const c of board.rocks) items.push({ y: c.y, draw: () => boulder(ctx, look, at(c), c) });
-    for (const c of board.stones) items.push({ y: c.y, draw: () => cairn(ctx, look, at(c)) });
-    for (const c of board.patches) items.push({ y: c.y, draw: () => carrotPatch(ctx, look, at(c), t) });
-    for (const c of board.carrots) items.push({ y: c.y, draw: () => carrot(ctx, look, at(c), 0, 0.3 + ((c.x * 7 + c.y * 3) % 5) * 0.2) });
+    for (const c of board.rocks) items.push({ y: c.y, draw: () => props.boulder(ctx, look, at(c), c) });
+    for (const c of board.stones) items.push({ y: c.y, draw: () => props.cairn(ctx, look, at(c)) });
+    for (const c of board.patches) items.push({ y: c.y, draw: () => props.carrotPatch(ctx, look, at(c), t) });
+    for (const c of board.carrots) items.push({ y: c.y, draw: () => props.carrot(ctx, look, at(c), 0, 0.3 + ((c.x * 7 + c.y * 3) % 5) * 0.2) });
     frame.rabbits.forEach((r) => items.push({ y: r.at.y - (r.pose === "leap" ? 0.6 : 0), draw: () => this.drawRabbit(r, t) }));
     if (frame.kid) {
       const kid = frame.kid;
@@ -232,7 +238,7 @@ export class StorybookStyle implements PitStyle {
     if (arena?.whoosh) furWhoosh(ctx, look, camera, arena.whoosh, 0.9 * this.size.kid);
     for (const f of frame.effects.flying) {
       if (f.kind === "hat") this.flyingHat(at(f.at, f.lift), f.spin);
-      else carrot(ctx, look, at(f.at, f.lift), f.lift, f.spin);
+      else props.carrot(ctx, look, at(f.at, f.lift), f.lift, f.spin);
     }
     if (frame.effects.shout) {
       const s = frame.effects.shout;
@@ -241,7 +247,8 @@ export class StorybookStyle implements PitStyle {
     }
     this.drawLayer("foreground", frame.zoom);
     if (friend?.near) this.drawFriend(friend, t);
-    critters(ctx, look, this.width, this.height, t, look.night ? 16 : 5);
+    // Under reduced motion the small life in the air holds still.
+    this.theme.critters(ctx, look, this.width, this.height, motionReduced() ? 0 : t, look.night ? 16 : 5);
     if (arena && arena.slow > 0 && frame.kid) heldBreath(ctx, look, this.width, this.height, arena.slow, at(frame.kid.at, 0.8 * this.size.kid));
     if (frame.effects.dusk) this.duskFalls(frame.effects.dusk);
     if (frame.effects.blackout > 0) this.blackout(frame);
@@ -255,7 +262,7 @@ export class StorybookStyle implements PitStyle {
         picture: (c, ground, size) => this.squishPicture(c, ground, size, t),
       });
     }
-    if (this.paper) paperFinish(ctx, look, this.paper, this.width, this.height);
+    if (this.paper) this.theme.finish(ctx, look, this.paper, this.width, this.height);
   }
 
   renderRelease(moment: ReleaseMoment) {
@@ -276,7 +283,7 @@ export class StorybookStyle implements PitStyle {
         this.zoomPending = key;
         window.clearTimeout(this.zoomTimer);
         this.zoomTimer = window.setTimeout(() => {
-          this.zoomed = { key, camera: near, layers: paintPit(near, this.look, this.width, this.height, this.dpr, this.shape) };
+          this.zoomed = { key, camera: near, layers: this.theme.paintPit(near, this.look, this.width, this.height, this.dpr, this.shape) };
         }, 180);
       }
     }
@@ -357,7 +364,7 @@ export class StorybookStyle implements PitStyle {
     // Running leans into the run; a dash throws the whole kid forward.
     const lean = kid.pose === "run" ? 0.22 : kid.pose === "dash" ? 0.42 : 0;
     if (lean) ctx.transform(1, 0, -lean, 1, 0, 0);
-    drawKid(ctx, this.look, kidPose(kid, time, grip));
+    drawKid(ctx, this.look, { ...kidPose(kid, time, grip), dress: this.theme.dress.kid });
     ctx.restore();
   }
 
@@ -495,7 +502,7 @@ export class StorybookStyle implements PitStyle {
     ctx.save();
     ctx.translate(ground.x - u * 0.2, ground.y - u * 0.05);
     ctx.scale(u * 0.95, u * 0.95);
-    drawKid(ctx, look, kidPose({ ...standingKid({ x: 0, y: 0 }), pose: "cheer", mood: "joy" }, time));
+    drawKid(ctx, look, { ...kidPose({ ...standingKid({ x: 0, y: 0 }), pose: "cheer", mood: "joy" }, time), dress: this.theme.dress.kid });
     ctx.restore();
   }
 
@@ -548,7 +555,7 @@ export class StorybookStyle implements PitStyle {
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.scale(p.scale * this.size.rabbit * loom * r.facing, p.scale * this.size.rabbit * loom);
-      drawLeapingRabbit(ctx, look, { stretch: 1 + 0.32 * Math.sin(Math.PI * f), pitch, mouth: r.mouth, menace: r.menace, look: r.look, time, wearsHat: r.hat, ears });
+      drawLeapingRabbit(ctx, look, { stretch: 1 + 0.32 * Math.sin(Math.PI * f), pitch, mouth: r.mouth, menace: r.menace, look: r.look, time, wearsHat: r.hat, ears, dress: this.theme.dress.rabbit });
       ctx.restore();
       return;
     }
@@ -571,11 +578,12 @@ export class StorybookStyle implements PitStyle {
       nose: r.pose === "sit" ? Math.sin(time * 17 + r.at.y) * (Math.sin(time * 0.8) > 0.3 ? 1 : 0) : 0,
       wearsHat: r.hat,
       ears,
+      dress: this.theme.dress.rabbit,
     });
     ctx.restore();
     if (r.pose === "eat") {
       const paws = this.current.project(r.at.x + 0.25 * r.facing, r.at.y - 0.05, 0.45 * this.size.rabbit);
-      carrot(ctx, look, paws, 1, -0.9 * r.facing);
+      this.theme.props.carrot(ctx, look, paws, 1, -0.9 * r.facing);
     }
   }
 
@@ -588,7 +596,7 @@ export class StorybookStyle implements PitStyle {
     ctx.rotate(spin);
     ctx.scale(s, s);
     ctx.translate(0, 1.42);
-    bobbleHat(ctx, this.look);
+    (this.theme.dress.kid?.hat ?? bobbleHat)(ctx, this.look);
     ctx.restore();
   }
 

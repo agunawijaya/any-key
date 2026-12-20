@@ -39,6 +39,11 @@ There are four ways to play, chosen on the game menu and in Game settings:
 
 ## What's new
 
+- **Four looks**: the Spooky Storybook below, the Gladiator Arena (the pit as an arena under a blazing sun or by
+  torchlight, the rabbit its undefeated champion in a tiny crested helmet), the 1970s Graph Paper (plotted by pen on
+  graph paper, or glowing on a green screen, with each pounce's angle written beside it as the 1970s program printed
+  it, and the paper tearing on a crunch) and the Sci-Fi Lab (a test chamber watched through a window, the rabbit an
+  escaped specimen whose markings glow on emergency power).
 - **A picture book come alive**: the Spooky Storybook, a meadow pit by day and a moonlit one by night, with a rabbit
   that is adorable until it crouches, a slow-motion squish and a page turn, a release up a rope ladder at sunrise or
   moonrise.
