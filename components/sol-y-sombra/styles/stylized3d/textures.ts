@@ -211,29 +211,43 @@ export function curlTexture(key: "astrakhan" | "curls", radius: number) {
   });
 }
 
-/** A short coat lying one way (along the tile's x), for the bull's hide. */
+/**
+ * A short coat lying one way (along the tile's x), for the bull's hide:
+ * locks of a few strands each, swelling in the middle and drawn out to a
+ * fine tip, each lying a little across the last like shingles.
+ */
 export function furTexture() {
   return once("fur", () => {
     const size = 512;
     const { c, ctx } = canvas(size);
     const rand = seeded(29);
-    ctx.fillStyle = "#808080";
+    ctx.fillStyle = "#767676";
     ctx.fillRect(0, 0, size, size);
-    for (let n = 0; n < 16000; n++) {
+    ctx.lineCap = "round";
+    for (let n = 0; n < 5200; n++) {
       const x = rand() * size;
       const y = rand() * size;
-      const l = 5 + rand() * 9;
-      const shade = Math.floor(70 + rand() * 150);
-      ctx.strokeStyle = `rgb(${shade},${shade},${shade})`;
-      ctx.lineWidth = 0.7 + rand() * 0.6;
-      wrapped(size, (dx, dy) => {
-        ctx.beginPath();
-        ctx.moveTo(x + dx, y + dy);
-        ctx.lineTo(x + dx + l, y + dy + (rand() - 0.5) * 2);
-        ctx.stroke();
-      });
+      const length = 14 + rand() * 26;
+      const bend = (rand() - 0.5) * 5;
+      const strands = 3 + Math.floor(rand() * 3);
+      for (let k = 0; k < strands; k++) {
+        const off = (k - strands / 2) * 1.3;
+        const shade = Math.floor(105 + rand() * 110);
+        ctx.strokeStyle = `rgb(${shade},${shade},${shade})`;
+        ctx.lineWidth = 2.2 - k * 0.2;
+        wrapped(size, (dx, dy) => {
+          ctx.beginPath();
+          ctx.moveTo(x + dx, y + dy + off);
+          ctx.quadraticCurveTo(x + dx + length * 0.5, y + dy + off + bend, x + dx + length, y + dy + off * 0.4 + bend * 0.6);
+          ctx.stroke();
+        });
+      }
     }
-    return finish(c);
+    // Softened once, wrapping round the tile's edges: hard one-pixel strands turn to glitter at a distance.
+    const soft = canvas(size);
+    soft.ctx.filter = "blur(0.8px)";
+    wrapped(size, (dx, dy) => soft.ctx.drawImage(c, dx, dy));
+    return finish(soft.c);
   });
 }
 

@@ -15,7 +15,7 @@ import {
 } from "@/lib/sol-y-sombra/plaza";
 import { mix } from "@/lib/kit/color";
 import { createRng } from "@/lib/kit/rng";
-import { lerp, type Vec3 } from "@/lib/sol-y-sombra/rig/vec";
+import { lerp, normalize, sub, type Vec3 } from "@/lib/sol-y-sombra/rig/vec";
 import { NEAR, type Camera, type Projected } from "../../render/camera";
 import { polygonPath } from "../../render/shapes";
 import type { Pair, PosterPalette } from "./palette";
@@ -103,7 +103,8 @@ export class PlazaPainter {
    * of a row once that row's seats are down, so the crowd of each row sits
    * on it.
    */
-  paintStands(camera: Camera, p: PosterPalette, sun: Vec3, onRow: RowHook, gateGlow = 0, torilOpen = false) {
+  paintStands(camera: Camera, p: PosterPalette, sun: Vec3, onRow: RowHook, gateGlow = 0, toril = 0) {
+    const torilOpen = toril > 0;
     const segments: Segment[] = [];
     for (let k = 0; k < SEGMENTS; k++) {
       const a0 = (k / SEGMENTS) * Math.PI * 2;
@@ -161,8 +162,8 @@ export class PlazaPainter {
     for (const seg of segments) batch.quad([...ring(seg, PLAZA.ring + 0.15, 0), ...ring(seg, wall, 0).reverse()] as Quad, seg.pick(p.passage));
     batch.flush();
     this.paintGateFrame(camera, p);
-    const toril = segments.filter((seg) => inToril(seg.mid));
-    if (torilOpen) this.paintTorilOpen(camera, p, toril);
+    const torilSegments = segments.filter((seg) => inToril(seg.mid));
+    if (torilOpen) this.paintTorilOpen(camera, p, torilSegments, toril);
 
     // The barrier, its boards and its cap, with a door left open where the gate is, and the bulls' door when it's open.
     const seams = new Path2D();
@@ -192,11 +193,11 @@ export class PlazaPainter {
     this.ctx.strokeStyle = p.ink;
     this.ctx.stroke(seams);
     this.ctx.restore();
-    if (!torilOpen) this.paintTorilShut(camera, p, toril);
+    if (!torilOpen) this.paintTorilShut(camera, p, torilSegments);
   }
 
-  /** The bulls' door standing open: the dark way to the pens in the wall, the door swung back into the passage. */
-  private paintTorilOpen(camera: Camera, p: PosterPalette, toril: Segment[]) {
+  /** The bulls' door open by `amount` (1 right back): the dark way to the pens in the wall, the door swung out into the passage. */
+  private paintTorilOpen(camera: Camera, p: PosterPalette, toril: Segment[], amount: number) {
     if (!toril.length) return;
     const ctx = this.ctx;
     const a0 = Math.min(...toril.map((s) => s.a0));
@@ -213,10 +214,13 @@ export class PlazaPainter {
     ctx.lineWidth = Math.max(1, corners[0].scale * 0.03);
     ctx.strokeStyle = p.ink;
     ctx.stroke();
-    // The door, hinged at one post, swung back flat against the passage's far side.
-    const hinge = around(a0, PLAZA.ring, 0);
-    const out = { x: Math.cos(a0), y: 0, z: Math.sin(a0) };
-    const leaf = [hinge, { ...hinge, x: hinge.x + out.x * PLAZA.torilWidth, z: hinge.z + out.z * PLAZA.torilWidth }];
+    // The door, hung on the post away from the entrance's camera, swinging out from the line of the boards until it stands across the passage.
+    const hinge = around(a1, PLAZA.ring, 0);
+    const shut = normalize(sub(around(a0, PLAZA.ring, 0), hinge));
+    const out = { x: Math.cos(a1), y: 0, z: Math.sin(a1) };
+    const swing = (1 - Math.cos(Math.PI * Math.min(1, amount))) / 2;
+    const way = normalize({ x: shut.x * Math.cos((swing * Math.PI) / 2) + out.x * Math.sin((swing * Math.PI) / 2), y: 0, z: shut.z * Math.cos((swing * Math.PI) / 2) + out.z * Math.sin((swing * Math.PI) / 2) });
+    const leaf = [hinge, { ...hinge, x: hinge.x + way.x * PLAZA.torilWidth, z: hinge.z + way.z * PLAZA.torilWidth }];
     const panel = [leaf[0], leaf[1], { ...leaf[1], y: PLAZA.barrierHeight }, { ...leaf[0], y: PLAZA.barrierHeight }].map((q) => camera.project(q));
     if (panel.some((q) => q.depth < NEAR)) return;
     ctx.beginPath();

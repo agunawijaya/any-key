@@ -12,7 +12,7 @@ import * as THREE from "three";
 import type { BullColours } from "../../../render/bullFigure";
 import { curlTexture, furTexture } from "../textures";
 import { bullRig } from "./bullRig";
-import { bullHeadPoint, facePoint, FOREHEAD, NOSTRIL } from "./bullSculpt";
+import { BULL_EYE, bullHeadPoint, facePoint, FOREHEAD, NOSTRIL } from "./bullSculpt";
 
 export type BullPart = "hide" | "head" | "horns" | "hooves";
 const PART_ID: Record<BullPart, number> = { hide: 0, head: 1, horns: 2, hooves: 3 };
@@ -74,10 +74,67 @@ export function hideMaterial(part: BullPart, c: BullColours, state: HideState, s
   return material;
 }
 
-/** The bull's dark, wet eye. */
-export function bullEyeMaterial() {
-  return new THREE.MeshPhysicalMaterial({ color: "#120b09", roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.02 });
+/**
+ * The bull's dark, wet eye: a deep brown iris filling the opening with a
+ * horizontal pupil in it, the white showing at the back corner as a roused
+ * bull's does, a moist rim, and a catchlight: the bright sky held in the
+ * wet surface from wherever the eye is seen, so it reads even in shade.
+ */
+export function bullEyeMaterial(evening: boolean) {
+  const q = bullRig().rest.headQ;
+  const axis = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyQuaternion(new THREE.Quaternion(q.x, q.y, q.z, q.w));
+  const material = new THREE.MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.4 });
+  const uniforms = {
+    uEyeL: { value: v3(facePoint(BULL_EYE.along, BULL_EYE.out, -BULL_EYE.across)) },
+    uEyeR: { value: v3(facePoint(BULL_EYE.along, BULL_EYE.out, BULL_EYE.across)) },
+    uForward: { value: axis(1, 0, 0) },
+    uUp: { value: axis(0, 1, 0) },
+    uSide: { value: axis(0, 0, 1) },
+    // Under the evening's lamps and its keener bloom, a glint; in the afternoon sun, the sky's full spark.
+    uGlint: { value: evening ? 0.6 : 3.2 },
+  };
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vRestEye;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvRestEye = position;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>\n${EYE}`)
+      .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = eyeColour();")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += catchlight(normal);");
+  };
+  material.customProgramCacheKey = () => "bull-eye";
+  return material;
 }
+
+const EYE = /* glsl */ `
+varying vec3 vRestEye;
+uniform vec3 uEyeL, uEyeR, uForward, uUp, uSide;
+uniform float uGlint;
+
+vec3 eyeColour() {
+  vec3 c = distance(vRestEye, uEyeL) < distance(vRestEye, uEyeR) ? uEyeL : uEyeR;
+  float side = dot(c - uEyeL, uSide) > 0.001 ? 1.0 : -1.0;
+  vec3 d = normalize(vRestEye - c);
+  float ahead = dot(d, uForward);
+  float up = dot(d, uUp);
+  float out_ = dot(d, uSide) * side;
+  // Nearly black, a deep brown only where the light gets into it at the iris's edge.
+  vec3 colour = mix(vec3(0.03, 0.016, 0.01), vec3(0.075, 0.038, 0.022), smoothstep(0.6, 0.78, out_) * (1.0 - smoothstep(0.86, 0.95, out_)));
+  // The pupil: a soft, darker oval lying level across the middle.
+  colour = mix(colour, vec3(0.006, 0.004, 0.004), smoothstep(0.86, 0.93, out_) * (1.0 - smoothstep(0.08, 0.2, abs(up))));
+  // The white, a sliver at the back corner.
+  colour = mix(colour, vec3(0.8, 0.74, 0.66), smoothstep(-0.45, -0.65, ahead) * smoothstep(0.1, 0.35, out_) * (1.0 - smoothstep(0.25, 0.45, abs(up))));
+  // The moist rim where the lids would close.
+  colour = mix(colour, vec3(0.22, 0.1, 0.08), 1.0 - smoothstep(0.08, 0.3, out_));
+  return colour;
+}
+
+vec3 catchlight(vec3 n) {
+  float glint = pow(max(dot(n, normalize(vec3(-0.25, 0.4, 0.88))), 0.0), 90.0);
+  return vec3(1.0, 0.96, 0.88) * glint * uGlint;
+}
+`;
 
 const BREATHE = /* glsl */ `
 varying vec3 vRest;
@@ -136,12 +193,14 @@ float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 4
 
 Look hide(vec3 p) {
   // The coat lies back along the body: the fur tile's strands run along its x, the body's length.
-  // Strands a few millimetres long, coarse enough to show close up.
-  vec4 fur = coat(p, vRestN, 3.2);
+  // Locks of hair a few centimetres long, deep enough to read from the camera of a close shot, over a fine grain.
+  vec4 locks = coat(p, vRestN, 1.6);
+  vec4 grain = coat(p * 1.7 + 0.37, vRestN, 3.2);
+  vec4 fur = locks * 0.7 + grain * 0.3;
   Look l;
-  l.color = mix(uBody, uLight, 0.22 * fur.r);
+  l.color = mix(uBody, uLight, 0.2 * fur.r);
   l.rough = 0.66 - 0.12 * fur.r;
-  l.height = fur.r * 0.0013;
+  l.height = locks.r * 0.0024 + grain.r * 0.0005;
   // Sweat on the neck and shoulders.
   float neck = smoothstep(-0.35, 0.15, p.x) * smoothstep(0.95, 1.25, p.y);
   l.rough = mix(l.rough, 0.28, neck * uSweat);

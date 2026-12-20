@@ -27,6 +27,8 @@ Esc, the pause button and the Keyring shortcut work as in every Any Key game. Th
 
 **The bull.** Its bill shows its quality, from Magnificent (dangerous, and the crowd credits you more for it) to Meek (safe, and worth little to the crowd), and two habits that change the odds: hooking to one side, charging late, tiring early, following the cloth rather than the man, keeping its strength for the end.
 
+**The barrier.** The bull never leaves the sand but through its own door. A charge that carries it on into the boards is turned by them: it brakes, swings along them, now and then hooks at the planks or crashes in hard enough to bring the stands half out of their seats, and comes round again. It changes nothing in the odds; it is part of the afternoon.
+
 **The crews.** Your picadores and banderilleros work the bull first. Their card says how good their work was and what it did: good work makes your passes safer, poor work riskier.
 
 **Passes.** Each pass, choose one of three moves:

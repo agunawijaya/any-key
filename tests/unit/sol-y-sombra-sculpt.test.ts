@@ -84,6 +84,7 @@ const PROGRAM: BeatRequest[] = [
 ];
 
 describe("Sol y Sombra's bone aiming", () => {
+  // Twenty-two seconds of the ring with its cloth take longer than vitest's default five on a busy machine.
   it("lands every bone's tip on its joint within a millimetre, for the matador and the bull, through a programme", () => {
     const ring = new Ring({ program: PROGRAM, loop: false });
     const human = humanRig().aimer;
@@ -104,7 +105,7 @@ describe("Sol y Sombra's bone aiming", () => {
       }
     }
     expect(worst).toBeLessThan(0.001);
-  });
+  }, 30_000);
 });
 
 describe("The Arena's late goring", () => {

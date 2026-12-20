@@ -148,7 +148,14 @@ export class Torero {
     this.fringes.forEach((chain, i) => chain.step(dt, anchors[i], { x: 0, y: -1, z: 0 }, 9.8, wind));
   }
 
+  /** Set when the ring leaves the cloth out (a check of whole afternoons): the cape is taken to hang below the hands. */
+  clothless = false;
+
   capeCentre(): Vec3 {
+    if (this.clothless) {
+      const { gripL, gripR } = this.skeleton;
+      return { x: (gripL.x + gripR.x) / 2, y: (gripL.y + gripR.y) / 2 - 0.45, z: (gripL.z + gripR.z) / 2 };
+    }
     const { pos, count } = this.cape;
     let x = 0;
     let y = 0;

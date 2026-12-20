@@ -12,8 +12,8 @@ This file is excluded from formatters (`.prettierignore`) so parallel sessions d
 | Two Humps | `two-humps` | Playable | 6 of 6 | 15 (5 common, 7 rare, 3 legendary) | Daily Crossing, numbered from 2026-10-09 | 03 two-humps (2026-10-09) |
 | Same Trick Twice | `long-memory` | Playable | 6 of 6 | 11 (5 common, 4 rare, 2 legendary) | Daily Endgame, numbered from 2026-10-09 | 09a long-memory light preview (2026-12-12) |
 | Over / Short | `over-short` | Playable | 6 of 6 | 20 (5 common, 12 rare, 3 legendary) | Daily Barrage, numbered from 2026-10-10 | 07b over-short (2026-10-11) |
-| Ten Turns in the Pit | `ten-turns` | Playable | 6 of 6 | 24 (9 common, 11 rare, 4 legendary) | Daily Pit and Daily Arena, numbered from 2026-10-10 | 10b ten-turns Arena (2026-12-19) |
-| Sol y Sombra | `sol-y-sombra` | Playable | 6 of 6 | 8 (3 common, 4 rare, 1 legendary; 1 secret) | None yet (the Daily in 11c) | 11b 3D and Arena, 11d 3D second pass (2026-12-19) |
+| Ten Turns in the Pit | `ten-turns` | Playable | 6 of 6 | 24 (9 common, 11 rare, 4 legendary) | Daily Pit and Daily Arena, numbered from 2026-10-10 | 10c ten-turns styles (2026-12-19) |
+| Sol y Sombra | `sol-y-sombra` | Playable | 6 of 6 | 8 (3 common, 4 rare, 1 legendary; 1 secret) | None yet (the Daily in 11c) | 11e the barrier holds, the toril opens in 3D, 3D polish (2026-12-20) |
 | Dart Dare | `dart-dare` | Playable | 6 of 6 | 13 (5 common, 6 rare, 2 legendary; 1 secret) | Daily Dare, numbered from 2026-12-07 | 04b dart-dare venues (2026-12-07) |
 | Flipwire | `flipwire` | Playable | 6 of 6 | 17 (6 common, 8 rare, 3 legendary; 1 secret) | Daily Wiring, numbered from 2026-12-07 | 08a–08c flipwire (2026-12-07) |
 | Mugwump & Co. | `mugwump-co` | Playable | 6 of 6 | 18 (5 common, 10 rare, 3 legendary; 2 secret) | Daily Hunt, numbered from 2026-12-07 | 06c mugwump-co worlds (2026-12-08) |
@@ -155,8 +155,9 @@ prompts. Items it did fix are not listed.
   stand-in with a person's reaction time: 90 % on Normal, 61 % on Fierce, and a game lasts about a minute (ADR 0034,
   NOTES). By the owner's wish the Arena's camera never moves. Three more looks are prompt 10c, and they will need to
   draw the Arena's shadow target and the run and dash poses.
-- Arena frame rate on the dev build at 1920 × 1080: 43 to 56 frames a second, about the same as Classic with the kid in
-  the pit measured the same way.
+- Styles (10c): the Gladiator Arena and the Sci-Fi Lab are themes of the Storybook's drawing; the 1970s Graph Paper
+  is a pen-plotter style of its own (ADR 0035). All four cover every play style, run at about 60 frames a second at
+  1920 × 1080 on the dev build, and can be changed mid-game from the pause menu's Game settings.
 - Lifeline (10d): fifteen pits, each proved escapable with all three medals; the sensible stand-in player gets out
   88, 73, 60 and 51 % of the time by chapter (targets 85, 70, 60, 50). Rules changed from the prompt by simulation
   are in ADR 0017. No Daily Lifeline yet: its pits come from a search that would have to run in the browser.
@@ -171,8 +172,13 @@ prompts. Items it did fix are not listed.
   the Hall names Creative Computing only.
 - A resting bull folds its legs but doesn't roll onto a hip; the crew never fold their capes; the hurt matador walks
   between his helpers rather than being carried.
-- The bull deep in the pens' doorway is drawn over the wall (figures are drawn over the cached stands); it is hidden
-  once through.
+- On the poster a bull in the bulls' doorway is drawn over the barrier (figures are drawn over the cached stands); the
+  frame leaves it out while all of it is behind the wall.
+- The bull keeps off the boards, not off people: nothing steers it round a man standing between it and the boards
+  (no run in 91 of the matador's passes was turned along the boards before passing him). The crew never slip behind
+  the burladeros.
+- The 11e end-to-end suite ran against the shared dev server (port 3210), not a production build on 3221: other
+  sessions were working in the tree.
 - Career, the Course Camarguaise, the Recortes and the Daily are 11c.
 - The Stylized 3D style on an integrated GPU: medium about 35 fps at 1080p (low about 50); the 60 fps target is for a
   mid-range laptop GPU, which has not been measured.

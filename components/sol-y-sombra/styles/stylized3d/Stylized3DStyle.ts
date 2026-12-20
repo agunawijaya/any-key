@@ -27,7 +27,7 @@ import { aimSky, buildEnvironment, skyDome } from "./environment";
 import { Cape3D, Dust3D, Thrown3D } from "./props3d";
 import { type Lighting, lightingFor, paletteFor } from "./palette";
 import { Person3D, personGeometries } from "./people/Person3D";
-import { buildPlaza } from "./plaza3d";
+import { buildPlaza, pensLamp, shakeBoards, swingToril } from "./plaza3d";
 import { AO_LAYER, Post, type Quality } from "./post";
 import { Sand } from "./sand3d";
 
@@ -142,6 +142,7 @@ export class Stylized3DStyle implements RingStyle {
     this.world.add(this.sky);
     this.plaza = buildPlaza(this.palette);
     this.world.add(this.plaza);
+    if (dark) this.world.add(pensLamp(this.plaza));
     this.sand = new Sand(sandColour(), dampColour(this.palette, dark), this.palette.painted.sun);
     this.world.add(this.sand.group);
     this.stars = l.stars ? starField() : null;
@@ -218,7 +219,7 @@ export class Stylized3DStyle implements RingStyle {
       });
       if (frame.bull) {
         if (!this.bull) {
-          this.bull = new Bull3D(this.shapes.bull, this.palette);
+          this.bull = new Bull3D(this.shapes.bull, this.palette, !!this.dark);
           this.bull.group.traverse((o) => o.layers.enable(AO_LAYER));
           this.world.add(this.bull.group);
         }
@@ -254,6 +255,10 @@ export class Stylized3DStyle implements RingStyle {
       const u = (opening.material as THREE.ShaderMaterial).uniforms;
       u.uGlow.value = frame.gateGlow;
       u.uDark.value = this.dark ? 1 : 0;
+    }
+    if (this.plaza) {
+      swingToril(this.plaza, frame.toril ?? 0, !!this.dark);
+      shakeBoards(this.plaza, frame.boards ?? null);
     }
   }
 

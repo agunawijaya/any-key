@@ -49,7 +49,7 @@ export function CorridaScreen({ seed, handle, density, onMenu, onAgain }: Props)
     handle.stage?.configure({ slowMotion: settings.slowMotion && !reduced, stillCrowd: reduced, steadyCamera: reduced });
   }, [afternoon, handle, reduced, settings.arenaAssist, settings.arenaSlow, settings.slowMotion]);
 
-  // The ring's own sounds: hooves, the bull's breath, the stands' olé, the cape.
+  // The ring's own sounds: hooves, the bull's breath, the stands' olé, the cape, the boards and the bulls' door.
   useEffect(() => {
     const stage = handle.stage;
     sound.setEnabled(settings.sound);
@@ -58,6 +58,9 @@ export function CorridaScreen({ seed, handle, density, onMenu, onAgain }: Props)
       else if (event.kind === "snort") sound.snort();
       else if (event.kind === "ole") sound.ole(event.level);
       else if (event.kind === "swish") sound.swish(event.speed);
+      else if (event.kind === "boards") sound.boards(event.impact);
+      else if (event.kind === "gasp") sound.gasp();
+      else if (event.kind === "door") sound.door(event.open);
       else sound.thud();
     });
     sound.murmur(0.3);

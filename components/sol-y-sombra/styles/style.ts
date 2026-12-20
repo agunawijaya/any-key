@@ -51,8 +51,13 @@ export type RingFrame = {
   breakout: boolean;
   /** 0–1: the great gate open onto bright evening light. */
   gateGlow: number;
-  /** The bulls' door standing open. */
-  torilOpen?: boolean;
+  /** How far the bulls' door stands open: 0 shut, 1 swung right back into the passage. */
+  toril?: number;
+  /**
+   * The boards where the bull has just knocked them: the point on the
+   * barrier, how hard (0–1), seconds since, and whether the horns hooked.
+   */
+  boards?: { at: Vec3; shake: number; age: number; hook: boolean } | null;
   /**
    * The Arena's optional assist ring on the sand: where the horns will
    * cross, `closing` from 0 to 1 as the moment comes, `sweep` once it is

@@ -1,3 +1,4 @@
+import { keepOffTheBoards, turnClearOfBoards, type BoardsMoment, type PlannedRun } from "./barrier";
 import { BULL, type BullDrive } from "./bull";
 import { bookTurn, type Footwork } from "./feet";
 import { type Intent } from "./human";
@@ -180,6 +181,8 @@ export type Stage = {
   capeCentre: Vec3;
   /** The matador's heading when the beat begins. */
   matadorHeading: number;
+  /** Which way this bull swings off boards it meets head-on: +1 left, −1 right. */
+  lean?: number;
 };
 
 /* ---------- The matador at rest ---------- */
@@ -291,6 +294,8 @@ export type Track = {
   brake: number[];
   stopTick: number;
   turnEnd: number;
+  /** Where the run met the boards and was turned along them, if it did. */
+  boards: BoardsMoment | null;
 };
 
 export type TrackPlan = {
@@ -308,13 +313,18 @@ export type TrackPlan = {
   decel: number;
   /** A point to turn on the hindquarters to face once stopped; null to stop facing the way it ran. */
   face: Vec3 | null;
+  /** The bulls' door stands open for this run: the bull coming in from the pens or going back to them. */
+  torilOpen?: boolean;
+  /** Which way the bull swings off boards it meets head-on: +1 left, −1 right. */
+  lean?: number;
 };
 
 /**
  * Lays a bull's run along waypoints: a speed that builds, eases where it
  * should, and brakes to a stop at the end; then, if asked, a turn on the
  * hindquarters to face a point. The hips follow the withers exactly as the
- * bull's rig makes them.
+ * bull's rig makes them. Where the run would carry the bull into the
+ * barrier, it is turned along the boards instead (barrier.ts).
  */
 export function planTrack(plan: TrackPlan): Track {
   const { points, topSpeed, slowSpeed, accel, decel } = plan;
@@ -330,25 +340,35 @@ export function planTrack(plan: TrackPlan): Track {
     return Math.min(build, topSpeed, s < slowAt ? temple : plan.slowAt ? slowSpeed : topSpeed, stop);
   };
 
-  const front: Vec3[] = [];
-  const speed: number[] = [];
-  const brake: number[] = [];
+  const planned: PlannedRun = { front: [], speed: [], along: [] };
   for (let i = 0; i < plan.waitTicks; i++) {
-    front.push(start);
-    speed.push(0);
-    brake.push(0);
+    planned.front.push(start);
+    planned.speed.push(0);
+    planned.along.push(0);
   }
   let s = 0;
-  let v = 0;
-  while (s < path.length - 0.004 && front.length < 60 / TICK) {
-    const next = speedAt(s);
-    const dv = (next - v) / TICK;
-    v = next;
+  while (s < path.length - 0.004 && planned.front.length < 60 / TICK) {
+    const v = speedAt(s);
     s += v * TICK;
-    front.push(path.at(s));
-    speed.push(v);
-    brake.push(smoothstep(1.2, 4, -dv));
+    planned.front.push(path.at(s));
+    planned.speed.push(v);
+    planned.along.push(s);
   }
+  const torilOpen = plan.torilOpen ?? false;
+  const { run, boards } = keepOffTheBoards(planned, {
+    rear: plan.rear,
+    bodyLength: BULL.bodyLength,
+    pathAt: (d) => path.at(d),
+    pathLength: path.length,
+    speedAt,
+    accel,
+    waitTicks: plan.waitTicks,
+    torilOpen,
+    lean: plan.lean ?? 1,
+  });
+  const front = run.front;
+  const speed = run.speed;
+  const brake = speed.map((v, i) => (i < plan.waitTicks ? 0 : smoothstep(1.2, 4, -(v - (speed[i - 1] ?? 0)) / TICK)));
   const stopTick = front.length - 1;
 
   const rears: Vec3[] = [];
@@ -361,7 +381,7 @@ export function planTrack(plan: TrackPlan): Track {
   // Then the turn on the hindquarters: the withers swing round the hips until the bull faces the point.
   const stopped = front[stopTick];
   const fromHeading = headingOf(sub(stopped, rear));
-  const turn = plan.face ? angleDelta(fromHeading, headingOf(sub(plan.face, rear))) : 0;
+  const turn = plan.face ? turnClearOfBoards(rear, fromHeading, angleDelta(fromHeading, headingOf(sub(plan.face, rear))), BULL.bodyLength, torilOpen) : 0;
   const turnTicks = Math.round((0.6 + Math.abs(turn) / 1.25) / TICK);
   const settle = Math.round(0.25 / TICK);
   for (let i = 0; i < settle; i++) {
@@ -386,7 +406,19 @@ export function planTrack(plan: TrackPlan): Track {
     brake: smoothed(brake, 0.12),
     stopTick,
     turnEnd: front.length - 1,
+    boards,
   };
+}
+
+/**
+ * The bull's hook at the boards as it is turned along them: for a moment its
+ * head swings up and towards them. Nothing, for a run that brushes by.
+ */
+export function boardsHook(track: Track, tick: number): { toss: number; side: number } {
+  const meet = track.boards;
+  if (!meet?.hook) return { toss: 0, side: 1 };
+  const t = (tick - meet.tick) * TICK + 0.22;
+  return { toss: 0.85 * bump(clamp(t / 0.6, 0, 1)), side: meet.side };
 }
 
 /** How a pass ends: the engine decides, the choreography shows it. A finish that succeeds ends with the bull at rest. */
@@ -627,6 +659,7 @@ export class Pass {
       accel: 5.5,
       decel: this.kind === "swirl" ? 3.2 : 4.4,
       face: turnToFace ? this.centre : null,
+      lean: stage.lean,
     });
   }
 
@@ -770,12 +803,14 @@ export class Pass {
     if (!charging && tick < this.chargeTick) headLow = 0.45;
     const lookAtMatador = i > this.track.stopTick;
     const resting = this.outcome === "rests" ? smootherstep(this.track.stopTick + 0.5 / TICK, this.track.stopTick + 3 / TICK, tick) : 0;
+    const passToss = this.outcome === "rests" ? 0 : toss;
+    const hook = boardsHook(this.track, i);
     return {
       front,
       look: resting > 0 ? null : lookAtMatador ? matadorHead : capeCentre,
       headLow: mix(headLow, 0.7, resting),
-      toss: this.outcome === "rests" ? 0 : toss,
-      tossSide: this.side,
+      toss: Math.max(passToss, hook.toss),
+      tossSide: hook.toss > passToss ? hook.side : this.side,
       paw: pawing,
       brake: this.track.brake[i] ?? 0,
       arousal: mix(0.55, 1, smoothstep(-0.5, 0.2, chargeT)) * (1 - 0.5 * smoothstep(1, 3, tossT)) * (1 - resting),

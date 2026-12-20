@@ -52,7 +52,7 @@ export class Bull3D {
   private readonly materials: THREE.Material[] = [];
   private last: THREE.Vector3 | null = null;
 
-  constructor(geometry: Geometries, palette: PosterPalette) {
+  constructor(geometry: Geometries, palette: PosterPalette, evening = false) {
     const { aimer } = bullRig();
     this.bones = aimer.recipes.map((r) => Object.assign(new THREE.Bone(), { name: r.name }));
     const inverses = aimer.rest.map((b) => new THREE.Matrix4().compose(new THREE.Vector3(b.p.x, b.p.y, b.p.z), new THREE.Quaternion(b.q.x, b.q.y, b.q.z, b.q.w), new THREE.Vector3(1, 1, 1)).invert());
@@ -63,7 +63,7 @@ export class Bull3D {
       const surface = SURFACE[name];
       let material = made.get(surface);
       if (!material) {
-        material = surface === "eyes" ? bullEyeMaterial() : hideMaterial(surface, palette.bull, this.state, palette.sand.sun);
+        material = surface === "eyes" ? bullEyeMaterial(evening) : hideMaterial(surface, palette.bull, this.state, palette.sand.sun);
         made.set(surface, material);
         this.materials.push(material);
       }

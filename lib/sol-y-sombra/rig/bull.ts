@@ -1,3 +1,4 @@
+import { clearance, slideAlongBoards } from "./barrier";
 import { Chain } from "./chain";
 import { solveTwoBone } from "./ik";
 import {
@@ -123,6 +124,11 @@ export type BullDrive = {
   rest: number;
 };
 
+/** How thick the tail is: the brush at its end keeps this far off the boards. */
+const TAIL_RADIUS = 0.05;
+/** How far off the boards a hoof lands at the closest. */
+const HOOF_ROOM = 0.1;
+
 /** Lying down: the heights the withers and hips settle to, legs folded under. */
 const LYING = { withers: 0.8, hips: 0.7 };
 
@@ -183,6 +189,9 @@ export type BullPose = {
 
 /** Hoofbeats and scrapes that kick up sand, collected by the scene. */
 export type Kick = { at: Vec3; push: Vec3; amount: number };
+
+/** What holds the bull in: nothing while it is in the pens, the boards, or the boards with the bulls' door open. */
+export type BullBarrier = "none" | "boards" | "toril";
 
 const circularMix = (a: number, b: number, t: number) => {
   let d = b - a;
@@ -246,6 +255,9 @@ export class Bull {
   readonly kicks: Kick[] = [];
   /** Counts hooves set down, for whoever listens for hoofbeats. */
   landings = 0;
+  /** Counts the ticks the barrier had to slide the bull along it: a run planned clear of the boards never needs it. */
+  slid = 0;
+  private barrier: BullBarrier = "boards";
 
   constructor(front: Vec3, heading: number) {
     this.front = flat(front);
@@ -300,12 +312,19 @@ export class Bull {
     return addScaled({ x: this.rear.x, y: BULL.hips - 0.02, z: this.rear.z }, headingDir(heading), -0.24);
   }
 
-  step(dt: number, cue: BullDrive) {
+  step(dt: number, cue: BullDrive, barrier: BullBarrier = "boards") {
     const drive = this.ease(cue, dt);
     this.time += dt;
     this.kicks.length = 0;
+    this.barrier = barrier;
     const previous = this.front;
     this.front = flat(drive.front);
+    if (barrier !== "none") {
+      // The last resort: cued into the boards, the bull slides along them; it never goes through.
+      const held = slideAlongBoards(this.front, this.rear, BULL.bodyLength, barrier === "toril");
+      if (held.x !== this.front.x || held.z !== this.front.z) this.slid++;
+      this.front = held;
+    }
     const moved = sub(this.front, previous);
     const velocity = scale(moved, 1 / dt);
     // Speed is smoothed a touch: the legs read it, and a jittery speed makes a jittery stride.
@@ -369,7 +388,12 @@ export class Bull {
         const stance = moving ? (this.speed * gait.duty) / Math.max(gait.frequency, 0.3) : 0;
         const brakeReach = leg.fore ? drive.brake * 0.32 : -drive.brake * 0.05;
         leg.target = flat(add(addScaled(home, this.velocity, remaining), scale(dir, stance * 0.5 + brakeReach)));
-        if (leg.swing >= 1) this.land(leg);
+        // A hoof reaching out lands short of the boards, never in them.
+        if (this.barrier !== "none") {
+          const over = HOOF_ROOM - clearance(leg.target, this.barrier === "toril");
+          if (over > 0) leg.target = addScaled(leg.target, normalize(leg.target), -over);
+        }
+        if (leg.swing >= 1) this.land(leg, drive.brake);
         else this.fly(leg);
         continue;
       }
@@ -422,12 +446,16 @@ export class Bull {
     leg.fold = Math.sin(Math.PI * s) ** 0.7 * clamp(leg.lift / 0.16, 0.5, 1.2);
   }
 
-  private land(leg: Leg) {
+  private land(leg: Leg, brake = 0) {
     this.landings++;
     leg.planted = true;
     leg.hoof = flat(leg.target);
     leg.fold = 0;
-    if (this.speed > 2.5) {
+    if (brake > 0.35 && this.speed > 1.2 && leg.fore) {
+      // Braking hard, the forefeet dig in and scrape: sand sprays forward off them.
+      const push = scale(this.velocity, 0.45);
+      this.kicks.push({ at: leg.hoof, push: { x: push.x, y: 0.45 + brake * 0.4, z: push.z }, amount: clamp(0.35 + brake * 0.5, 0.35, 0.9) });
+    } else if (this.speed > 2.5) {
       const push = scale(this.velocity, 0.25);
       this.kicks.push({
         at: leg.hoof,
@@ -556,30 +584,22 @@ export class Bull {
     this.headYaw += this.headYawSpeed * dt;
     this.headPitch += this.headPitchSpeed * dt;
 
-    const neckBase = local(withers, chestQ, 0.3, -0.3, 0);
-    const neckHeading = chestHeading + this.headYaw * 0.6;
-    const neckAngle = mix(0.35, -0.55, clamp(this.headPitch / 0.9, -0.3, 1.2));
-    const neckDir = add(scale(headingDir(neckHeading), Math.cos(neckAngle)), scale(UP, Math.sin(neckAngle)));
-    const poll = addScaled(neckBase, neckDir, BULL.neck);
-    const crest = add(lerp(neckBase, poll, 0.42), {
-      x: 0,
-      y: 0.2 + 0.06 * clamp(this.headPitch, 0, 1),
-      z: 0,
-    });
-    const headQ = bodyQuat(chestHeading + this.headYaw, this.headPitch);
-    const muzzle = local(poll, headQ, 0.34, -0.36, 0);
-    const jaw = local(poll, headQ, 0.12, -0.3, 0);
-    const eyes: [Vec3, Vec3] = [local(poll, headQ, 0.13, -0.1, -0.1), local(poll, headQ, 0.13, -0.1, 0.1)];
-    const ears: [Vec3, Vec3] = [local(poll, headQ, -0.04, -0.03, -0.2), local(poll, headQ, -0.04, -0.03, 0.2)];
-    const horn = (side: number) =>
-      [
-        [0.02, 0.0, 0.08],
-        [0.04, 0.03, 0.2],
-        [0.13, 0.07, 0.29],
-        [0.26, 0.14, 0.3],
-        [0.36, 0.25, 0.25],
-      ].map(([f, u, r]) => local(poll, headQ, f, u, r * side));
-    const horns: [Vec3[], Vec3[]] = [horn(-1), horn(1)];
+    let head = this.head(withers, chestQ, chestHeading, this.headYaw);
+    if (this.barrier !== "none" && this.headInBoards(head)) {
+      // The boards stop the head: it is turned back off them as far as it must be (towards the line of its body), and loses its swing.
+      const along = -this.chestTurn;
+      let lo = 0;
+      let hi = 1;
+      for (let k = 0; k < 8; k++) {
+        const mid = (lo + hi) / 2;
+        if (this.headInBoards(this.head(withers, chestQ, chestHeading, mix(this.headYaw, along, mid)))) lo = mid;
+        else hi = mid;
+      }
+      this.headYaw = mix(this.headYaw, along, hi);
+      this.headYawSpeed = 0;
+      head = this.head(withers, chestQ, chestHeading, this.headYaw);
+    }
+    const { neckBase, crest, poll, headQ, muzzle, jaw, eyes, ears, horns } = head;
 
     const legs = {} as Record<LegName, LegPose>;
     for (const leg of this.legs) legs[leg.name] = this.solveLeg(leg, leg.fore ? chestQ : q, leg.fore ? withers : hips, leg.fore ? kneel : settle);
@@ -587,6 +607,12 @@ export class Bull {
     // The tail rises when the bull is roused and streams in the gallop.
     const tailRest = normalize(add(scale(headingDir(heading), -0.25 - drive.arousal * 0.75), scale(UP, mix(-1, 0.35, drive.arousal * 0.75))));
     this.tail.step(dt, tailhead, tailRest, 9.8);
+    // The tail brushes along the boards rather than through them.
+    if (this.barrier !== "none")
+      for (const p of this.tail.points) {
+        const over = TAIL_RADIUS - clearance(p, this.barrier === "toril");
+        if (over > 0) Object.assign(p, addScaled(p, normalize(flat(p)), -over));
+      }
 
     // The dewlap swings with the brisket's bounce, a little behind it.
     const brisketY = brisket.y;
@@ -626,6 +652,49 @@ export class Bull {
       dewlap,
       breath,
     };
+  }
+
+  /** The neck and head for a turn of the head (`yaw`, from the chest's heading) at the head's present pitch. */
+  private head(withers: Vec3, chestQ: Quat, chestHeading: number, yaw: number) {
+    const neckBase = local(withers, chestQ, 0.3, -0.3, 0);
+    const neckHeading = chestHeading + yaw * 0.6;
+    const neckAngle = mix(0.35, -0.55, clamp(this.headPitch / 0.9, -0.3, 1.2));
+    const neckDir = add(scale(headingDir(neckHeading), Math.cos(neckAngle)), scale(UP, Math.sin(neckAngle)));
+    const poll = addScaled(neckBase, neckDir, BULL.neck);
+    const crest = add(lerp(neckBase, poll, 0.42), {
+      x: 0,
+      y: 0.2 + 0.06 * clamp(this.headPitch, 0, 1),
+      z: 0,
+    });
+    const headQ = bodyQuat(chestHeading + yaw, this.headPitch);
+    const muzzle = local(poll, headQ, 0.34, -0.36, 0);
+    const jaw = local(poll, headQ, 0.12, -0.3, 0);
+    const eyes: [Vec3, Vec3] = [local(poll, headQ, 0.13, -0.1, -0.1), local(poll, headQ, 0.13, -0.1, 0.1)];
+    const ears: [Vec3, Vec3] = [local(poll, headQ, -0.04, -0.03, -0.2), local(poll, headQ, -0.04, -0.03, 0.2)];
+    const horn = (side: number) =>
+      [
+        [0.02, 0.0, 0.08],
+        [0.04, 0.03, 0.2],
+        [0.13, 0.07, 0.29],
+        [0.26, 0.14, 0.3],
+        [0.36, 0.25, 0.25],
+      ].map(([f, u, r]) => local(poll, headQ, f, u, r * side));
+    const horns: [Vec3[], Vec3[]] = [horn(-1), horn(1)];
+    return { neckBase, crest, poll, headQ, muzzle, jaw, eyes, ears, horns };
+  }
+
+  /** Whether any of the head (the horns, the muzzle, the poll, the ears) would be in the boards. */
+  private headInBoards(head: ReturnType<Bull["head"]>) {
+    const open = this.barrier === "toril";
+    const parts: [Vec3, number][] = [
+      [head.muzzle, 0.12],
+      [head.jaw, 0.12],
+      [head.poll, 0.16],
+      [head.ears[0], 0.05],
+      [head.ears[1], 0.05],
+    ];
+    for (const horn of head.horns) for (let i = 2; i < horn.length; i++) parts.push([horn[i], 0.04]);
+    return parts.some(([p, r]) => clearance(p, open) < r + 0.01);
   }
 
   /**

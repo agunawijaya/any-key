@@ -246,6 +246,98 @@ Before the work on cost (the first round-one build) the same GPU gave low 47 and
 
 Where a medium frame goes on that GPU: occlusion about a third, bloom about a sixth, the crowd about a tenth, the rest the scene and the grade. Lessons: multisampling the composer's target made every later pass resolve it (dropping it doubled the frame rate); the stands must not be drawn into the shadow map every frame (a stand-in drum throws their shade); occlusion must see only the ring's own surfaces. Sculpting: about a second in four workers, once per visit.
 
+## The barrier and the bulls' door (prompt 11e)
+
+The owner saw the bull run straight through the red barrier, come in through a door that never opened in 3D, and the round-two notes on the 3D figures left undone. 11e keeps the bull on the sand, opens the toril in 3D, and finishes the figures.
+
+### What the code did, read before changing it
+
+| The brief's reading | What the code showed |
+|---|---|
+| `PLAZA.ring` is the barrier's radius (20 m); `torilAzimuth`, `torilWidth`, `inToril` | Confirmed. The burladeros were drawn only by `plaza3d.ts` (four screens 0.75 m off the boards); their places now live in `plaza.ts` (`BURLADEROS`), so the rig and the 3D style agree on them. |
+| `rig/bull.ts` has no limit at the barrier | Confirmed. The bull is moved like a puppet: `step()` put the withers wherever the cue said. |
+| `rig/ring.ts` pulls targets inside with `inside()` and `toBarrier()`, but not a bull carrying its speed | Confirmed, and wider: those keep people's spots off the boards; no run of the bull was ever checked. |
+| `arena.ts`, `arenaBot.ts`: the player's cape can lead the bull anywhere | Corrected. `arena.ts` is a one-dimensional pass in its own frame, played only by the check script's bot. In the game an Arena pass is the same planned `Pass` as in Classic (planned clean, turned into a goring when the sweep decides it); the player's hand sets the timing and the nerve, not the line. So the Arena crossed the barrier exactly where Classic did. |
+| `scene/stage.ts` works out `torilOpen` for the frame | Confirmed (a yes or no, within 6 m of the door during the entrance and the exit). The door is now the ring's (`Ring.toril`, 0 shut to 1 open, swinging in 0.7 s), so what lets the bull through and what the picture shows are one thing. |
+| The poster opens the door; the 3D door is a static plane | Confirmed: `paintTorilOpen` swung one leaf flat into the passage at once; `plaza3d.ts` had a dark plane on the boards that never moved. |
+| The crew go behind the burladeros, as the rig scripts | Corrected: the rig never sends them there; they wait at posts 16.5 m out, 3.5 m off the boards. Left as it was. |
+
+### Why the bull went through the boards
+
+A pass's run is planned in the matador's own frame (`Pass.waypoints`): it aims at the cape, passes him at the move's distance and runs on seven metres past him, longer if its hips would stop too near him. `planTrack` followed those waypoints without knowing the ring. The matador's post after the paseo is 2.9 m off the boards, and `site` can leave him 3.5 m off them, so whenever he stood with his back to the boards the run went through them; the crew's passes the same. Two smaller leaks: the turn on the hindquarters could swing the head through the boards, and the entrance's spline bowed sideways in the doorway (the next waypoint pulled it), clipping the posts.
+
+Measured on the committed build (56b181d) with the same headless afternoons as below (24 Classic, 24 Arena, the cloth on): 19 of 24 Classic and 19 of 24 Arena afternoons put some part of the bull through the barrier, as far as **3.24 m** past it; on the worst afternoons the bull was through it for 9 to 14% of the time it was in the ring.
+
+### The rule, and where it lives
+
+`lib/sol-y-sombra/rig/barrier.ts`. The sand ends at the boards, or at a burladero's face where one stands; while the bulls' door is open its gap and the way to the pens are open ground. The bull is measured as a box round its withers and hips that turns with it: 1.4 m ahead of the withers (the horns and the muzzle, the head carried in line at any height), 0.66 m behind the hips, 0.46 m to each side. The softer parts are the rig's own business in `bull.ts`: the boards stop a head turned towards them (the turn is taken back as far as it must be, and loses its swing: that is the hook at the planks), the tail brushes along them, and a hoof reaching out lands 10 cm short of them.
+
+The behaviour is in the planning of a run (`keepOffTheBoards`, called by `planTrack`), so every pass, every crew pass, the entrance and the exit get it, in both play styles and both styles, and a seeded afternoon replays exactly:
+
+- Where the plan never brings the bull nearer the boards than 32 cm, the run is exactly the plan.
+- Otherwise the bull reads the boards a braking distance ahead (v²/16 + 0.5 m), swings along them on the side it already leans to (met head-on, the way it hooks: the bull's "hooks left/right" tell reaches the ring as `lean`), brakes hard while it turns (8 m/s², turning at most 9 m/s² sideways), runs on round the boards, and takes up its plan again once the plan leads back into open sand. The run still ends where the plan's distance runs out; then the turn to face the matador goes the long way round if the short way would swing the head into the boards.
+- One run in four the bull is too intent on the cape to read the boards in time (it reads them at 30% of its braking distance): it crashes in and slides along them, the outward part of its motion taken away. That is the hard knock. Which runs is a steady pick from where on the sand it meets them.
+- `bull.ts` keeps the same rule as a last resort for whatever it is cued (`slideAlongBoards`), counting every tick it acts (`Bull.slid`). Over every afternoon below it never acted: every run was planned clear.
+
+People: walking to the boards (leaving, being helped off, walking off) stops 1.2 m short of them or of a burladero (`personSpot`); posts, sitings and rescues were already 3.5 m in.
+
+The moment itself: the ring notes the closest moment of a run that met the boards (`Ring.boardsHit`, `knocks`), throws sand up off the boards (more the harder it came), and the bull's forefeet scrape and spray sand while it brakes hard. The stage turns it into the boards' knock and rattle and, over 2.2 m/s, a gasp from the stands that half lifts them out of their seats (`StageEvent` `boards`, `gasp`); the frame's `boards` makes the planks shake in 3D and draws a printer's strokes off them on the poster. The door: the hinge's groan as it swings open and the bang as it shuts (`door`).
+
+### Closest approach
+
+Afternoons played straight on the rig by the beats the game asks for (`tests/unit/sol-y-sombra-afternoons.ts`), every part of the bull's real pose with its thickness (barrel 36 cm, neck 24–28, head 12–16, horns 4, legs 8, tail 4), against the barrier with burladeros, and the door's gap only while the door stands open:
+
+| Afternoons | Bull's closest to the boards | Last resort acted | Bull in the door's gap with the door not fully open | People's closest | Meetings with the boards |
+|---|---|---|---|---|---|
+| 24 Classic, cloth on | 1.0 cm (the tail brushing); the head 6.9 cm | never | never | 43 cm (a hand) | 40, of which 7 hard knocks, 26 hooks |
+| 24 Arena, cloth on | 1.0 cm (the tail); the head 6.9 cm | never | never | 57 cm | 49, of which 7 hard knocks, 29 hooks |
+| Unit test (2 + 2, cloth off) | 6.9 cm | never | never | 209 cm | 3 and 5 |
+
+The bull meets the boards about twice an afternoon. A bull run straight at the boards at a walk, a trot and a gallop, at a burladero, and at the toril open and shut (`tests/unit/sol-y-sombra-barrier.test.ts`) never crosses them, and runs along them (more than nine-tenths of its going along them at some point while it is by them). Of the matador's passes in 16 more afternoons (8 seeds in each play style), 26 of 91 met the boards and none was turned off its line before the horns had passed him; none of the crew's passes met them (they cite towards open sand).
+
+### Seeded results and the Arena's band
+
+The engine decides everything that can be won or lost and the rig never feeds back into it, so a seeded corrida's results are what they were; `check:sol-y-sombra` still finds one afternoon's passes identical in both styles, to the micrometre. Where a run met the boards, where the bull stands after it has changed from the committed build: expected, since that is the change. The Arena's band is unchanged, 90.9% at normal pace and 91.0% at the slower one (band 76–92%), because its bot plays `arena.ts`'s own pass; in the game the sweep is judged on the ring's clock, which moves only for a run turned off its line before the horns reach the matador (see above).
+
+### The toril in 3D
+
+One leaf of the barrier's own planks, iron-strapped, with its cap and rail, hung between two posts in a gap cut in the boards, cap and rail. It hangs on the post away from where the entrance's cameras stand, so open, its face shows through the gap; it swings out across the passage (never into the ring) as `Ring.toril` says, slowly at first and easing to a stop. Behind it the low way to the pens is painted into the wall by interior mapping, like the great gate's tunnel. In the evening a lamp in the pens glows at its far end, a warm pool of light spills from the doorway across the passage and the sand, and a point light catches the bull as it comes through. The poster's leaf now swings by the same amount, from the same post. The bull waits deeper in the pens than before (3.6 m behind the boards, where the wall hides it) while the door opens, then bursts out; the frame leaves it out while all of it is behind the wall.
+
+### The 3D figures (the owner's round-two notes)
+
+- **The matador.** The nose shorter and less proud of the face (its bridge and tip pulled in about 6 mm, the nostrils with it); the chin smaller and tucked under the mouth, the jaw and the face a touch shorter; the lips moved up to match. The seat reduced (the glutes smaller and further forward, the back of the hips flatter); the thighs fuller all the way down (8 to 10% at the top and middle) and the calves stronger (the bulge 10% deeper and wider).
+- **The bull.** The eye bigger (2.9 cm) and set out of its socket a little; painted in its own shader: nearly black with a deep brown at the iris's edge, a soft horizontal pupil, a sliver of white at the back corner as a roused bull shows, a moist rim, and a catchlight held in it from wherever it is seen (strong in the afternoon sun, a glint under the evening's lamps, where the bloom is keener). The portrait's still moved 0.14 s earlier, a fifth of a second before the horns pass closest: at the old moment the bull's face was buried in the cape, turned away. The coat's relief redrawn as locks of a few strands, 1.5 to 4 cm long, softened, over a fine grain, about twice as deep: it reads at portrait distance as hair lying back along the body. (A first try at four times the depth looked like carved wood.)
+- **The crowd.** Nobody sits square to the ring any more: near the sand people turn up to ±0.37 rad towards their neighbours and sit a little off the line of seats, the head turned further than the body. Shoulders broad or slight, a belly on three in ten, each arm resting its own way (forward to the knees, in the lap, back beside the hips), fans held up in the hand that fans; polka-dot dresses near the sand, two-coloured pleated fans, a flower over the ear, a flat-brimmed black hat beside the straw ones.
+
+### Before and after
+
+| Shot | 11d | 11e |
+|---|---|---|
+| Veronica, afternoon | ![](media/hero/stylized3d-11d-veronica-light.jpg) | ![](media/hero/stylized3d-veronica-light.jpg) |
+| Veronica, evening | ![](media/hero/stylized3d-11d-veronica-dark.jpg) | ![](media/hero/stylized3d-veronica-dark.jpg) |
+| The crowd rises, afternoon | ![](media/hero/stylized3d-11d-crowd-light.jpg) | ![](media/hero/stylized3d-crowd-light.jpg) |
+| The crowd rises, evening | ![](media/hero/stylized3d-11d-crowd-dark.jpg) | ![](media/hero/stylized3d-crowd-dark.jpg) |
+| The Arena's close pass, afternoon | ![](media/hero/stylized3d-11d-arena-close-light.jpg) | ![](media/hero/stylized3d-arena-close-light.jpg) |
+| The Arena's close pass, evening | ![](media/hero/stylized3d-11d-arena-close-dark.jpg) | ![](media/hero/stylized3d-arena-close-dark.jpg) |
+| Portrait, afternoon | ![](media/hero/stylized3d-11d-portrait-light.jpg) | ![](media/hero/stylized3d-portrait-light.jpg) |
+| Portrait, evening | ![](media/hero/stylized3d-11d-portrait-dark.jpg) | ![](media/hero/stylized3d-portrait-dark.jpg) |
+| Turned along the barrier (new) | | ![](media/hero/stylized3d-barrier-light.jpg) ![](media/hero/stylized3d-barrier-dark.jpg) |
+| Through the open toril (new) | | ![](media/hero/stylized3d-toril-light.jpg) ![](media/hero/stylized3d-toril-dark.jpg) |
+
+`/sol-y-sombra/lab?shot=barrier&style=3d` and `?shot=toril&style=3d` play the two new scenes.
+
+### Critique rounds
+
+| Round | Looked at | Found | Changed |
+|---|---|---|---|
+| Rig 1 | Bulls run at the boards; whole afternoons | The horn tips 15 cm into the boards though the planned box was clear: the head turned to look and the hook swung them out | The boards stop the head (the turn taken back, the swing lost); the tail brushes them; hooves land short |
+| Rig 2 | The last resort's count | It acted at every entrance: the entrance's curve bowed in the doorway and clipped the posts | Straight waypoints through the doorway; it never acts now |
+| Rig 3 | The meetings | Seventeen meetings in twelve afternoons, every one a gentle turn: no knock, no hook, nothing for the crowd | One run in four the bull reads the boards late and crashes in |
+| Frames 1 | The toril, the barrier | The open leaf hidden behind the boards from the entrance's cameras; the barrier scene never reached the boards | The leaf hung on the far post; the scene's matador further off |
+| Frames 2 | The barrier, from behind the bull | A rump against red boards | Three-quarters from the front: the head hooking up at the planks, its shadow on them, the sand flying |
+| Frames 3 | Portrait, close crops of the face and the eye | The eye a pale marble with a minus sign for a pupil; the coat like carved wood, then like television snow; at the still, the bull's face hidden in the cape | Nearly black eye, soft pupil, a sliver of white; locks softened and half as deep; the still a fifth of a second earlier |
+| Frames 4 | Every frame, evening | The catchlight blooming into a lamp at night; polka dots speckling the far rows | A glint at night; dots only near the sand |
+
 ## Regression checks
 
 `npm run check:sol-y-sombra` (`scripts/check-sol-y-sombra.ts`): the 1970s formulas against hand-worked values; the crews' draw shares (±2 points); the inversion in both formulas; the two kills identical in 2,000 paired games; more than one roll per verdict; every fatal goring still awarded; YES/NO and numbers read as BASIC reads them; waiting for pass seven kills 19.8% and dies 70.1% (±2 points); the cards' odds against the engine (within four standard errors); the verdict's odds against its roll (±1.5 points); each bot's serious-goring and shoulders rates inside their bands; every draw winnable (best bot ≥ 25% shoulders) and careful play seriously gored ≤ 15% in every draw; a seeded corrida repeatable.
@@ -253,6 +345,8 @@ Where a medium frame goes on that GPU: occlusion about a third, bloom about a si
 It also holds the Arena: a bot that sees the bull a reaction time late (0.20–0.32 s) and misjudges its arrival by about 60 ms comes through 91% of afternoons at either pace (band 76–92%, good sweeps 98–99%), and the styles: one seeded afternoon's passes played through the stage with each style's painter give the same results and the same positions to the micrometre after every beat.
 
 `tests/unit/sol-y-sombra-engine.test.ts` (19 tests) covers the same rules case by case.
+
+`tests/unit/sol-y-sombra-barrier.test.ts` runs a bull straight at the boards at a walk, a trot and a gallop, at a burladero, and at the toril open and shut, judged by its real pose: it never crosses, runs along the boards, and the last resort never acts; and plays two seeded afternoons in each play style on the rig, the bull's whole body never off the sand but through the open door, the door always fully open while any of the bull is in its gap, nobody within 20 cm of the boards.
 
 `tests/unit/sol-y-sombra-sculpt.test.ts` sculpts every mesh and checks it closed (every edge used once each way), its normals pointing out of the shape (fewer than 0.1% probe inward, in the tightest creases between fingers), folded slivers under 0.2%, every vertex's weights summing to one; aims both skeletons through a programme of passes, a fall and getting up, with every bone tip within a millimetre of its joint; and the Arena's late goring, accepted before the contact and refused after.
 

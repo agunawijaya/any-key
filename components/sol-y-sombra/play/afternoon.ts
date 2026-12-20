@@ -5,7 +5,7 @@ import type { PlayStyleId } from "@/lib/sol-y-sombra/playStyles";
 import { updateProgress } from "@/lib/sol-y-sombra/progress";
 import { TICK } from "@/lib/sol-y-sombra/rig/choreography";
 import type { BeatRequest } from "@/lib/sol-y-sombra/rig/ring";
-import { FINISHES, MOVES, type FinishId, type MoveId } from "@/lib/sol-y-sombra/rules";
+import { FINISHES, MOVES, type FinishId, type MoveId, type Tell } from "@/lib/sol-y-sombra/rules";
 import { TIERS } from "@/lib/sol-y-sombra/verdict";
 import type { StageHandle } from "../scene/useCorridaStage";
 import { sound } from "../sound";
@@ -131,7 +131,7 @@ export class Afternoon {
 
   async start(seed: string, density: number) {
     this.run++;
-    this.stage?.toAfternoon(seed, density);
+    this.stage?.toAfternoon(seed, density, leanOf(this.corrida.tells));
     this.letter("THE PASEO");
     sound.fanfare("paseo");
     if (!(await this.play({ kind: "paseo" }, true))) return;
@@ -446,6 +446,13 @@ function toastFor(result: PassResult | FinishResult): Toast {
 }
 
 const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
+
+/** Which way the bull swings off the boards met head-on: the way it hooks, if it hooks (+1 left, −1 right in the rig). */
+function leanOf(tells: readonly Tell[]) {
+  if (tells.includes("hooks-left")) return 1;
+  if (tells.includes("hooks-right")) return -1;
+  return 1;
+}
 
 /** A small stable number from the seed, for the bull's number on the poster. */
 function hash(text: string) {

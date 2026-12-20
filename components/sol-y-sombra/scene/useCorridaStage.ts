@@ -36,6 +36,15 @@ export class StageHandle {
 
 const readDark = () => document.documentElement.dataset.theme === "dark";
 
+/** What the ring is doing that can be read off the canvas (the end-to-end tests do): how often the bull has met the boards, and the bulls' door. */
+function markRing(canvas: HTMLCanvasElement | null, stage: CorridaStage) {
+  if (!canvas) return;
+  const knocks = String(stage.ring.knocks);
+  if (canvas.dataset.knocks !== knocks) canvas.dataset.knocks = knocks;
+  const door = stage.ring.toril >= 1 ? "open" : stage.ring.toril > 0 ? "swinging" : "shut";
+  if (canvas.dataset.toril !== door) canvas.dataset.toril = door;
+}
+
 export function useCorridaStage(opening: RingOptions, density: number, style: StyleId, quality: QualityId) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [handle] = useState(() => new StageHandle());
@@ -65,6 +74,7 @@ export function useCorridaStage(opening: RingOptions, density: number, style: St
       if (handle.frozen && now - painted < 250) return;
       painted = now;
       stage.paint(dark);
+      markRing(canvasRef.current, stage);
     };
     raf = requestAnimationFrame(loop);
     return () => {

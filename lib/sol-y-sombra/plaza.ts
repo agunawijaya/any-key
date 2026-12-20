@@ -43,6 +43,13 @@ export const PLAZA = {
   aisles: 16,
 };
 
+/**
+ * The burladeros: board screens standing just off the barrier, away from the
+ * gate and the bulls' door, each with a gap behind it a man can slip into.
+ * The bull meets their face before it meets the boards.
+ */
+export const BURLADEROS = { azimuths: [0.35, 1.95, 3.55, 4.75], width: 1.9, height: 1.6, standOff: 0.75 };
+
 export const wallRadius = () => PLAZA.ring + PLAZA.passage;
 
 /** The front edge of a row of seats: its distance from the centre and its height. */

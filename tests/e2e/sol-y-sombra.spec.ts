@@ -9,15 +9,23 @@ import { arenaHint, downCards, finishCards, passCards, playAfternoon, playArenaA
  * 1970s terminal and its capital-letters rule; the settings and the records;
  * and every way out. The Arena by keyboard to its results, and its ways
  * out. The Stylized 3D style: switched on mid-afternoon from the pause menu
- * and back, and its quality changed. Reduced motion cuts the long walks
+ * and back, and its quality changed. The barrier: the Arena's cape, by
+ * mouse, lures the bull into the boards in both styles, and the bulls' door
+ * swings open in 3D for its entrance. Reduced motion cuts the long walks
  * short, so the afternoons here are quick.
  */
 
 /** Settings saved before the page opens, over the defaults. */
 const withSettings = (settings: Record<string, unknown>) => ({ ...quietSolYSombra, [SAVE_KEY]: { version: 1, data: { settings } } });
 
+/** The ring's canvas, once its painter is ready. */
+const ring = (page: Page) => page.locator("canvas[data-ready=true]");
+
 /** Which painter the ring's canvas has, once it is ready. */
-const canvasStyle = (page: Page) => page.locator("canvas[data-ready=true]").getAttribute("data-style");
+const canvasStyle = (page: Page) => ring(page).getAttribute("data-style");
+
+/** How many times the bull has met the boards this afternoon, as the canvas tells it. */
+const knocks = async (page: Page) => Number((await ring(page).getAttribute("data-knocks")) ?? 0);
 
 const pauseMenu = (page: Page) => page.getByRole("group", { name: "Pause menu" });
 
@@ -238,6 +246,43 @@ test.describe("Sol y Sombra", () => {
     await expect.poll(() => canvasStyle(page), { timeout: 60_000 }).toBe("poster");
     await playAfternoon(page, { by: "keys" });
     await expect(results(page)).toBeVisible();
+  });
+
+  for (const style of ["poster", "stylized-3d"] as const) {
+    test(`the Arena by mouse in ${style === "poster" ? "the Vintage Poster" : "Stylized 3D"}: the cape lures the bull into the boards, and they turn it`, async ({ page }, info) => {
+      await seed(page, withSettings({ playStyle: "arena", style }));
+      // This afternoon's first pass, a veronica on the right, carries the bull on into the boards.
+      await open(page, `${ROUTE}?seed=${SEEDS.lap}`);
+      await expect.poll(() => canvasStyle(page), { timeout: 90_000 }).toBe(style);
+      await page.getByRole("button", { name: /^Enter the ring/ }).click();
+      await expect(passCards(page)).toBeVisible({ timeout: 90_000 });
+      const before = await knocks(page);
+      await passCards(page).getByRole("button", { name: /^1 Veronica/ }).click();
+      await expect(arenaHint(page)).toBeVisible({ timeout: 60_000 });
+      const box = (await ring(page).boundingBox())!;
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.waitForTimeout(1400);
+      await page.mouse.up();
+      await expect.poll(() => knocks(page), { timeout: 45_000 }).toBeGreaterThan(before);
+      await page.screenshot({ path: info.outputPath(`arena-boards-${style}.jpg`), type: "jpeg", quality: 80 });
+      await expect(passCards(page).or(downCards(page))).toBeVisible({ timeout: 60_000 });
+    });
+  }
+
+  test("the Stylized 3D style: the bulls' door swings open for the bull's entrance, and shuts behind it", async ({ page }, info) => {
+    // The entrance is a long scene that reduced motion would cut.
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await seed(page, withSettings({ style: "stylized-3d" }));
+    await open(page, `${ROUTE}?seed=${SEEDS.lap}`);
+    await expect.poll(() => canvasStyle(page), { timeout: 90_000 }).toBe("stylized-3d");
+    await expect(ring(page)).toHaveAttribute("data-toril", "shut");
+    await page.getByRole("button", { name: /^Enter the ring/ }).click();
+    await expect(ring(page)).toHaveAttribute("data-toril", "open", { timeout: 120_000 });
+    // Mid-entrance: the door stands right open and the bull is bursting through it.
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: info.outputPath("entrance-3d.jpg"), type: "jpeg", quality: 85 });
+    await expect(ring(page)).toHaveAttribute("data-toril", "shut", { timeout: 60_000 });
   });
 
   test("the 3D quality changes the painter in place, and is kept", async ({ page }) => {

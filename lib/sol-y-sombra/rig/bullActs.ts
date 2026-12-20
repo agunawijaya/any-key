@@ -1,5 +1,6 @@
+import { turnClearOfBoards, type BoardsMoment } from "./barrier";
 import { BULL, type Bull, type BullDrive } from "./bull";
-import { planTrack, standingBull, TICK, type Track } from "./choreography";
+import { boardsHook, planTrack, standingBull, TICK, type Track } from "./choreography";
 import { addScaled, angleDelta, clamp, flat, headingDir, headingOf, mix, normalize, smootherstep, sub, type Vec3 } from "./vec";
 
 /*
@@ -13,13 +14,15 @@ export interface BullAct {
   /** Ring time when it has played out; Infinity holds until something replaces it. */
   readonly until: number;
   cue(time: number): BullDrive;
+  /** Where its run meets the boards, if it does, and the ring's tick it happens on. */
+  readonly boards?: { tick: number; moment: BoardsMoment } | null;
 }
 
-/** A turn on the hindquarters, standing: the withers swing round the hips until it faces the point. */
+/** A turn on the hindquarters, standing: the withers swing round the hips until it faces the point (never through the boards). */
 function turnTrack(bull: Bull, point: Vec3): Vec3[] {
   const rear = flat(bull.rear);
   const from = headingOf(sub(bull.front, rear));
-  const turn = angleDelta(from, headingOf(sub(flat(point), rear)));
+  const turn = turnClearOfBoards(rear, from, angleDelta(from, headingOf(sub(flat(point), rear))), BULL.bodyLength, false);
   const ticks = Math.round((0.8 + Math.abs(turn) / 1.1) / TICK);
   const fronts: Vec3[] = [];
   for (let i = 1; i <= ticks; i++) fronts.push(addScaled(rear, headingDir(from + turn * smootherstep(0, 1, i / ticks)), BULL.bodyLength));
@@ -62,6 +65,10 @@ export type RunOptions = {
   look?: () => Vec3 | null;
   /** Seconds standing before it sets off. */
   wait?: number;
+  /** The bulls' door stands open for this run. */
+  torilOpen?: boolean;
+  /** Which way it swings off boards met head-on: +1 left, −1 right. */
+  lean?: number;
 };
 
 /** Running or walking a route through waypoints, then standing. */
@@ -88,8 +95,15 @@ export class BullRun implements BullAct {
       accel: options.topSpeed > 4 ? 5 : 2.2,
       decel: options.topSpeed > 4 ? 4 : 1.8,
       face: options.face ?? null,
+      torilOpen: options.torilOpen,
+      lean: options.lean,
     });
     this.until = start + this.track.front.length * TICK;
+  }
+
+  get boards() {
+    const moment = this.track.boards;
+    return moment ? { tick: Math.round(this.start / TICK) + moment.tick, moment } : null;
   }
 
   /** Where the withers come to rest. */
@@ -105,12 +119,13 @@ export class BullRun implements BullAct {
     const ahead = normalize(sub(front[Math.min(i + 24, front.length - 1)], front[Math.max(0, i - 24)]), headingDir(0));
     const look = moving ? { ...addScaled(front[i], ahead, 5), y: 0.6 } : (this.options.look?.() ?? null);
     const fast = clamp(v / 6, 0, 1);
+    const hook = boardsHook(this.track, i);
     return {
       front: front[i],
       look,
       headLow: mix(0.28, 0.6, fast),
-      toss: 0,
-      tossSide: 1,
+      toss: hook.toss,
+      tossSide: hook.side,
       paw: null,
       brake: brake[i] ?? 0,
       arousal: mix(0.35, 0.9, fast),

@@ -111,7 +111,8 @@ export class PosterPainter implements RingStyle {
       scene.sun.z.toFixed(3),
       scene.gateGlow.toFixed(2),
       scene.sky?.top ?? "",
-      scene.torilOpen ?? false,
+      // The door swinging: repainted in tenths of its swing.
+      (scene.toril ?? 0).toFixed(1),
     ].join("|");
     const stale = key !== this.backKey || scene.time - this.backDrawnAt >= 1 / 12 || scene.time < this.backDrawnAt;
     if (stale) {
@@ -121,7 +122,7 @@ export class PosterPainter implements RingStyle {
       }
       back.setTransform(scale, 0, 0, scale, 0, 0);
       plaza.paintSky(camera, scene.sky ? { ...p, skyTop: scene.sky.top, skyLow: scene.sky.low } : p, scene.time);
-      plaza.paintStands(camera, p, scene.sun, (k, r) => crowd.paintRow(scene.crowd, camera, p, scene.sun, k, r), scene.gateGlow, scene.torilOpen);
+      plaza.paintStands(camera, p, scene.sun, (k, r) => crowd.paintRow(scene.crowd, camera, p, scene.sun, k, r), scene.gateGlow, scene.toril ?? 0);
       if (p.lamp) plaza.paintLamps(camera, p);
       if (scene.gateGlow > 0) this.paintGateLight(back, camera, p, scene.gateGlow);
       plaza.paintSand(camera, p, scene.patch);
@@ -176,7 +177,58 @@ export class PosterPainter implements RingStyle {
     for (const cape of scene.capes) items.push(...this.capeItems(cape, camera, p, scene.patch));
     items.push(...this.thrownItems(scene.thrown, camera, p));
     if (scene.dust) items.push(...this.dustItems(scene.dust, camera, p));
+    if (scene.boards) items.push(...this.knockItems(scene.boards, camera, p));
     return items;
+  }
+
+  /**
+   * A knock on the boards, as a printer would show it: short strokes of ink
+   * springing off the planks where the bull hit them, and a jolt drawn along
+   * the cap, gone in half a second.
+   */
+  private knockItems(knock: NonNullable<RingFrame["boards"]>, camera: Camera, p: PosterPalette): DrawItem[] {
+    const life = 1 - knock.age / 0.55;
+    if (life <= 0) return [];
+    const ctx = this.ctx;
+    const az = Math.atan2(knock.at.z, knock.at.x);
+    const r = Math.hypot(knock.at.x, knock.at.z);
+    const at = (da: number, radius: number, y: number) => camera.project({ x: Math.cos(az + da) * radius, y, z: Math.sin(az + da) * radius });
+    const centre = at(0, r - 0.05, PLAZA.barrierHeight * 0.6);
+    if (centre.depth < NEAR) return [];
+    const strokes = 5 + Math.round(knock.shake * 4);
+    return [
+      {
+        depth: centre.depth - 0.05,
+        paint: () => {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, life * 1.6);
+          ctx.strokeStyle = p.ink;
+          ctx.lineCap = "round";
+          ctx.lineWidth = Math.max(1.2, centre.scale * 0.028);
+          ctx.beginPath();
+          for (let k = 0; k < strokes; k++) {
+            // A fan of strokes round the point, out from the boards and up off them.
+            const spread = (k / (strokes - 1) - 0.5) * 1.9;
+            const reach = 0.28 + 0.22 * knock.shake * (1 - Math.abs(spread) / 1.9);
+            const from = at(spread * 0.06, r - 0.12, PLAZA.barrierHeight * (0.55 + spread * 0.22));
+            const to = at(spread * 0.06 * (1 + reach * 2), r - 0.12 - reach, PLAZA.barrierHeight * (0.55 + spread * (0.22 + reach * 0.5)));
+            const grow = Math.min(1, (1 - life) * 4 + 0.3);
+            ctx.moveTo(from.x, from.y);
+            ctx.lineTo(from.x + (to.x - from.x) * grow, from.y + (to.y - from.y) * grow);
+          }
+          ctx.stroke();
+          // The cap jolted: a short doubled line along it.
+          const a = at(-0.05, r, PLAZA.barrierHeight + 0.05);
+          const b = at(0.05, r, PLAZA.barrierHeight + 0.05);
+          const lift = centre.scale * 0.04 * knock.shake * Math.sin(knock.age * 40);
+          ctx.beginPath();
+          ctx.moveTo(a.x, a.y - lift);
+          ctx.lineTo(b.x, b.y - lift);
+          ctx.stroke();
+          ctx.restore();
+        },
+      },
+    ];
   }
 
   /** The same inks pushed towards the shade's cool blue, for figures across the shadow line. */

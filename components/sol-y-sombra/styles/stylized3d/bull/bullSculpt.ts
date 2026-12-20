@@ -241,8 +241,8 @@ const faceLeaf = (along: number, out: number, across: number, radii: Vec3) => {
   return ellipsoid(facePoint(along, out, across), radii, [[BB.head, 1]], [f.down, f.brow, f.side]);
 };
 
-/** The eyes: dark and wet, set out on the side planes of the face under the ridge. */
-export const BULL_EYE = { along: 0.15, out: -0.01, across: 0.128, radius: 0.025 };
+/** The eyes: dark and wet, set out on the side planes of the face under the ridge, standing a little proud of the socket. */
+export const BULL_EYE = { along: 0.15, out: -0.009, across: 0.129, radius: 0.028 };
 
 /** The middle of the curly tuft on the forehead, for the shader. */
 export const FOREHEAD = { along: 0.1, out: 0.045, across: 0 };
@@ -291,7 +291,7 @@ export function bullHeadShape(): Shape {
   for (const side of [-1, 1]) {
     head = carve(head, headLeaf(NOSTRIL.f + 0.03, NOSTRIL.u, NOSTRIL.r * side, { x: 0.025, y: 0.016, z: 0.012 }), 0.008);
     // A shallow socket round each eye, under the ridge.
-    head = carve(head, faceLeaf(BULL_EYE.along, BULL_EYE.out, (BULL_EYE.across + 0.012) * side, v(0.034, 0.026, 0.016)), 0.01);
+    head = carve(head, faceLeaf(BULL_EYE.along, BULL_EYE.out, (BULL_EYE.across + 0.012) * side, v(0.039, 0.03, 0.017)), 0.01);
   }
   return head;
 }

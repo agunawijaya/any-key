@@ -60,8 +60,8 @@ function bodyParts(): Parts {
     axis: X,
     sections: [
       { s: 0, a: 0.06, a2: 0.07, b: 0.09 },
-      { s: 0.14, a: 0.085, a2: 0.09, b: 0.143 },
-      { s: 0.27, a: 0.086, a2: 0.09, b: 0.139 },
+      { s: 0.14, a: 0.085, a2: 0.082, b: 0.141 },
+      { s: 0.27, a: 0.086, a2: 0.084, b: 0.138 },
       { s: 0.39, a: 0.083, a2: 0.083, b: 0.126, n: 2.2 },
       { s: 0.52, a: 0.094, a2: 0.09, b: 0.139, n: 2.3 },
       { s: 0.7, a: 0.112, a2: 0.1, b: 0.156, n: 2.5 },
@@ -71,7 +71,8 @@ function bodyParts(): Parts {
     ],
     bind: along([0, HB.pelvis], [0.2, HB.pelvis], [0.42, HB.lumbar], [0.58, HB.lumbar], [0.78, HB.chest], [1, HB.chest]),
   });
-  const glutes = [-1, 1].map((side) => ellipsoid(local(s.pelvis, s.pelvisQ, -0.062, -0.06, 0.072 * side), { x: 0.048, y: 0.068, z: 0.054 }, [[HB.pelvis, 0.65], [side < 0 ? HB.thighL : HB.thighR, 0.35]]));
+  // A dancer's seat, high and compact: no more than the line of the back and the thigh's top asks for.
+  const glutes = [-1, 1].map((side) => ellipsoid(local(s.pelvis, s.pelvisQ, -0.05, -0.058, 0.07 * side), { x: 0.04, y: 0.06, z: 0.05 }, [[HB.pelvis, 0.65], [side < 0 ? HB.thighL : HB.thighR, 0.35]]));
   const neck = loft({
     path: [add(s.neckBase, { x: 0, y: -0.03, z: 0 }), s.neckTop, local(s.neckTop, s.headQ, 0.005, 0.06, 0)],
     axis: X,
@@ -129,12 +130,12 @@ function bodyParts(): Parts {
         bind: along([0, upperArm], [0.16, forearm], [0.9, forearm], [1, hand]),
       }),
     );
-    // The thigh, full at the top and tapering to the knee; the shin with the calf bulging behind, high and inside.
+    // The thigh, full and muscled at the top and tapering to the knee; the shin with a strong calf bulging behind, high and inside.
     thighs.push(
       loft({
         path: [hip, knee],
         axis: axes(thigh).front,
-        sections: rings([0, 0.092, 0.09, 0.09], [0.25, 0.096, 0.088, 0.088], [0.6, 0.08, 0.074, 0.072], [0.88, 0.057, 0.054, 0.056], [1, 0.05, 0.049, 0.051]),
+        sections: rings([0, 0.097, 0.092, 0.094], [0.25, 0.105, 0.095, 0.096], [0.6, 0.089, 0.081, 0.08], [0.88, 0.061, 0.057, 0.06], [1, 0.052, 0.05, 0.053]),
         bind: along([0, HB.pelvis], [0.2, thigh], [0.85, thigh], [1, shin]),
       }),
     );
@@ -142,7 +143,7 @@ function bodyParts(): Parts {
       loft({
         path: [knee, foot.ankle],
         axis: axes(shin).front,
-        sections: rings([0, 0.05, 0.048, 0.05], [0.12, 0.047, 0.061, 0.052], [0.3, 0.044, 0.079, 0.058], [0.55, 0.037, 0.057, 0.046], [0.85, 0.029, 0.034, 0.031], [1, 0.027, 0.03, 0.031]),
+        sections: rings([0, 0.051, 0.049, 0.051], [0.12, 0.048, 0.067, 0.055], [0.3, 0.046, 0.088, 0.064], [0.55, 0.039, 0.064, 0.05], [0.85, 0.029, 0.035, 0.032], [1, 0.027, 0.03, 0.031]),
         bind: along([0, thigh], [0.14, shin], [0.92, shin], [1, footBone]),
       }),
     );
@@ -255,8 +256,8 @@ export const EYE = { forward: 0.08, up: 0.006, apart: 0.031, radius: 0.0125 };
 
 /** The lips, in the rest head frame, for the sculpt and for the shader that tints them. */
 export const LIPS = {
-  upper: { f: 0.097, u: -0.051, r: 0, radii: { x: 0.009, y: 0.0058, z: 0.02 } },
-  lower: { f: 0.0935, u: -0.0615, r: 0, radii: { x: 0.009, y: 0.0066, z: 0.017 } },
+  upper: { f: 0.095, u: -0.0475, r: 0, radii: { x: 0.009, y: 0.0056, z: 0.02 } },
+  lower: { f: 0.0915, u: -0.0575, r: 0, radii: { x: 0.009, y: 0.0062, z: 0.017 } },
 };
 
 /** Converts a point of the world to the rest head's own frame. */
@@ -268,22 +269,22 @@ export function toHeadFrame(p: Vec3): Vec3 {
 
 /**
  * A calm, proud head: the skull, the long face of the poster's matadors,
- * strong cheekbones and a brow that shades the eyes, a straight nose, a firm
- * mouth and chin, and the ears. Simplified rather than detailed wherever
- * detail would stare.
+ * strong cheekbones and a brow that shades the eyes, a short straight nose,
+ * a firm mouth over a chin that stays under it, and the ears. Simplified
+ * rather than detailed wherever detail would stare; nothing juts.
  */
 export function headShape(): Shape {
   const s = humanRig().rest;
   const skull = headLeaf(-0.012, 0.03, 0, { x: 0.097, y: 0.094, z: 0.077 });
-  const face = headLeaf(0.03, -0.03, 0, { x: 0.072, y: 0.078, z: 0.064 });
-  const jaw = headLeaf(0.035, -0.066, 0, { x: 0.06, y: 0.039, z: 0.057 });
-  const chin = headLeaf(0.078, -0.091, 0, { x: 0.018, y: 0.016, z: 0.024 });
+  const face = headLeaf(0.03, -0.028, 0, { x: 0.071, y: 0.074, z: 0.064 });
+  const jaw = headLeaf(0.034, -0.062, 0, { x: 0.059, y: 0.036, z: 0.057 });
+  const chin = headLeaf(0.07, -0.083, 0, { x: 0.016, y: 0.014, z: 0.023 });
   const cheeks = [-1, 1].map((side) => headLeaf(0.072, -0.012, 0.046 * side, { x: 0.02, y: 0.016, z: 0.023 }));
   const brow = headLeaf(0.086, 0.024, 0, { x: 0.018, y: 0.012, z: 0.058 });
   const nose = [
-    roundCone(headPoint(0.093, 0.012, 0), headPoint(0.106, -0.027, 0), 0.0085, 0.0095, only(HB.head)),
-    headLeaf(0.103, -0.029, 0, { x: 0.0105, y: 0.0105, z: 0.0115 }),
-    ...[-1, 1].map((side) => headLeaf(0.099, -0.035, 0.013 * side, { x: 0.0095, y: 0.0085, z: 0.0085 })),
+    roundCone(headPoint(0.092, 0.012, 0), headPoint(0.1, -0.02, 0), 0.0082, 0.009, only(HB.head)),
+    headLeaf(0.0985, -0.023, 0, { x: 0.0095, y: 0.0095, z: 0.011 }),
+    ...[-1, 1].map((side) => headLeaf(0.095, -0.028, 0.0125 * side, { x: 0.009, y: 0.008, z: 0.008 })),
   ];
   const lips = [LIPS.upper, LIPS.lower].map((l) => headLeaf(l.f, l.u, l.r, l.radii));
   const ears = [-1, 1].map((side) => headLeaf(-0.008, -0.006, 0.074 * side, { x: 0.019, y: 0.027, z: 0.009 }));
@@ -302,7 +303,7 @@ export function headShape(): Shape {
     head = carve(head, headLeaf(-0.004, -0.006, 0.081 * side, { x: 0.011, y: 0.016, z: 0.005 }), 0.003);
   }
   // The line between the lips, and the corners of the mouth tucked in.
-  head = carve(head, headLeaf(0.103, -0.0565, 0, { x: 0.006, y: 0.0013, z: 0.017 }), 0.002);
+  head = carve(head, headLeaf(0.1, -0.0527, 0, { x: 0.006, y: 0.0013, z: 0.017 }), 0.002);
   // Heavy upper lids over the top of each eye: a level, unhurried gaze rather than a stare.
   const lids = [-1, 1].map((side) => headLeaf(EYE.forward + 0.006, EYE.up + 0.0075, EYE.apart * side, { x: 0.0115, y: 0.0055, z: 0.0165 }));
   head = blend(0.003, head, ...lids);

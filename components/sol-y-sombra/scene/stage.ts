@@ -1,9 +1,10 @@
 import { Crowd, type Mood } from "@/lib/sol-y-sombra/crowd";
-import { afternoonSun, around, PLAZA, standsLit, sunPatch } from "@/lib/sol-y-sombra/plaza";
+import { afternoonSun, around, PLAZA, standsLit, sunPatch, wallRadius } from "@/lib/sol-y-sombra/plaza";
+import { bullOutline } from "@/lib/sol-y-sombra/rig/barrier";
 import { TICK } from "@/lib/sol-y-sombra/rig/choreography";
 import { Procession } from "@/lib/sol-y-sombra/rig/procession";
 import { Ring, type BeatRequest, type RingOptions } from "@/lib/sol-y-sombra/rig/ring";
-import { addScaled, clamp, flat, flatDistance, headingDir, headingRight, smootherstep, type Vec3 } from "@/lib/sol-y-sombra/rig/vec";
+import { addScaled, bump, clamp, flat, flatDistance, headingDir, headingRight, smootherstep, type Vec3 } from "@/lib/sol-y-sombra/rig/vec";
 import { Camera } from "../render/camera";
 import { ArenaCamera, clothCentre } from "./arenaCamera";
 import { CinematicDirector } from "./cinematic";
@@ -26,9 +27,21 @@ const SUN = afternoonSun(-0.45, 0.4);
 const PATCH = sunPatch(SUN);
 const TITLE = "SOL Y SOMBRA";
 
+/** A knock at the boards this hard (m/s still carried into them) brings a gasp from the stands. */
+const HARD_KNOCK = 2.2;
+/** How long the boards shake after a knock, in seconds. */
+const SHAKE = 1.2;
+
 /** Moments the stage notices as it plays, for the sound to follow. */
 export type StageEvent =
-  { kind: "hoof"; level: number } | { kind: "snort" } | { kind: "ole"; level: number } | { kind: "swish"; speed: number } | { kind: "thud" };
+  | { kind: "hoof"; level: number }
+  | { kind: "snort" }
+  | { kind: "ole"; level: number }
+  | { kind: "swish"; speed: number }
+  | { kind: "thud" }
+  | { kind: "boards"; impact: number }
+  | { kind: "gasp" }
+  | { kind: "door"; open: boolean };
 
 export type Lettering = {
   subtitle: string;
@@ -70,9 +83,11 @@ export class CorridaStage {
 
   private showering = false;
   private showered = 0;
+  /** When the stands last caught their breath at a hard knock on the boards. */
+  private gaspAt: number | null = null;
   /** Told of hoofbeats, the olé and the rest as they happen. */
   onEvent: ((event: StageEvent) => void) | null = null;
-  private heard = { landings: 0, tick: 0, capeFast: false };
+  private heard = { landings: 0, tick: 0, capeFast: false, boards: -1, toril: 0 };
 
   constructor(style: RingStyle | null, options: RingOptions, density = 1) {
     this.style = style;
@@ -89,9 +104,9 @@ export class CorridaStage {
     this.excitement = 0.25;
   }
 
-  /** A new afternoon: everyone at the great gate, the bull still in the pens. */
-  toAfternoon(seed: string, density: number) {
-    this.reset({ seed: `${seed}/ring`, crew: true, opening: "paseo", program: [], loop: false }, density);
+  /** A new afternoon: everyone at the great gate, the bull still in the pens; `lean` is the way this bull swings off the boards. */
+  toAfternoon(seed: string, density: number, lean = 1) {
+    this.reset({ seed: `${seed}/ring`, crew: true, opening: "paseo", program: [], loop: false, lean }, density);
     this.excitement = 0.2;
   }
 
@@ -149,6 +164,9 @@ export class CorridaStage {
     this.procession = null;
     this.stamp = null;
     this.risingSince = null;
+    this.gaspAt = null;
+    this.heard.boards = -1;
+    this.heard.toril = 0;
     this.release();
   }
 
@@ -254,9 +272,11 @@ export class CorridaStage {
     const rising = this.risingSince === null ? 0 : smootherstep(0.2, 1.8, this.time - this.risingSince);
     const since = this.risingSince === null ? 0 : this.time - this.risingSince;
     const warm = clamp(this.excitement, 0, 1);
+    // A hard knock at the boards half lifts them out of their seats.
+    const gasp = this.gaspAt === null ? 0 : bump(clamp((this.time - this.gaspAt) / 2.2, 0, 1));
     return {
-      standing: Math.max(0.05 + 0.25 * warm + 0.22 * near, 0.15 + 0.8 * rising),
-      arms: Math.max(0.03 + 0.12 * warm + 0.17 * near, 0.1 + 0.85 * rising),
+      standing: Math.max(0.05 + 0.25 * warm + 0.22 * near + 0.3 * gasp, 0.15 + 0.8 * rising),
+      arms: Math.max(0.03 + 0.12 * warm + 0.17 * near + 0.2 * gasp, 0.1 + 0.85 * rising),
       wave: rising > 0 ? -Math.PI / 2 - 1.6 + since * 0.9 : null,
       waving: near > 0.5 || rising > 0.4,
     };
@@ -270,7 +290,10 @@ export class CorridaStage {
     const step = dt * slow;
     const from = this.ring.tick;
     this.ring.advance(step);
+    const hit = this.ring.boardsHit;
+    if (hit && from < hit.ringTick && hit.ringTick <= this.ring.tick && hit.impact > HARD_KNOCK) this.gaspAt = this.time;
     if (slowable) this.listen(from);
+    this.heard.toril = this.ring.toril;
     this.procession?.advance(step);
     this.time += step;
     if (this.showering) {
@@ -307,6 +330,13 @@ export class CorridaStage {
       // A walk is soft, a charge drums.
       if (speed > 0.6) tell({ kind: "hoof", level: clamp(speed / 6, 0.15, 1) });
     }
+    const hit = ring.boardsHit;
+    if (hit && from < hit.ringTick && hit.ringTick <= to) {
+      tell({ kind: "boards", impact: hit.impact });
+      if (hit.impact > HARD_KNOCK) tell({ kind: "gasp" });
+    }
+    if (this.heard.toril === 0 && ring.toril > 0) tell({ kind: "door", open: true });
+    if (this.heard.toril > 0 && ring.toril === 0) tell({ kind: "door", open: false });
     const pass = ring.passing;
     if (pass) {
       const start = pass.startTick;
@@ -350,7 +380,7 @@ export class CorridaStage {
     const near = pass && pass.passer === ring.matador && Math.abs(ring.tick - pass.closestTick) * TICK < 0.9;
     return {
       figures,
-      bull: ring.bullPresent ? ring.bullPose : null,
+      bull: ring.bullPresent && !this.inThePens() ? ring.bullPose : null,
       capes: ring.people.map((p) => p.cape),
       dust: ring.dust,
       crowd: this.crowd,
@@ -365,11 +395,27 @@ export class CorridaStage {
       },
       breakout: !!near && this.framing === "ring",
       gateGlow: 0,
-      torilOpen:
-        (ring.beatKind === "bull-enters" || ring.beatKind === "bull-leaves") && flatDistance(ring.bull.front, around(PLAZA.torilAzimuth, PLAZA.ring)) < 6,
+      toril: ring.toril,
+      boards: this.shakingBoards(),
       assist: this.assistRing(),
       time: this.time,
     };
+  }
+
+  /** The bull wholly back in the pens' passage, behind the wall: nothing of it shows. */
+  private inThePens() {
+    const bull = this.ring.bull;
+    return bullOutline(bull.front, bull.rear).every((p) => Math.hypot(p.x, p.z) > wallRadius());
+  }
+
+  /** The boards shaking where the bull last knocked them, for a second after. */
+  private shakingBoards(): RingFrame["boards"] {
+    const hit = this.ring.boardsHit;
+    if (!hit) return null;
+    const age = (this.ring.tick - hit.ringTick) * TICK;
+    const shake = clamp((hit.impact - 0.7) / 3, 0, 1);
+    if (age > SHAKE || shake <= 0) return null;
+    return { at: hit.at, shake, age, hook: hit.hook };
   }
 
   /** The Arena's assist ring: where the horns will cross the cape, closing in as the moment to sweep comes. */

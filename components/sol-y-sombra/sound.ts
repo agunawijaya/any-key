@@ -6,7 +6,9 @@ import { effectsBus, isSoundOn } from "@/lib/kit/sound";
  * two vowels sung by thousands (formant filters over noise and a low buzz,
  * the mouth opening from o to e), never a word. Hooves are low thumps, the
  * bull's breath a short rush of air, the cape a swish of cloth, and the
- * fanfare a little brass figure of our own on two detuned saws.
+ * fanfare a little brass figure of our own on two detuned saws. The boards
+ * are a hollow knock and a rattle of planks, the bulls' door an iron hinge
+ * that groans open and a leaf that bangs shut.
  *
  * Everything runs through the collection's effects bus, so the mute in the
  * top bar and the volume setting apply. Nothing starts until the player has
@@ -29,6 +31,12 @@ export type RingSound = {
   swish(speed: number): void;
   /** A body meeting the sand: muffled, not harsh. */
   thud(): void;
+  /** The bull meeting the boards: hooves scraping, and above a brush, the planks knocked and rattling. `impact` in m/s. */
+  boards(impact: number): void;
+  /** The thousands drawing breath at once: a hard knock at the boards. */
+  gasp(): void;
+  /** The bulls' door: the hinge groaning as it swings open, the leaf banging shut. */
+  door(open: boolean): void;
   fanfare(kind: "paseo" | "honour"): void;
 };
 
@@ -239,6 +247,58 @@ export function ringSound(): RingSound {
     thud() {
       const at = now();
       burst(at, 0.006, 0.4, "lowpass", 220, 0.3, 0.7);
+    },
+    boards(impact) {
+      const at = now();
+      const hard = Math.min(1, impact / 3.5);
+      // Hooves digging in and skidding.
+      burst(at, 0.02, 0.38, "bandpass", 2300, 0.05 + 0.05 * hard, 0.8, 800);
+      if (impact < 0.8) return;
+      // The hollow knock of the planks, then their rattle settling.
+      burst(at + 0.05, 0.003, 0.3, "bandpass", 190, 0.22 + 0.25 * hard, 2.2);
+      burst(at + 0.05, 0.002, 0.08, "bandpass", 620, 0.08 + 0.1 * hard, 1.6);
+      for (let k = 0; k < 4; k++) burst(at + 0.13 + k * 0.055 * (1 + k * 0.3), 0.002, 0.05, "bandpass", 1100 + 180 * k, (0.05 + 0.06 * hard) * (1 - k * 0.2), 2.5);
+    },
+    gasp() {
+      const at = now();
+      chant(at, 0.8, 0.13, "o", "o");
+      burst(at + 0.55, 0.3, 1.8, "bandpass", 850, 0.12, 0.5, 1200);
+    },
+    door(open) {
+      const audio = ready();
+      if (!audio) return;
+      const at = now();
+      if (!open) {
+        // The leaf slamming home against its post.
+        burst(at, 0.003, 0.35, "lowpass", 150, 0.3, 0.8);
+        burst(at, 0.002, 0.12, "bandpass", 340, 0.12, 2);
+        burst(at + 0.09, 0.002, 0.06, "bandpass", 980, 0.04, 2.5);
+        return;
+      }
+      // The hinge: a dry, wavering groan rising as the heavy leaf starts to move.
+      const { ctx, out } = audio;
+      const osc = track(ctx.createOscillator());
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(95, at);
+      osc.frequency.exponentialRampToValueAtTime(165, at + 0.55);
+      const wobble = track(ctx.createOscillator());
+      wobble.frequency.value = 23;
+      const depth = ctx.createGain();
+      depth.gain.value = 18;
+      wobble.connect(depth).connect(osc.frequency);
+      const band = ctx.createBiquadFilter();
+      band.type = "bandpass";
+      band.frequency.value = 900;
+      band.Q.value = 3;
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, at);
+      env.gain.exponentialRampToValueAtTime(0.05, at + 0.12);
+      env.gain.exponentialRampToValueAtTime(0.0001, at + 0.7);
+      osc.connect(band).connect(env).connect(out);
+      for (const node of [osc, wobble]) {
+        node.start(at);
+        node.stop(at + 0.75);
+      }
     },
     fanfare(kind) {
       const at = now();

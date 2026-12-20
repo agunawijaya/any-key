@@ -373,6 +373,24 @@ const SCREENS: Screen[] = [
       await page.waitForTimeout(800);
     },
   },
+  ...(
+    [
+      ["gladiator", /^Gladiator Arena/],
+      ["graph-paper", /^1970s Graph Paper/],
+      ["lab", /^Sci-Fi Lab/],
+    ] as const
+  ).map(([look, label]) => ({
+    name: `ten-turns-${look}`,
+    path: "/ten-turns",
+    go: async (page: Page) => {
+      await inTenTurnsLook(page, label);
+      await openChapters(page);
+      await page.getByRole("button", { name: /^First Drop/ }).click();
+      await dropByClick(page);
+      await stepPads(page).first().waitFor();
+      await page.waitForTimeout(1200);
+    },
+  })),
   {
     name: "ten-turns-arena",
     path: "/ten-turns",
@@ -985,6 +1003,13 @@ async function openChapters(page: Page) {
 
 /** Mugwump & Co.: picks a world in the game settings and goes back to the game menu. */
 async function inMugwumpWorld(page: Page, name: string) {
+  await page.getByRole("button", { name: /^Game settings$/ }).click();
+  await page.locator("label", { has: page.getByRole("radio", { name }) }).click();
+  await page.getByRole("button", { name: "← Game menu" }).click();
+}
+
+/** Ten Turns: picks a look in the game settings and goes back to the game menu. */
+async function inTenTurnsLook(page: Page, name: RegExp) {
   await page.getByRole("button", { name: /^Game settings$/ }).click();
   await page.locator("label", { has: page.getByRole("radio", { name }) }).click();
   await page.getByRole("button", { name: "← Game menu" }).click();

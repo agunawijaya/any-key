@@ -1,14 +1,15 @@
 import { createRng } from "@/lib/kit/rng";
 import { around, PLAZA } from "../plaza";
 import { Bow, Down, Rise, Route, Salute, Supported, Supporting, Walk, Watching, type HelpPlan } from "./acts";
-import { Bull, type BullPose } from "./bull";
+import { personSpot, type BoardsMoment } from "./barrier";
+import { Bull, type BullBarrier, type BullPose } from "./bull";
 import { BullLying, BullRising, BullRun, BullWatching, type BullAct } from "./bullActs";
 import { Pass, TICK, type PassKind, type PassOptions, type PassOutcome } from "./choreography";
 import type { Collider } from "./cloth";
 import { Dust } from "./dust";
 import type { Intent, Skeleton } from "./human";
 import { Torero, type Act, type ActInput } from "./torero";
-import { add, addScaled, bump, clamp, distance, dot, flat, flatDistance, headingDir, headingOf, headingRight, normalize, sub, type Vec3 } from "./vec";
+import { add, addScaled, bump, clamp, distance, dot, flat, flatDistance, headingDir, headingOf, headingRight, normalize, scale, sub, type Vec3 } from "./vec";
 
 /*
  * The ring: the matador, the two men of his crew, one bull, the capes, and
@@ -57,6 +58,14 @@ export type RingOptions = {
   crew?: boolean;
   /** "centre": matador and bull face to face mid-ring. "paseo": everyone at the great gate, the bull still in the pens. */
   opening?: "centre" | "paseo";
+  /** Which way this bull swings off boards it meets head-on: +1 left, −1 right (a bull that hooks one way turns that way). */
+  lean?: number;
+  /**
+   * Whether the capes, tassels and fringes are simulated (they are, unless
+   * a check simulating many whole afternoons, interested only in where the
+   * bull and the people go, leaves them out: the cloth is most of the cost).
+   */
+  cloth?: boolean;
 };
 
 /** Holds a beat until something else is asked for. */
@@ -65,6 +74,15 @@ const HOLD = Number.MAX_SAFE_INTEGER;
 /** How far in from the barrier the crew wait and the laps are walked. */
 const POST_RADIUS = 16.5;
 const LAP_RADIUS = 16.2;
+/** How far short of the boards someone walking to them stops. */
+const BY_THE_BOARDS = 1.2;
+
+/** Seconds for the bulls' door to swing right open, or shut. */
+const DOOR_SWING = 0.7;
+/** The door opens while the bull, coming or going, is this near it. */
+const DOOR_REACH = 6;
+/** Where the bull waits in the pens: far enough back that the shut door and the wall hide it. */
+const PENS = PLAZA.ring + 3.6;
 
 /** A pass: one person's act and the bull's at once. */
 export class PassAct implements Act, BullAct {
@@ -109,6 +127,11 @@ export class PassAct implements Act, BullAct {
   cue(time: number) {
     return this.pass.bullCue(this.k(time), this.passer.capeCentre(), this.passer.skeleton.head);
   }
+
+  get boards() {
+    const moment = this.pass.track.boards;
+    return moment ? { tick: this.startTick + moment.tick, moment } : null;
+  }
 }
 
 export class Ring {
@@ -128,6 +151,16 @@ export class Ring {
   route: { from: Vec3; to: Vec3 } | null = null;
   /** Which way the matador last turned for a salute or a bow, for the camera behind him (it stays for the crowd's verdict). */
   facing: number | null = null;
+  /** How far the bulls' door stands open, 0 shut to 1 swung right back: it opens as the bull comes to it and shuts behind it. */
+  toril = 0;
+  /** The last time the bull met the boards (the ring's tick, where, how hard), for the stage's thud and the shaking boards. */
+  boardsHit: (BoardsMoment & { ringTick: number }) | null = null;
+  /** How many times the bull has met the boards. */
+  knocks = 0;
+  /** How many ticks the bull's own last resort had to slide it along the boards: none, if every run was planned clear of them. */
+  get slidTicks() {
+    return this.bull.slid;
+  }
   private bullAct: BullAct;
   private beat: Beat;
   private queue: BeatRequest[];
@@ -141,6 +174,8 @@ export class Ring {
   private lying = false;
   private rescued = false;
   private carry = 0;
+  private readonly lean: number;
+  private readonly cloth: boolean;
 
   constructor(options: RingOptions = {}) {
     const rng = createRng(options.seed ?? "sol-y-sombra/ring");
@@ -150,6 +185,8 @@ export class Ring {
     this.queue = [...this.program];
     this.loop = options.loop ?? true;
     this.supply = options.supply ?? null;
+    this.lean = options.lean ?? 1;
+    this.cloth = options.cloth ?? true;
     this.dust = new Dust(this.random);
 
     if ((options.opening ?? "centre") === "paseo") {
@@ -163,7 +200,7 @@ export class Ring {
         for (const side of [-1, 1])
           this.people.push(new Torero("crew", addScaled(addScaled(gate, back, 1.4), right, side * 0.95), inward, { x: 0, y: 1.5, z: 0 }));
       }
-      const pens = around(PLAZA.torilAzimuth, PLAZA.ring + 3);
+      const pens = around(PLAZA.torilAzimuth, PENS);
       this.bull = new Bull(pens, headingOf(sub({ x: 0, y: 0, z: 0 }, pens)));
       this.bullPresent = false;
     } else {
@@ -176,6 +213,7 @@ export class Ring {
       }
       for (const person of this.people) person.perform(this.watching(person), 0);
     }
+    if (!this.cloth) for (const person of this.people) person.clothless = true;
     this.attention = this.people[0];
     this.bullAct = new BullWatching(this.bull, () => this.attentionPoint());
 
@@ -280,9 +318,40 @@ export class Ring {
     if (this.tick >= this.beat.untilTick) this.nextBeat();
     const pose = this.bull.current;
     for (const person of this.people) person.update(this.time, pose);
-    this.bull.step(TICK, this.bullAct.cue(this.time));
+    this.bull.step(TICK, this.bullAct.cue(this.time), this.bullBarrier());
     for (const kick of this.bull.kicks) this.dust.emit(kick.at, kick.push, kick.amount);
+    this.noticeBoards();
+    this.swingToril();
     this.simulateSecondary();
+  }
+
+  /** Which barrier holds the bull: none while it is in the pens, the boards with the door's gap open while it comes in or goes out. */
+  private bullBarrier(): BullBarrier {
+    if (!this.bullPresent) return "none";
+    return this.beat.kind === "bull-enters" || this.beat.kind === "bull-leaves" ? "toril" : "boards";
+  }
+
+  /** The bull meeting the boards: sand thrown up off them, harder the harder it came in. */
+  private noticeBoards() {
+    const meet = this.bullAct.boards;
+    if (!meet || meet.tick !== this.tick) return;
+    const m = meet.moment;
+    this.boardsHit = { ...m, ringTick: this.tick };
+    this.knocks++;
+    const inward = normalize(scale(flat(m.at), -1));
+    const spray = clamp(0.25 + m.impact * 0.22, 0.25, 1);
+    for (let k = 0; k < 5; k++) {
+      const at = addScaled(addScaled(m.at, inward, 0.25 + 0.12 * k), headingRight(headingOf(inward)), (k - 2) * 0.22);
+      this.dust.emit(at, { x: inward.x * (0.8 + m.impact * 0.25), y: 0.7 + m.impact * 0.18, z: inward.z * (0.8 + m.impact * 0.25) }, spray);
+    }
+  }
+
+  /** The bulls' door swings open while the bull, coming in or going back, is near it, and shuts once it is through. */
+  private swingToril() {
+    const door = around(PLAZA.torilAzimuth, PLAZA.ring);
+    const near = flatDistance(this.bull.front, door) < DOOR_REACH || flatDistance(this.bull.rear, door) < DOOR_REACH;
+    const wanted = this.bullPresent && (this.beat.kind === "bull-enters" || this.beat.kind === "bull-leaves") && near;
+    this.toril = clamp(this.toril + ((wanted ? 1 : -1) * TICK) / DOOR_SWING, 0, 1);
   }
 
   /** How much to slow time for the closest moment of the matador's pass, 1 for normal speed. */
@@ -359,7 +428,7 @@ export class Ring {
       case "walk-off": {
         // Away from the bull, back turned, then round to face it again from a fair distance.
         const centre = matador.feet.finalCentre();
-        const to = addScaled(centre, normalize(sub(centre, this.bull.front)), request.distance);
+        const to = personSpot(addScaled(centre, normalize(sub(centre, this.bull.front)), request.distance), BY_THE_BOARDS);
         const walk = new Walk(matador, to, headingOf(sub(this.bull.front, to)), this.time, { look: (i) => add(i.bullHead, { x: 0, y: 0.25, z: 0 }) });
         this.perform(matador, walk, () => this.watching(matador));
         this.watchBull();
@@ -420,7 +489,7 @@ export class Ring {
       case "leave": {
         const m = matador.feet.finalCentre();
         const heading = this.wayOut(m);
-        const to = this.inside(addScaled(m, headingDir(heading), Math.max(2, this.toBarrier(m, headingDir(heading)) - 1.4)), PLAZA.ring - 1.2);
+        const to = personSpot(addScaled(m, headingDir(heading), Math.max(2, this.toBarrier(m, headingDir(heading)) - 1.4)), BY_THE_BOARDS);
         this.route = { from: m, to };
         const walk = new Walk(matador, to, heading, this.time, {
           carry: "bundle",
@@ -485,6 +554,7 @@ export class Ring {
       bullHeading: this.bull.heading,
       capeCentre: passer.capeCentre(),
       matadorHeading: passer.intent.heading,
+      lean: this.lean,
     };
     const pass = new Pass(options, stage, this.time);
     const act = new PassAct(pass, this.tick, passer);
@@ -595,7 +665,7 @@ export class Ring {
     const m = matador.feet.finalCentre();
     const heading = this.wayOut(m);
     const away = headingDir(heading);
-    const to = this.inside(addScaled(m, away, Math.max(2, this.toBarrier(m, away) - 1.4)), PLAZA.ring - 1.2);
+    const to = personSpot(addScaled(m, away, Math.max(2, this.toBarrier(m, away) - 1.4)), BY_THE_BOARDS);
     const plan: HelpPlan = { arrive: this.time + 0.4, setOff: 0, heading, to };
     const [first, second] = this.crew;
     const helpers: { person: Torero; side: number }[] = [];
@@ -698,10 +768,15 @@ export class Ring {
     const az = PLAZA.torilAzimuth;
     const watched = this.crew[0] ?? this.matador;
     this.attention = watched;
-    const run = new BullRun(this.bull, [around(az, PLAZA.ring - 1.5), around(az + 0.3, PLAZA.ring - 7), around(az + 0.55, 9)], this.time, {
+    // It stands a moment in the dark while the door swings open, then bursts out, straight through the doorway before it curves away.
+    const way = [around(az, PLAZA.ring + 0.5), around(az, PLAZA.ring - 1.5), around(az, PLAZA.ring - 3.5), around(az + 0.3, PLAZA.ring - 8), around(az + 0.55, 9)];
+    const run = new BullRun(this.bull, way, this.time, {
       topSpeed: 6.2,
       face: watched.feet.finalCentre(),
       look: () => this.attentionPoint(),
+      wait: DOOR_SWING + 0.3,
+      torilOpen: true,
+      lean: this.lean,
     });
     this.bullAct = run;
     this.at(
@@ -778,7 +853,8 @@ export class Ring {
   private bullLeaves(gone: (until: number) => void) {
     const az = PLAZA.torilAzimuth;
     const leave = () => {
-      const run = new BullRun(this.bull, [around(az, PLAZA.ring - 5), around(az, PLAZA.ring - 0.6), around(az, PLAZA.ring + 3)], this.time, { topSpeed: 2.3 });
+      const way = [around(az, PLAZA.ring - 5), around(az, PLAZA.ring - 2.5), around(az, PLAZA.ring - 0.6), around(az, PENS)];
+      const run = new BullRun(this.bull, way, this.time, { topSpeed: 2.3, torilOpen: true, lean: this.lean });
       this.bullAct = run;
       this.at(
         run.until,
@@ -823,6 +899,10 @@ export class Ring {
   /* ---------- What only follows ---------- */
 
   private simulateSecondary() {
+    if (!this.cloth) {
+      this.dust.step(TICK, this.wind);
+      return;
+    }
     const bull = this.bullColliders();
     for (const person of this.people) {
       person.secondary(TICK, this.wind, bull);
