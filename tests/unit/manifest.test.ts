@@ -11,9 +11,9 @@ describe("manifests", () => {
     expect(now.slice(0, list.length)).toEqual(list);
   });
 
-  it("gives Bop Box six to eight achievements of its own", () => {
+  it("gives Bop Box six to nine achievements of its own", () => {
     expect(byId.music.achievements.length).toBeGreaterThanOrEqual(6);
-    expect(byId.music.achievements.length).toBeLessThanOrEqual(8);
+    expect(byId.music.achievements.length).toBeLessThanOrEqual(9);
   });
 
   it.each(games.map((g) => [g.id, g] as const))("%s has unique ids, known tiers and an emblem", (_, game) => {

@@ -446,6 +446,80 @@ Use an IBM PC 5150, or another IBM model with Cassette BASIC in ROM, fitted with
 | Timing | Durations are counted in 18.2 Hz timer ticks, plus one tick of silence after each note. If an emulated CPU is extremely slow, the screen updates between notes may no longer fit inside that gap. |
 | Esc latency | Esc is noticed at the end of the current note, not immediately. |
 
+## The three listings
+
+Bop Box also plays three small GW-BASIC programs that are nothing but music. They live with the other originals outside the repo (`../src`). Unlike MUSIC.BAS, their own `PLAY` strings and title text *are* carried in Bop Box (`lib/music/listings/programs.ts`), word for word: the owner approved that exception to the collection's rule on 20 December 2026, for these three listings only, because they are public-domain music and nothing else, and hearing them as they ran is the point. The tunes M, N and P themselves are transcribed from the scores, not from these strings.
+
+### How GW-BASIC's `PLAY` works
+
+Read in Microsoft's own GW-BASIC source of 1983 (`GWSTS.ASM` and `MACLNG.ASM`, MIT licence), which Bop Box's interpreter follows:
+
+| Command | What it does |
+|---|---|
+| `A`–`G`, then `#`, `+` or `-` | A note in the current octave. Only black keys may be sharpened or flattened: `C-`, `B#`, `E#` and `F-` stop the program with "Illegal function call", which is why the listings write a B-sharp as a `C` |
+| A number after a note (`E56`, `G4`) | That note's own length, 1 to 64: `E56` is a 56th note |
+| `L` *n*, `T` *n*, `O` *n* | Default length (1–64), tempo in quarter notes a minute (32–255), octave (0–6). All three stay set from one `PLAY` statement to the next |
+| `P` *n*, `N` *n* | A pause of an *n*th note (dots allowed); note number *n*, with `N0` a rest |
+| `.` | Each dot multiplies the length by 3/2, again and again: `A..` is 9/4 of an A, not the 7/4 a musician would expect |
+| `MN`, `ML`, `MS` | Normal (the note sounds 7/8 of its length, then silence), legato (all of it), staccato (3/4) |
+| `MF`, `MB` | Foreground (the program waits for its notes) or background (notes wait in a queue of 32 while the program carries on) |
+| Spaces, case | Spaces are skipped and letters read as capitals |
+
+Lengths are counted in the sound driver's unit, 1/400 of a second: a note lasts 96000 ÷ (tempo × length) units, the remainder thrown away, then 3/2 for each dot, rounded down each time. MN and MS work out the sound and the silence separately (7/8 and 1/8, or 3/4 and 1/4, each rounded down), so a note can lose a unit. Pitches come from a table of the top octave in whole hertz (C 4186 to B 7902), halved once per octave down with the last bit rounded up. Octave 2's A is therefore 440 Hz and octave 3 starts at the C *above* middle C, an octave higher than the manual's "middle C is at the beginning of octave 3". PC-BASIC, a careful GW-BASIC emulator, has the same table.
+
+### `WMTELL.BAS`
+
+| | |
+|---|---|
+| Who | Unknown. An ASCII GW-BASIC listing of 5,444 bytes from a user-group disk, with no author line |
+| What it plays | Most of the finale of Rossini's *William Tell* overture, in E major: the trumpet call, the galop, its C-sharp minor turn, the clarinets' quiet march, the tuttis, the coda twice and the last gallop. 188.0 s, 1,409 notes from B2 to B6 |
+| How | `SCREEN 0,1: WIDTH 80: COLOR 6,1,1`, a title box, then `PLAY "MBL16T155"` and a loop that reads 100 `DATA` strings and plays each |
+
+Quirks:
+
+- **"The William Tell Ovature".** The title box spells it that way.
+- **A box that falls apart.** The top edge and the title line print at column 28, but the line meant to place the bottom edge is `PRINT TAB(28)` with nothing after it, which ends the line. The bottom edge is printed on the next row down, at column 1, leaving a gap under the title.
+- **B-sharps an octave low.** Since `B#` is illegal, the programmer wrote it as `C`, but kept the octave of the B below; GW-BASIC's octaves start at C, so each of those C's sounds an octave lower than meant. In the C-sharp minor passage the line plunges an octave and back every few notes, and two chromatic runs jump down an octave at their C's.
+- **Wrong notes in E major.** The rushing scale before the first tutti is played on the white notes (E F G A B C D) as 56th notes, a G-natural turns up in the final octave cascade, and two F-sharps are written as F.
+- **Its own shortcuts.** The galop's quiet second statement is played in the piccolo and flute's octave, two octaves above the violins, and near the end the program fills Rossini's silent bar with the theme instead.
+- **Background music.** With `MB` the program reaches `END` while the last 32 tones and silences are still queued, so BASIC prints "Ok" about 4 seconds before the music stops (183.8 s of 188.0 s).
+- **T155 for Rossini's crotchet = 152,** with `L16`: a sixteenth is 38 units, 95 ms.
+
+### `MAGDALEN.BAS`
+
+| | |
+|---|---|
+| Who | Unknown. An ASCII GW-BASIC listing of 1,402 bytes with no author line |
+| What it plays | Two pieces from the 1725 Notebook for Anna Magdalena Bach, the **Musette in D** (at `T195`) and then the **Minuet in G** (at `T150`), with three whole-note rests between them. 132.1 s, 421 notes from A3 to B5 |
+| How | Clears the screen, prints three lines centred on column 40, stores 13 strings (`A$` to `L$` and `C1$`) and plays them in order |
+
+Quirks:
+
+- **Bach gets the credit for both.** The title screen reads "From 'The Little Notebook for Anna Magdalena Bach' by J. S. Bach". The Musette's composer is unknown, and the Minuet is Christian Petzold's.
+- **The Musette first,** though the Minuet is the famous one.
+- **Centring by arithmetic.** Each line starts at column 40 − LEN ÷ 2; `LOCATE` takes a whole number, so the 29- and 13-character lines land at columns 26 and 34.
+- **Dots as "longer".** Most quarter notes are written as an eighth with two dots, `D..`, which reads like "half as long again, twice": a quarter. GW-BASIC multiplies instead, so each is 9/4 of an eighth, 1.125 quarters, and the long notes (four dots) are 5.06 eighths where the music wants six. Every bar is a little uneven.
+- **Doubled note values in the Musette.** Its sixteenths are written as eighths, so at `T195` the piece moves at about 97 written crotchets a minute.
+- **Second halves once, first halves twice more.** Both pieces are played as first half twice, second half once, first half again. The Notebook repeats both halves of the Minuet and ends it there; the Musette repeats both halves and goes back to the start.
+- **The grace note,** written out only the second time through the Minuet's first half (`C$` against `C1$`).
+- **`MID$` on the last string.** Before the final `PLAY`, line 290 overwrites `D$`'s last two characters, `p4`, with `. `. The closing G gets a fifth dot (607 units, 1.5 s) and the closing rest disappears, so the Minuet ends on a long held note.
+- **A Musette ending an octave up.** Its last string ends on the D above the written one, after a half-note pause.
+
+### `MENUET.BAS`
+
+| | |
+|---|---|
+| Who | "Susan K Baumann, Steven Mandell" in a Q-Basic program book, converted to GW-BASIC by "KindlyRat", 18 February 2005 (the listing's own remarks) |
+| What it plays | Eight bars of the Minuet in G: bars 1 to 6 and then 15 and 16, the close of the first half, so it ends on G. 7.9 s, 32 notes |
+| How | Eight `MEASURE$` strings, one per bar, played in a `FOR` loop after `PLAY "T180 L8 O3 MN"`, in the foreground |
+
+Quirks:
+
+- **Credited to Bach.** "An excerpt from 'Menuet', by Johann Sebastian Bach", on row 2 under a blank line.
+- **An octave too high.** It writes the Minuet's D5 as `O4 D`, which GW-BASIC's table plays as D6. The same tune in `MAGDALEN.BAS` uses `O3 D` and sounds where it is written.
+- **Legato eighths, detached quarters.** Each bar switches between `MN` for its quarter notes and `ML` for its runs of eighths.
+- **Fast for a minuet,** at 180 quarter notes a minute.
+
 ## Sources
 
 - IBM Personal Computer BASIC, Version 1.10 manual (May 1982): `SOUND`, `PLAY`, `CHAIN`, `DEF SEG`, `CLEAR`, `SCREEN` function, number conversion, and error 73: http://www.bitsavers.org/pdf/ibm/pc/languages/BASIC_1.1_May82.pdf
@@ -469,3 +543,6 @@ Use an IBM PC 5150, or another IBM model with Cassette BASIC in ROM, fitted with
 - Wikipedia – Intel 8253: https://en.wikipedia.org/wiki/Intel_8253
 - Wikipedia – PC speaker: https://en.wikipedia.org/wiki/PC_speaker
 - Wikipedia – Code page 437: https://en.wikipedia.org/wiki/Code_page_437
+- The three listings `WMTELL.BAS`, `MAGDALEN.BAS` and `MENUET.BAS`, outside the repo in `../src`, read for the section above
+- Microsoft GW-BASIC User's Reference (1986), the `PLAY` and `SOUND` statements: http://bitsavers.informatik.uni-stuttgart.de/pdf/microsoft/gw-basic/
+- PC-BASIC's sound module (its note table: octave 2's A at 440 Hz): https://github.com/robhagemans/pcbasic/blob/master/pcbasic/basic/sound.py

@@ -1,6 +1,6 @@
 # Bop Box: about the game
 
-Bop Box is a jukebox from 1981 that turned into a band. Press a letter to pick one of twelve tunes, press a number to pick who plays it, and watch every note light up on a piano as it sounds: the tune as the first IBM PC beeped it, as a jazz trio, a house track, a dangdut band, a reggae one-drop, a keroncong combo, or the full orchestra its composer wrote for.
+Bop Box is a jukebox from 1981 that turned into a band. Press a letter to pick one of fifteen tunes, press a number to pick who plays it, and watch every note light up on a piano as it sounds: the tune as the first IBM PC beeped it, as a jazz trio, a house track, a dangdut band, a reggae one-drop, a keroncong combo, or the full orchestra its composer wrote for.
 
 ## The game
 
@@ -16,6 +16,8 @@ There is nothing to win. You poke at it: mute the violins and play the melody yo
 - **Five ways to watch:** live sheet music, falling notes, Indonesian numbered notation (*not angka*), a stage full of musicians, and **Live**: someone performing every note, drawn for each style. An orchestra bowing together, a dangdut band round its gendang player, a DJ at the decks, a breaker freezing on the clap, a robot producing the remix, the 1981 computer beeping it out, and a rooftop at dusk where the city's windows light up with the tune.
 - **A band you can mix and a piano you can play,** with MIDI and WAV downloads of whatever you make.
 - **PC Speaker ’81,** the original beep rebuilt from the program's own pitch maths and timing.
+- **Three tunes from the GW-BASIC years:** the galop from Rossini's *William Tell* overture (**M**), the Minuet in G (**N**) and the Musette in D (**P**), each in every style, at the 1981 length and in full, with an Original Score of its own: Rossini's orchestra for the trumpet call and the first galop, and a harpsichordist for the two Notebook pieces.
+- **The listings:** the three BASIC programs those tunes came from, played the way they ran: their own title screens, their own `PLAY` strings and their own mistakes, through a model of GW-BASIC's music statement and the PC speaker.
 
 The full list, and the reasons, are in [CHANGES-FROM-ORIGINAL.md](CHANGES-FROM-ORIGINAL.md).
 
@@ -117,6 +119,21 @@ The menu letters A–K do not follow the order in which the tunes are stored. In
 - **Rests are a tone too high to hear.** `SOUND` cannot play silence directly, so IBM's own BASIC manual tells programmers to "play" 32767 Hz for a rest. MUSIC does exactly that, both for rests and for the short pause after every note.
 - **The note glyph is character 14.** The marker that moves across the keys is ♫, character 14 in the PC's character set (code page 437). The single note ♪ is character 13, and `PRINT` would treat that as a carriage return.
 - **The keyboard is only 26 keys wide.** It runs from B3 to C6. Some tunes go outside that range, and those notes sound without lighting up. Oddly, the SCALES demo starts and ends exactly one semitone beyond each edge of the drawn keyboard.
+### The tunes added later
+
+Four tunes are not from MUSIC.BAS. They have letters after the eleven, so A to K still play what they played in 1981 (**O** is the 1981/Full switch, so the fifteenth tune is on **P**).
+
+| Key | Tune | Honest credit | Where it came from |
+|---|---|---|---|
+| L | Sirih Kuning | Betawi folk song, traditional | A Jakarta wedding song, added in prompt 12 |
+| M | William Tell Overture (Finale) | Gioachino Rossini, 1829 | The galop that ends the overture to his last opera, *Guillaume Tell*. Cartoons, westerns and a masked rider of the radio years made it everyone's galloping-horses music. Played by `WMTELL.BAS` |
+| N | Minuet in G | Christian Petzold, about 1725 | The first "Bach" nearly every piano pupil learns, from the 1725 Notebook for Anna Magdalena Bach. In the 1970s scholars found it was by Petzold, an organist in Dresden; it is now catalogued as BWV Anh. 114, in the appendix of doubtful works. Played by `MENUET.BAS` and `MAGDALEN.BAS`, both crediting Bach |
+| P | Musette in D | Anonymous, Notebook for Anna Magdalena Bach, 1725 | A musette is a small French bagpipe; the piece imitates its drone in the left hand. BWV Anh. 126, composer unknown. Played by `MAGDALEN.BAS`, which credits Bach |
+
+### The three listings
+
+Three short programs from the GW-BASIC years are nothing but music: `WMTELL.BAS` (the William Tell finale in a hundred `PLAY` strings, its title box spelling it "Ovature"), `MAGDALEN.BAS` (the Musette and then the Minuet, "by J. S. Bach") and `MENUET.BAS` (the Minuet's first eight bars, from a 1990s Q-Basic program book, converted to GW-BASIC in 2005). Bop Box gives them a small home of their own, *The listings*, where each plays exactly as it ran. Who wrote them, what they play and every quirk are in [ORIGINAL-ARCHITECTURE.md](ORIGINAL-ARCHITECTURE.md#the-three-listings).
+
 - **Boilerplate shared with its siblings.** The opening statement `DEF SEG: POKE 106,0` and the boxed "IBM / Personal Computer" title screen appear in almost every IBM sample program of 1981. In IBM's own `SAMPLES` listing, the POKE carries the comment "CLEAR KYBD BUFFER".
 - **It leaves a mess behind.** Run on its own and exited with Esc, MUSIC leaves BASIC in 40-column mode with the function-key line switched off.
 
@@ -148,3 +165,12 @@ The menu letters A–K do not follow the order in which the tunes are stored. In
 - Wikipedia – Sakura Sakura: https://en.wikipedia.org/wiki/Sakura_Sakura
 - Wikipedia – The Blue Danube: https://en.wikipedia.org/wiki/The_Blue_Danube
 - Wikipedia – Johann Strauss II: https://en.wikipedia.org/wiki/Johann_Strauss_II
+- Wikipedia – William Tell Overture: https://en.wikipedia.org/wiki/William_Tell_Overture
+- Wikipedia – Minuet in G major and G minor (Petzold): https://en.wikipedia.org/wiki/Minuet_in_G_major_and_G_minor
+- Wikipedia – Notebooks for Anna Magdalena Bach: https://en.wikipedia.org/wiki/Notebooks_for_Anna_Magdalena_Bach
+- Mutopia Project – Menuet in G, BWV Anh. 114 (Bach-Gesellschaft text, public domain): https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=75
+- Mutopia Project – Musette, BWV Anh. 126 (Bach-Gesellschaft text, public domain): https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=79
+- IMSLP – Guillaume Tell: Max Wilkinson's typeset full score of the overture (2008, CC BY 3.0) and Gustav Blasser's piano reduction (Universal Edition, public domain): https://imslp.org/wiki/Guillaume_Tell_(Rossini,_Gioachino)
+- Microsoft GW-BASIC source code (1983, MIT licence), `GWSTS.ASM` and `MACLNG.ASM`: https://github.com/microsoft/GW-BASIC
+- PC-BASIC, a GW-BASIC emulator (its note table confirms octave 2's A is 440 Hz): https://github.com/robhagemans/pcbasic
+- Microsoft GW-BASIC User's Reference (1986), the `PLAY` statement: http://bitsavers.informatik.uni-stuttgart.de/pdf/microsoft/gw-basic/

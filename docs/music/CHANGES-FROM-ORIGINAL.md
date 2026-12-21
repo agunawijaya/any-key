@@ -6,7 +6,7 @@ The soul we kept is the 1981 program's whole idea: press a letter, hear a tune, 
 
 | In the original | In Bop Box |
 |---|---|
-| Eleven tunes, picked with the keys **A–K** | The same eleven tunes on the same letters, plus a twelfth on **L**, Sirih Kuning. **F** is still the cockroach song |
+| Eleven tunes, picked with the keys **A–K** | The same eleven tunes on the same letters, plus Sirih Kuning on **L** and three tunes from GW-BASIC listings on **M**, **N** and **P** (**O** stays the length switch). **F** is still the cockroach song |
 | Upper and lower case letters both work | They still do |
 | A piano on screen that marks the key that is sounding | A piano that lights every sounding key, in the colour of the instrument playing it |
 | Short excerpts of each tune | The *1981* length plays the same stretch of each tune, in our own transcription |
@@ -38,19 +38,22 @@ The soul we kept is the 1981 program's whole idea: press a letter, hear a tune, 
   - **Keroncong** is a fast-picked mandolin arpeggio standing in for the cuk, a plucked cello bass standing in for the cello-as-bass role, a soft doubling flute and ukulele comping, played by a small seated combo under lamplight.
 - **A twelfth tune, Sirih Kuning** (key **L**): a Betawi (Jakarta) wedding folk song, not from the 1981 program, transcribed fresh from a published numbered-notation score.
 - **Six new breakdance power-moves** in the Hip-hop style's Live performer, up from the original four: a windmill, a headspin, a flare, an air flare (the set's one biggest trick, played at most once a tune), a baby freeze and a suicide drop, plus two flourish moves (a strut and a crowd-hype pump) that fill the gaps between them.
+- **Three tunes from GW-BASIC music listings** (keys **M**, **N**, **P**): the finale of Rossini's *William Tell* overture, the Minuet in G and the Musette in D, from `WMTELL.BAS`, `MENUET.BAS` and `MAGDALEN.BAS`. Each is transcribed fresh from the piece itself (Wilkinson's full score and Blasser's piano reduction for Rossini, the Bach-Gesellschaft text for the Notebook pieces), at the length its listing chose and in full, in every style, with an AI Remix of its own (Surf Rock, Sixties Soul, Celtic Reel).
+- **The Original Score for those three:** both hands of the Minuet and the Musette as the Notebook has them, on a harpsichord, with a harpsichordist in a candlelit music room in the Live view; Rossini's own parts for the trumpet call and the galop's first statement (the whole 1981 length), then our setting for his orchestra for the rest of the finale.
+- **The listings:** the three programs themselves, played exactly as they ran, on their own title screens. This is the one place Bop Box carries an original's own data: the owner approved it for these three listings, which are nothing but `PLAY` strings of public-domain music (see [ORIGINAL-ARCHITECTURE.md](ORIGINAL-ARCHITECTURE.md#the-three-listings)).
 - **Full versions** of all eleven 1981 tunes, most of them read from public-domain editions, from about a minute long to nearly fourteen minutes.
 - **Five views:** sheet music with chord symbols, falling notes, *not angka* (Indonesian numbered notation), a stage with the whole band, and Live, where every style has performers drawn playing exactly what you hear (an orchestra, a pop band, a jazz quartet, a dangdut orkes, a DJ, a breaker, a robot producer, a soloist, the 1981 computer and a lo-fi rooftop). The 1981 program's own "performer" was its text-mode keyboard with a marker on the sounding key; the PC Speaker ’81 performer shows that idea on the machine's screen.
 - **A band you can mix:** mute any player from the Band list, the Stage or the Live view.
 - **A keyboard you can play**, while the music runs or on its own.
 - **A transport:** a position bar, a jump of one bar either way, back to start, loop, and speeds from 0.5× to 1.5×.
 - **Downloads:** any arrangement as a MIDI file or a WAV recording.
-- **Eight keycaps** on the Keyring, from First Note to Concert Hall (see [HOW-TO-PLAY.md](HOW-TO-PLAY.md)).
+- **Nine keycaps** on the Keyring, from First Note to Concert Hall, and *Not Actually Bach* for the three listing tunes (see [HOW-TO-PLAY.md](HOW-TO-PLAY.md)). Whole Jukebox still counts the twelve tunes from A to L it was earned on.
 - **The Story tab**, with these six pages inside the game.
 - **Memory:** the length you chose is remembered in this browser.
 
 ## Left out
 
-- **IBM's note data.** Every tune is our own transcription of a public-domain piece; nothing of the program's data tables is copied. The 1981 lengths follow the excerpts the program played, so the tunes are recognisably the same eleven, but the notes are ours.
+- **IBM's note data.** Every tune is our own transcription of a public-domain piece; nothing of the program's data tables is copied (the three GW-BASIC listings are the approved exception, and only in *The listings*). The 1981 lengths follow the excerpts the program played, so the tunes are recognisably the same eleven, but the notes are ours.
 - **The title screen, the selection prompt and the echo of your key.** The tune list, the style cards and the play button do their jobs.
 - **The 32,767 Hz "rest".** A rest in Bop Box is plain silence, in every style. The tone was inaudible anyway.
 - **The keyboard housekeeping** that cancelled half-typed function-key text during a tune. A browser has no such thing.
@@ -76,3 +79,19 @@ Where it has to guess, or differs:
 - **The key lights while the note sounds.** The 1981 marker appeared in the silent tick just before its note and left in the tick after; here the key lights for the note itself. The difference is one tick, about 55 ms.
 - **The sound.** The browser's square-wave oscillator with 2 ms ramps at each end, at a fixed level. The real speaker's cone, its case and its two-level output are not modelled, and the timer's clock is taken as 1,193,180 Hz for the divisor and the tone alike (a difference of 0.002 cents).
 - **The controls are today's.** Space pauses at once, the speed control and Loop work, and other keys are not ignored.
+
+**The listings** play the three GW-BASIC programs behind the tunes on **M**, **N** and **P** as they ran, from their own `PLAY` strings.
+
+What they reproduce exactly:
+
+- **The strings and their order,** including `MAGDALEN.BAS`'s `MID$` patch before its last string, `WMTELL.BAS`'s hundred `DATA` strings after its set-up string and `MENUET.BAS`'s eight `MEASURE$` strings.
+- **GW-BASIC's `PLAY` arithmetic,** worked out from Microsoft's own 1983 source: lengths in units of 1/400 s, 96000 ÷ (tempo × length) rounded down; each dot multiplying by 3/2; MN and MS cutting a note into a sound and a silence separately rounded; a note's own length (`e56`, `p9`); and the pitch table, whose octave 2 holds A 440, so `O3` starts an octave above the middle C the manual promises.
+- **The title screens:** the text, the positions and the CGA colours each program asked for, including `WMTELL.BAS`'s bottom edge that lands a row low at column 1, and BASIC's "Ok" when the program has handed its last notes to the speaker.
+
+Where they guess, or differ:
+
+- **The speaker driver.** GW-BASIC's own source stops at a call to the machine's sound driver, which is not part of the released code. Bop Box takes the timer's whole-number divisor from the ROM BASIC that MUSIC.BAS uses and plays each length to the 1/400 s. On a real PC the driver ran from a timer sped up four times (about 13.7 ms a step), and people who measured GW-BASIC report it running about 3 % slower than its manual; neither is modelled.
+- **"Ok" in the background.** With `MB`, BASIC's queue holds 32 tones and silences, so the program ends while the last 32 still play. This is read from the manual and PC-BASIC, not measured.
+- **No function-key line.** `MAGDALEN.BAS` and `MENUET.BAS` don't switch off GW-BASIC's function-key labels on row 25; Bop Box leaves that row blank.
+- **The colours are the program's.** `WMTELL.BAS`'s brown on blue is below today's contrast guidance; it is kept because it is the picture, and the screen's text is also given as its accessible label.
+

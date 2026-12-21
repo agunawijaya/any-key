@@ -1,13 +1,14 @@
 # Bop Box: how to play
 
-Bop Box is a music box, not a race: there is nothing to win and no way to lose. Pick one of twelve tunes from a 1981 PC (and one Betawi folk tune besides), pick one of fourteen styles to play it in, and press play. The studio opens on The Blue Danube, played by an orchestra. Press **Space** to hear it. On your first visit the instruments take a moment to download ("Tuning the band…" with a percentage); the PC Speaker ’81 style needs no download and plays at once.
+Bop Box is a music box, not a race: there is nothing to win and no way to lose. Pick one of fifteen tunes (eleven from a 1981 PC, a Betawi folk tune, and three that came from GW-BASIC music listings), pick one of fourteen styles to play it in, and press play. The studio opens on The Blue Danube, played by an orchestra. Press **Space** to hear it. On your first visit the instruments take a moment to download ("Tuning the band…" with a percentage); the PC Speaker ’81 style needs no download and plays at once.
 
 ## Controls
 
 | Key | Mouse or touch | What it does |
 |---|---|---|
 | Space | The round play button | Play and pause. When a button has keyboard focus, Space presses that button instead |
-| A to L | A tune in the *Tunes* list | Pick a tune. A to K are the letters the 1981 menu used, in either case; L is Sirih Kuning |
+| A to N, P | A tune in the *Tunes* list | Pick a tune. A to K are the letters the 1981 menu used, in either case; L is Sirih Kuning; M is William Tell, N the Minuet in G and P the Musette in D (O stays the length switch) |
+| | A file under *The listings* | Play one of the three BASIC programs exactly as it ran, on its own screen (see *The listings* below). Picking a tune or a style, or *← Back to the band*, returns to the band |
 | 1 to 9, 0, =, -, [, ] | A style card | Pick a style (see *Modes*). The music keeps its place in the tune |
 | O | *1981* or *Full*, above the view | Switch between the 1981 excerpt and the whole piece, keeping your place |
 | V | The view tabs | Next view: Sheet music, Falling notes, Numbers, Stage, Live |
@@ -33,7 +34,7 @@ There are no rules to break, only things to try, roughly in the order you will m
 4. **Change the tune.** A new tune starts from its beginning, and every muted player comes back.
 5. **Listen to the end.** When a tune finishes, the music stops, unless Loop is on.
 
-The **Original Score** style is special. For three tunes (Gounod's march, Sousa's march and Mozart's symphony) it plays every part the composer wrote. The first time you pick it for one of those, the orchestra fills in for a moment while the score opens ("opening the score…"). For the other eight tunes it plays our own setting for the instruments the tune belongs to, and says so.
+The **Original Score** style is special. For Gounod's march, Sousa's march and Mozart's symphony it plays every part the composer wrote. For the Minuet and the Musette it plays both hands exactly as the 1725 Notebook has them, on a harpsichord. For William Tell it plays Rossini's own parts for the trumpet call and the first galop (the whole 1981 length), then our setting for his orchestra from the turn to C-sharp minor on. The first time you pick it for one of those, the orchestra fills in for a moment while the score opens ("opening the score…"). For the other eight tunes it plays our own setting for the instruments the tune belongs to, and says so.
 
 ## Modes
 
@@ -84,6 +85,10 @@ Every style has its own performers, and every move they make is a note you can h
 
 Light and dark are two different shows: light is the matinee (daylight, a festival, a wedding tent), dark is the evening (spotlights, lasers, coloured lamps). With *Less motion*, lasers and beams stop sweeping and nothing flashes; the performers still play, because their movements are the music's own timing.
 
+### The listings
+
+Under the tunes are three files: `WMTELL.BAS`, `MAGDALEN.BAS` and `MENUET.BAS`, the GW-BASIC programs William Tell, the Minuet and the Musette came from. Pick one and the centre of the studio becomes that program's screen, in its own colours, with the line of BASIC that is sounding written under it. Play runs the program's own `PLAY` strings, in order, through a model of GW-BASIC's music statement and the PC speaker: its tempo arithmetic, its odd dots (each one makes a note half as long again as it already was), its octaves and its wrong notes. When the program hands its last notes to the speaker, BASIC's "Ok" appears on the screen, as it did. The arrows step from one `PLAY` string to the next. In a short window the screen shows the rows the program printed on, at full width; in a tall one, the whole 80 × 25 screen.
+
 ## Settings
 
 Bop Box has no pause menu, so its settings live in three places:
@@ -104,10 +109,11 @@ Bop Box keeps no score: there are no points, stars or times. The keycaps below a
 | Beep Beep | Common | Play a tune in the PC Speaker ’81 style |
 | Band Leader | Common | Mute a player in the Band or on the Stage, then bring them back |
 | Take It Home | Common | Download an arrangement with the MIDI button |
-| Whole Jukebox | Rare | Play each of the eleven tunes, in any style and length |
-| Style Hopper | Rare | Play something in each of the twelve styles. Switching style while the music plays counts |
+| Whole Jukebox | Rare | Play each of the twelve tunes from A to L, in any style and length |
+| Style Hopper | Rare | Play something in each of the fourteen styles. Switching style while the music plays counts |
 | The Long Version | Rare | Hear a full-length piece through to its last note, with Loop off |
-| Concert Hall | Legendary | Hear all eleven full-length pieces through to their last notes |
+| Concert Hall | Legendary | Hear every full-length piece through to its last note: the eleven 1981 tunes' and, since prompt 13, William Tell's, the Minuet's and the Musette's |
+| Not Actually Bach | Common | Play William Tell, the Minuet in G and the Musette in D. Two of the listings credit Bach; none of the three is his |
 
 Bop Box has no secret keycaps. On the Keyring a common keycap is worth 10 XP, a rare one 30 and a legendary one 80.
 
@@ -120,5 +126,7 @@ Bop Box has no secret keycaps. On the Keyring a common keycap is worth 10 XP, a 
 5. To learn a tune, pick the Numbers view, set the speed to 0.5× and turn on Loop.
 6. For Style Hopper, give the Original Score a moment after you pick it: until the score has opened, the orchestra standing in counts as Orchestra.
 7. *MIDI* opens in any notation app or music program, where you can see every part of the arrangement, not just the tune.
+8. Play the Minuet (N) in the Original Score, then open `MENUET.BAS` under *The listings*: the same eight bars, an octave higher, because the 1980s manual numbered its octaves one too low.
+9. In William Tell (M), press **9** and then open `WMTELL.BAS`: our 1981-style speaker plays our transcription; the listing plays the programmer's own, wrong notes and all.
 
 To try the 1981 program itself, see [Playing the original](ORIGINAL-ARCHITECTURE.md#playing-the-original). For everything Bop Box does differently, see [CHANGES-FROM-ORIGINAL.md](CHANGES-FROM-ORIGINAL.md).

@@ -28,6 +28,7 @@ export type Role =
   | "timpani"
   | "mallets"
   | "piano"
+  | "harpsichord"
   | "organ"
   | "accordion"
   | "synth"
@@ -56,6 +57,7 @@ const BY_PROGRAM: Record<number, Role> = {
   0: "piano",
   1: "piano",
   4: "piano",
+  6: "harpsichord",
   9: "mallets",
   10: "mallets",
   11: "mallets",

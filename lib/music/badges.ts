@@ -11,6 +11,15 @@ export type Listening = { tunesPlayed: string[]; stylesTried: string[]; fullHear
 /** The tunes that have a full-length version as well as the 1981 excerpt. */
 export const FULL_PIECES = songs.filter((s) => hasFull(s.id)).map((s) => s.id);
 
+/**
+ * Whole Jukebox was earned on the twelve tunes A to L, and its hint says so;
+ * the tunes added later have a keycap of their own instead of moving its goal.
+ */
+export const JUKEBOX_TUNES = ["march", "stars", "forty", "hat", "humor", "bug", "pop", "dandy", "sakura", "blue", "scales", "sirihKuning"];
+
+/** The three tunes the GW-BASIC listings brought in, none of them by Bach whatever two listings say. */
+export const LISTING_TUNES = ["tell", "minuetG", "musette"];
+
 const add = (list: string[], item: string) => (list.includes(item) ? list : [...list, item]);
 
 /** A tune starts playing in a style. */
@@ -18,7 +27,8 @@ export function listened<T extends Listening>(record: T, songId: string, styleId
   const next = { ...record, tunesPlayed: add(record.tunesPlayed, songId), stylesTried: add(record.stylesTried, styleId) };
   const badges = ["first-note"];
   if (styleId === "pc81") badges.push("beep-beep");
-  if (songs.every((s) => next.tunesPlayed.includes(s.id))) badges.push("whole-jukebox");
+  if (JUKEBOX_TUNES.every((id) => next.tunesPlayed.includes(id))) badges.push("whole-jukebox");
+  if (LISTING_TUNES.every((id) => next.tunesPlayed.includes(id))) badges.push("not-actually-bach");
   if (STYLES.every((s) => next.stylesTried.includes(s.id))) badges.push("style-hopper");
   return { record: next, badges };
 }

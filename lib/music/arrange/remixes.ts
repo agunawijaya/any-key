@@ -3,7 +3,7 @@ import { nearestWithPc } from "../theory";
 import { DRUM as D, PATCH } from "./patches";
 import { naturalBpm, scaleFor } from "./styles";
 import { Studio, type Bar } from "./studio";
-import type { Arrangement, Track } from "./types";
+import type { Arrangement, Patch, Track } from "./types";
 
 /*
  * One remix per tune, each in a genre picked for that tune's personality.
@@ -24,6 +24,9 @@ export const REMIX_GENRES: Record<string, { genre: string; why: string }> = {
   blue: { genre: "Space Waltz", why: "No drums, just stars: the waltz that once floated past a space station." },
   scales: { genre: "Trance", why: "Practising scales, but make it 138 BPM with a key change at the peak." },
   sirihKuning: { genre: "Trance", why: "A wedding song for a well-matched couple, over a 138 BPM build of its own." },
+  tell: { genre: "Surf Rock", why: "The galop already is a surf beat: tremolo-picked guitar, spring reverb and pounding toms." },
+  minuetG: { genre: "Sixties Soul", why: "Squeezed into four beats, the minuet becomes a 1960s soul ballad with a tambourine on every backbeat." },
+  musette: { genre: "Celtic Reel", why: "The piece that pretends to be a bagpipe finally gets one, with a tin whistle, a fiddle and a bodhrán." },
 };
 
 const inPass = (pass: number) => (bar: Bar) => bar.section === "intro" ? pass === 0 : bar.pass === pass;
@@ -51,6 +54,12 @@ export function remix(song: Song): Arrangement {
       return futureBass(song, label);
     case "blue":
       return spaceWaltz(song, label);
+    case "tell":
+      return surfRock(song, label);
+    case "minuetG":
+      return sixtiesSoul(song, label);
+    case "musette":
+      return celticReel(song, label);
     default:
       return trance(song, label);
   }
@@ -293,3 +302,75 @@ function trance(song: Song, label: string) {
   s.roll(kit, s.passStarts[1] - 4, s.passStarts[1], D.snare2);
   return s.finish();
 }
+
+/** The galop as a surf instrumental: the tune tremolo-picked on a twangy guitar, a second guitar on the gallop, tom-heavy drums. */
+function surfRock(song: Song, label: string) {
+  const bpm = 160;
+  const s = new Studio(song, "remix", label, { bpm, policy: "four", introBars: 2, passes: 2, timeScale: scaleFor(bpm, naturalBpm(song, "four")) });
+  const lead = s.track("lead guitar", "melody", PATCH.cleanGuitar, { reverb: 110, volume: 104, name: "Lead guitar" });
+  s.lead(lead, { vel: 102, articulation: 0.9, tremolo: 0.125, passes: [1] });
+  s.lead(lead, { vel: 100, articulation: 0.7, passes: [0] });
+  const organ = s.track("organ", "counter", PATCH.organ, { volume: 64, reverb: 80 });
+  s.harmony(organ, { vel: 60, sustain: true, passes: [1] });
+  const rhythm = s.track("rhythm guitar", "chords", PATCH.muteGuitar, { volume: 84, pan: 40, reverb: 60, name: "Rhythm guitar" });
+  s.comp(rhythm, { four: "x.xxx.xxx.xxx.xx" }, { center: 58, size: 3, vel: 78 });
+  const bass = s.track("bass", "bass", PATCH.fingerBass, { volume: 104 });
+  s.bass(bass, { four: "R.R.5.R.R.R.5.8." }, { center: 40, vel: 100 });
+  const kit = s.track("drums", "drums", PATCH.kitStandard, { reverb: 50 });
+  s.drums(
+    kit,
+    { four: { [D.kick]: "x.......x.x.....", [D.snare]: "....x.......x...", [D.lowTom]: "x.xxx.xxx.xxx.xx", [D.ride]: "x.x.x.x.x.x.x.x." } },
+    { fill: { four: { [D.kick]: "x.......x.......", [D.highTom]: "xxxx....", [D.midTom]: "....xxxx", [D.lowTom]: "........xxxxXXXX" } } },
+  );
+  return s.finish();
+}
+
+/** The minuet folded into four beats, the way 1960s soul ballads borrowed it: piano and vibes, strings, tambourine on the backbeat. */
+function sixtiesSoul(song: Song, label: string) {
+  const bpm = 104;
+  const s = new Studio(song, "remix", label, { bpm, policy: "four", introBars: 2, passes: 2, timeScale: scaleFor(bpm, naturalBpm(song, "four")) });
+  const voice = s.track("lead", "melody", PATCH.oohs, { reverb: 80, volume: 100, name: "Voices" });
+  s.lead(voice, { vel: 96, articulation: 0.95, passes: [1] });
+  const vibes = s.track("vibes", "melody", PATCH.vibes, { reverb: 80, volume: 96 });
+  s.lead(vibes, { vel: 92, articulation: 0.9, passes: [0] });
+  const strings = s.track("strings", "pad", PATCH.stringsSlow, { volume: 72, reverb: 90 });
+  s.pad(strings, { center: 64, size: 4, vel: 58 });
+  const piano = s.track("piano", "chords", PATCH.piano, { volume: 84, reverb: 60 });
+  s.comp(piano, { four: "x...x...x...x..x" }, { center: 60, size: 3, vel: 74 });
+  const bass = s.track("bass", "bass", PATCH.fingerBass, { volume: 102 });
+  s.bass(bass, { four: "R..R5...R..R8..A" }, { center: 40, vel: 96 });
+  const kit = s.track("drums", "drums", PATCH.kitStandard, { reverb: 60, volume: 88 });
+  s.drums(
+    kit,
+    { four: { [D.kick]: "x......xx.......", [D.snare]: "x...x...x...x...", [D.tambourine]: "....x.......x...", [D.closedHat]: "x.x.x.x.x.x.x.x." } },
+    { crash: false },
+  );
+  return s.finish();
+}
+
+/** The musette as a reel: a real bagpipe drone at last, tin whistle and fiddle on the tune, bouzouki strums and a bodhrán. */
+function celticReel(song: Song, label: string) {
+  const bpm = 112;
+  const s = new Studio(song, "remix", label, { bpm, policy: "four", introBars: 2, passes: 2, timeScale: scaleFor(bpm, naturalBpm(song, "four")) });
+  const whistle = s.track("whistle", "melody", PATCH.whistle, { reverb: 70, volume: 100, name: "Tin whistle" });
+  s.lead(whistle, { vel: 100, articulation: 0.85, ornament: "grace" });
+  const fiddle = s.track("fiddle", "counter", PATCH.fiddle, { volume: 80, reverb: 60, pan: 90 });
+  s.lead(fiddle, { vel: 80, articulation: 0.8, octave: -1, passes: [1] });
+  const drone = s.track("bagpipe drone", "pad", BAGPIPE, { volume: 70, reverb: 80, name: "Bagpipe drone" });
+  for (const bar of s.barsIn(["intro", "main"])) {
+    // The tonic and its fifth, held: the drone a musette imitates.
+    const tonic = nearestWithPc(song.tonicPc, 50);
+    s.add(drone, bar.start, bar.len, tonic, 70);
+    s.add(drone, bar.start, bar.len, tonic + 7, 62);
+  }
+  const strum = s.track("bouzouki", "chords", PATCH.steelGuitar, { volume: 80, pan: 36, reverb: 50, name: "Bouzouki" });
+  s.comp(strum, { four: "x.xx.xx.x.xx.xx." }, { center: 60, size: 3, vel: 72 });
+  const bass = s.track("bass", "bass", PATCH.acousticBass, { volume: 92 });
+  s.bass(bass, { four: "R.......5......." }, { center: 40, vel: 90 });
+  const bodhran = s.track("bodhran", "drums", PATCH.kitStandard, { reverb: 40, name: "Bodhrán" });
+  s.drums(bodhran, { four: { [D.lowTom]: "X..x..x.X..x..x.", [D.rim]: "...o.......o...." } }, { crash: false });
+  return s.finish();
+}
+
+/** General MIDI's bagpipe, used only for the drone. */
+const BAGPIPE: Patch = { name: "Bagpipe", family: "woodwind", program: 109 };

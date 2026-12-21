@@ -206,3 +206,69 @@ export function pianoLesson(song: Song): Arrangement {
   s.drums(tick, { four: { [D.woodHigh]: "X...x...x...x...", [D.woodLow]: "" } }, { crash: false, sections: ["intro", "main", "outro"] });
   return s.finish();
 }
+
+// ---------- William Tell: Rossini's orchestra, after his own scoring ----------
+
+/** The finale's sections that are hushed: the strings and a few winds, no brass or drums. */
+const HUSHED = /^(The galop|Clarinets and horns|Down through)/;
+
+/**
+ * The finale from bar 260 on, where the Original Score has no printed parts:
+ * our setting for Rossini's orchestra, with his habits. The first violins
+ * carry the tune, the winds double it when the whole orchestra plays, second
+ * violins, violas and horns keep the gallop going, and the brass, timpani,
+ * triangle, cymbals and bass drum join only in the loud sections. The tracks
+ * share the printed parts' names, so the same players carry on from the score.
+ */
+export function rossiniFinale(song: Song): Arrangement {
+  const s = keep(song, "Original Score (ours)", 0, 1.2);
+  const flutes = s.track("piccolo-flute", "counter", PATCH.flute, { name: "Piccolo & flute", pan: 74, reverb: 70 });
+  const oboes = s.track("oboes", "counter", PATCH.oboe, { name: "Oboes", pan: 62, reverb: 70 });
+  const clarinets = s.track("clarinets", "melody", PATCH.clarinet, { name: "Clarinets", pan: 54, reverb: 70 });
+  const bassoons = s.track("bassoons", "bass", PATCH.bassoon, { name: "Bassoons", pan: 70, reverb: 60 });
+  const horns = s.track("horns", "pad", PATCH.horns, { name: "Horns", pan: 40, reverb: 70 });
+  const trumpets = s.track("trumpets", "melody", PATCH.trumpet, { name: "Trumpets", pan: 56, volume: 88, reverb: 60 });
+  const trombones = s.track("trombones", "chords", PATCH.trombone, { name: "Trombones", pan: 84, volume: 90, reverb: 60 });
+  const timpani = s.track("timpani", "perc", PATCH.timpani, { name: "Timpani", pan: 64, reverb: 70 });
+  const drums = s.track("triangle-cymbals-bass-drum", "drums", PATCH.kitOrchestra, { name: "Triangle, cymbals & bass drum", pan: 64, volume: 84, reverb: 60 });
+  const firsts = s.track("first-violins", "melody", PATCH.violinsFast, { name: "First violins", pan: 30, reverb: 70 });
+  const seconds = s.track("second-violins", "chords", PATCH.violins2Fast, { name: "Second violins", pan: 48, reverb: 70 });
+  const violas = s.track("violas", "chords", PATCH.violasFast, { name: "Violas", pan: 80, reverb: 70 });
+  const cellos = s.track("cellos", "bass", PATCH.celliFast, { name: "Cellos", pan: 92, reverb: 70 });
+  const basses = s.track("double-basses", "bass", PATCH.contrabass, { name: "Double basses", pan: 100, reverb: 70 });
+
+  const quiet = (beat: number) => HUSHED.test(sectionAt(s, beat).name);
+  const loud = (bar: { start: number }) => !quiet(bar.start);
+  const hushed = (bar: { start: number }) => quiet(bar.start);
+  const episode = (name: string) => /^Clarinets and horns/.test(name);
+
+  // The tune: violins always; in the episode the clarinets and horns have it; the winds double it when it's loud.
+  leadRouted(s, (name) => {
+    if (episode(name)) return [{ track: clarinets, vel: 62 }, { track: horns, vel: 54 }];
+    if (HUSHED.test(name)) return [{ track: firsts, vel: 58 }, { track: clarinets, vel: 50 }];
+    return [{ track: firsts, vel: 104 }, { track: flutes, octave: 1, vel: 88, articulation: 0.8 }, { track: oboes, vel: 84, articulation: 0.85 }];
+  });
+
+  // The gallop: an eighth and two sixteenths on every beat.
+  const gallop = { two: "x.xxx.xx" };
+  s.comp(seconds, gallop, { center: 62, size: 2, vel: 82, when: loud });
+  s.comp(seconds, gallop, { center: 60, size: 2, vel: 52, when: hushed });
+  s.comp(violas, gallop, { center: 55, size: 2, vel: 78, when: loud });
+  s.comp(violas, gallop, { center: 55, size: 2, vel: 50, when: hushed });
+  s.comp(horns, gallop, { center: 58, size: 2, vel: 80, when: loud });
+  s.comp(trumpets, gallop, { center: 66, size: 2, vel: 84, when: loud });
+  s.comp(trombones, { two: "x...x..." }, { center: 52, size: 3, vel: 86, when: loud });
+  s.bass(bassoons, { two: "R.RRR.RR" }, { center: 45, vel: 80, when: loud });
+  s.bass(cellos, { two: "R.RRR.RR" }, { center: 45, vel: 92, when: loud });
+  s.bass(cellos, { two: "R...R..." }, { center: 45, vel: 54, when: hushed });
+  s.bass(basses, { two: "R...R..." }, { center: 36, vel: 96, when: loud });
+  s.bass(basses, { two: "R...R..." }, { center: 36, vel: 50, when: hushed });
+  s.drums(drums, { two: { [D.triangle]: "x...x...", [D.crash2]: "x...x...", [D.bassDrum]: "x...x..." } }, { crash: false, when: loud, vel: 0.8 });
+  for (const bar of s.barsIn(["main"])) {
+    if (!loud(bar)) continue;
+    const root = nearestWithPc(s.chordAt(bar.start).root, 45);
+    s.add(timpani, bar.start, 0.4, root, 92);
+    s.add(timpani, bar.start + 1, 0.4, root, 84);
+  }
+  return s.finish();
+}

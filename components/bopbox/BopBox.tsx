@@ -7,6 +7,8 @@ import type { Arrangement } from "@/lib/music/arrange/types";
 import { BopEngine } from "@/lib/music/engine";
 import { loadOriginal, originalFor, originalReady, subscribeOriginal } from "@/lib/music/original";
 import { heardToTheEnd, listened } from "@/lib/music/badges";
+import { LISTINGS, listingById, type ListingId } from "@/lib/music/listings/programs";
+import { listingArrangement } from "@/lib/music/listings/run";
 import { musicManifest } from "@/lib/music/manifest";
 import { bopStore, setBopPrefs, useBopPrefs, type BopPrefs } from "@/lib/music/prefs";
 import { measureAt, type SongVersion } from "@/lib/music/score";
@@ -26,6 +28,7 @@ import { FallingView } from "./views/FallingView";
 import { SheetView } from "./views/SheetView";
 import { StageView } from "./views/StageView";
 import { LiveView } from "./live/LiveView";
+import { ListingScreen } from "./views/ListingScreen";
 import styles from "./BopBox.module.css";
 
 type ViewId = "sheet" | "falling" | "angka" | "stage" | "live";
@@ -49,7 +52,7 @@ export type Clock = {
 
 const SHORTCUTS = [
   { keys: "Space", does: "Play and pause" },
-  { keys: "A–L", does: "Pick a tune" },
+  { keys: "A–N, P", does: "Pick a tune" },
   { keys: "1–0  =  -  [  ]", does: "Pick a style" },
   { keys: "O", does: "1981 excerpt or the full piece" },
   { keys: "V", does: "Switch the view" },
@@ -88,6 +91,9 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
   const [loop, setLoop] = useState(false);
   const [muted, setMuted] = useState<Set<string>>(() => new Set());
   const [position, setPosition] = useState(0);
+  // A BASIC listing playing as it ran, instead of a tune in a style.
+  const [listingId, setListingId] = useState<ListingId | null>(null);
+  const listing = listingId ? listingById(listingId) : null;
 
   const prefs = useBopPrefs();
   const version: SongVersion = hasFull(songId) ? prefs.version : "short";
@@ -102,7 +108,10 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
   useEffect(() => {
     if (styleId === "original") void loadOriginal(songId);
   }, [styleId, songId]);
-  const arrangement = useMemo(() => arrange(songId, playedStyle, instrument, version), [songId, playedStyle, instrument, version]);
+  const arrangement = useMemo(
+    () => (listingId ? listingArrangement(listingId) : arrange(songId, playedStyle, instrument, version)),
+    [listingId, songId, playedStyle, instrument, version],
+  );
   // How long each version runs in this style, for the switch's labels.
   const lengths = useMemo(() => {
     const seconds = (v: SongVersion) => {
@@ -111,16 +120,18 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
     };
     return { short: seconds("short"), full: hasFull(songId) ? seconds("full") : null };
   }, [songId, playedStyle, instrument]);
-  const range = useMemo<[number, number]>(() => (styleId === "pc81" ? [59, 84] : keyboardRange(arrangement)), [arrangement, styleId]);
+  const range = useMemo<[number, number]>(() => (styleId === "pc81" && !listingId ? [59, 84] : keyboardRange(arrangement)), [arrangement, styleId, listingId]);
 
   const engineRef = useRef<BopEngine | null>(null);
   const loadedRef = useRef<Arrangement | null>(null);
   const playingRef = useRef(false);
   const arrangementRef = useRef(arrangement);
+  const songIdRef = useRef(songId);
   const loopRef = useRef(false);
 
   useEffect(() => {
     arrangementRef.current = arrangement;
+    songIdRef.current = songId;
     playingRef.current = playing;
   });
 
@@ -195,10 +206,10 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
     loopRef.current = loop;
   }, [loop]);
 
-  // Whatever plays counts: a new tune or a new style while the music runs is another listen.
+  // Whatever plays counts: a new tune or a new style while the music runs is another listen. A listing is neither.
   useEffect(() => {
-    if (playing) earn((record) => listened(record, arrangement.songId, arrangement.styleId as StyleId));
-  }, [playing, arrangement.songId, arrangement.styleId]);
+    if (playing && !listingId) earn((record) => listened(record, arrangement.songId, arrangement.styleId as StyleId));
+  }, [playing, listingId, arrangement.songId, arrangement.styleId]);
 
   // A slow clock for text and the scrubber; the visuals run their own animation frames.
   useEffect(() => {
@@ -237,7 +248,25 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
   }, []);
 
   const pickSong = useCallback((id: string) => {
+    setListingId(null);
     setSongId(id);
+    setMuted((current) => {
+      current.forEach((trackId) => engineRef.current?.setMuted(trackId, false));
+      return new Set();
+    });
+  }, []);
+
+  // Choosing a style leaves a listing for the band.
+  const chooseStyle = useCallback(
+    (id: StyleId) => {
+      setListingId(null);
+      setStyleId(id);
+    },
+    [setStyleId],
+  );
+
+  const openListing = useCallback((id: ListingId) => {
+    setListingId(id);
     setMuted((current) => {
       current.forEach((trackId) => engineRef.current?.setMuted(trackId, false));
       return new Set();
@@ -258,9 +287,9 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
         return pickSong(songMatch.id);
       }
       const styleMatch = STYLES.find((s) => s.key === event.key);
-      if (styleMatch && !(styleMatch.id === "original" && !originalFor(arrangementRef.current.songId))) {
+      if (styleMatch && !(styleMatch.id === "original" && !originalFor(songIdRef.current))) {
         event.preventDefault();
-        return setStyleId(styleMatch.id);
+        return chooseStyle(styleMatch.id);
       }
       if (key === "O") {
         event.preventDefault();
@@ -283,7 +312,7 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [pickSong, prefs.version, seek, setStyleId, togglePlay]);
+  }, [pickSong, prefs.version, seek, chooseStyle, togglePlay]);
 
   const style = STYLES.find((s) => s.id === styleId)!;
   const remix = remixInfo(songId);
@@ -306,7 +335,7 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
           <div className={styles.studio}>
             <aside className={styles.tracks} aria-label="Tunes">
               <h2 className={styles.panelTitle}>
-                Tunes <kbd>A</kbd>–<kbd>L</kbd>
+                Tunes <kbd>A</kbd>–<kbd>N</kbd> <kbd>P</kbd>
               </h2>
               <ol className={styles.trackList}>
                 {songs.map((s) => (
@@ -314,7 +343,7 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
                     <button
                       type="button"
                       className={styles.track}
-                      aria-pressed={s.id === songId}
+                      aria-pressed={s.id === songId && !listing}
                       style={{ "--tune": s.color } as React.CSSProperties}
                       onClick={() => pickSong(s.id)}
                     >
@@ -327,27 +356,53 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
                   </li>
                 ))}
               </ol>
+              <h2 className={styles.panelTitle}>The listings</h2>
+              <ul className={styles.listingList}>
+                {LISTINGS.map((l) => (
+                  <li key={l.id}>
+                    <button type="button" className={styles.listing} aria-pressed={l.id === listingId} onClick={() => openListing(l.id)}>
+                      <span className={styles.listingFile}>{l.file}</span>
+                      <span className={styles.listingTunes}>{l.parts.map((part) => songById(part.songId).title).join(", then ")}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             </aside>
 
             <section className={styles.stage} aria-label="Now playing">
               <div className={styles.nowPlaying}>
-                <div>
-                  <p className={styles.kicker}>
-                    <span className={styles.styleChip}>
-                      <StyleIcon style={standIn ? "orchestra" : styleId} size={16} /> {styleName}
-                    </span>
-                    <span className={styles.meta}>
-                      {sectionName && `${sectionName} · `}
-                      {here.meter.top}/{here.meter.bottom} ·{" "}
-                      {styleId === "pc81" ? "timed in 1/18.2 s ticks" : `${Math.round(bpmAt(arrangement.tempos, position) * rate)} BPM`}
-                    </span>
-                  </p>
-                  <h1 className={styles.songTitle}>{song.title}</h1>
-                  <p className={styles.songAbout}>
-                    <strong>{song.composer}.</strong> {about}
-                  </p>
-                </div>
-                <div className={styles.versions} role="radiogroup" aria-label="Length">
+                {listing ? (
+                  <div>
+                    <p className={styles.kicker}>
+                      <span className={styles.styleChip}>
+                        <StyleIcon style="pc81" size={16} /> GW-BASIC, as it ran
+                      </span>
+                      <span className={styles.meta}>PLAY · timed in 1/400 s</span>
+                    </p>
+                    <h1 className={styles.songTitle}>{listing.file}</h1>
+                    <p className={styles.songAbout}>
+                      <strong>{listing.credit}.</strong> {listing.about}
+                    </p>
+                  </div>
+                ) : (
+                  <div>
+                    <p className={styles.kicker}>
+                      <span className={styles.styleChip}>
+                        <StyleIcon style={standIn ? "orchestra" : styleId} size={16} /> {styleName}
+                      </span>
+                      <span className={styles.meta}>
+                        {sectionName && `${sectionName} · `}
+                        {here.meter.top}/{here.meter.bottom} ·{" "}
+                        {styleId === "pc81" ? "timed in 1/18.2 s ticks" : `${Math.round(bpmAt(arrangement.tempos, position) * rate)} BPM`}
+                      </span>
+                    </p>
+                    <h1 className={styles.songTitle}>{song.title}</h1>
+                    <p className={styles.songAbout}>
+                      <strong>{song.composer}.</strong> {about}
+                    </p>
+                  </div>
+                )}
+                <div className={styles.versions} role="radiogroup" aria-label="Length" hidden={!!listing}>
                   {(["short", "full"] as const).map((v) => (
                     <button
                       key={v}
@@ -366,26 +421,36 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
                 </div>
               </div>
 
-              <div className={styles.viewTabs} role="tablist" aria-label="View">
-                {VIEWS.map((v) => (
-                  <button key={v.id} type="button" role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)} title={v.hint}>
-                    {v.label}
+              {listing ? (
+                <div className={styles.viewTabs}>
+                  <button type="button" onClick={() => setListingId(null)}>
+                    ← Back to the band
                   </button>
-                ))}
-                <span className={styles.viewHint}>
-                  <kbd>V</kbd> switches
-                </span>
-              </div>
+                  <span className={styles.viewHint}>The program&apos;s own screen and strings</span>
+                </div>
+              ) : (
+                <div className={styles.viewTabs} role="tablist" aria-label="View">
+                  {VIEWS.map((v) => (
+                    <button key={v.id} type="button" role="tab" aria-selected={view === v.id} onClick={() => setView(v.id)} title={v.hint}>
+                      {v.label}
+                    </button>
+                  ))}
+                  <span className={styles.viewHint}>
+                    <kbd>V</kbd> switches
+                  </span>
+                </div>
+              )}
 
               <div className={styles.viewport}>
-                {view === "sheet" && <SheetView song={song} clock={clock} />}
-                {view === "falling" && <FallingView arrangement={arrangement} clock={clock} range={range} muted={muted} />}
-                {view === "angka" && <AngkaView song={song} clock={clock} />}
-                {view === "stage" && <StageView arrangement={arrangement} clock={clock} muted={muted} onToggle={toggleMute} />}
-                {view === "live" && <LiveView arrangement={arrangement} clock={clock} muted={muted} onToggle={toggleMute} instrument={instrument} playing={playing} />}
+                {listing && <ListingScreen listing={listing} clock={clock} />}
+                {!listing && view === "sheet" && <SheetView song={song} clock={clock} />}
+                {!listing && view === "falling" && <FallingView arrangement={arrangement} clock={clock} range={range} muted={muted} />}
+                {!listing && view === "angka" && <AngkaView song={song} clock={clock} />}
+                {!listing && view === "stage" && <StageView arrangement={arrangement} clock={clock} muted={muted} onToggle={toggleMute} />}
+                {!listing && view === "live" && <LiveView arrangement={arrangement} clock={clock} muted={muted} onToggle={toggleMute} instrument={instrument} playing={playing} />}
               </div>
 
-              <Keyboard arrangement={arrangement} clock={clock} range={range} muted={muted} engine={engineRef} vintage={styleId === "pc81"} />
+              <Keyboard arrangement={arrangement} clock={clock} range={range} muted={muted} engine={engineRef} vintage={styleId === "pc81" || !!listing} />
             </section>
 
             <aside className={styles.controls} aria-label="Styles">
@@ -402,7 +467,7 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
                     aria-pressed={s.id === styleId}
                     disabled={s.id === "original" && !score}
                     title={s.id === "original" && !score ? "No score for this tune yet" : undefined}
-                    onClick={() => setStyleId(s.id)}
+                    onClick={() => chooseStyle(s.id)}
                   >
                     <StyleIcon style={s.id} size={24} className={styles.styleIcon} />
                     <span className={styles.styleName}>{s.id === "remix" ? `AI Remix` : s.name}</span>
@@ -457,7 +522,7 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
             rate={rate}
             loop={loop}
             engine={engineRef}
-            fileName={`${song.title}${version === "full" ? " (full)" : ""} (${styleName})`}
+            fileName={listing ? `${listing.file} (GW-BASIC)` : `${song.title}${version === "full" ? " (full)" : ""} (${styleName})`}
             onToggle={togglePlay}
             onSeek={seek}
             onRate={setRate}

@@ -58,6 +58,8 @@ export function playerFor(cues: TrackCues[], look: Look, seat: Seat, venue: Venu
       return new MalletPlayer(lead, look, seat, MALLETS[track.patch.program] ?? "glockenspiel");
     case "piano":
       return venue.grand ? new GrandPianist(cues, look, seat) : new Keyboardist(cues, look, seat, "stage");
+    case "harpsichord":
+      return new GrandPianist(cues, look, seat, "harpsichord");
     case "organ":
       return new Keyboardist(cues, look, seat, "organ");
     case "synth":
@@ -85,6 +87,6 @@ export function playerFor(cues: TrackCues[], look: Look, seat: Seat, venue: Venu
 
 /** How wide a player needs to be on stage. */
 export function widthOf(role: Role) {
-  const widths: Partial<Record<Role, number>> = { bass: 48, harp: 74, piano: 112, koto: 124, timpani: 96, drumkit: 84, mallets: 96, guitar: 60, plucked: 56, bassGuitar: 60, accordion: 60 };
+  const widths: Partial<Record<Role, number>> = { bass: 48, harp: 74, piano: 112, harpsichord: 112, koto: 124, timpani: 96, drumkit: 84, mallets: 96, guitar: 60, plucked: 56, bassGuitar: 60, accordion: 60 };
   return widths[role] ?? 54;
 }

@@ -153,6 +153,59 @@
   white-space: nowrap;
 }
 
+/* ---------- The listings: the three BASIC programs, played as they ran ---------- */
+
+.listingList {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 8px;
+  list-style: none;
+}
+
+.listing {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  transition: background 160ms, transform 160ms;
+}
+
+.listing:hover {
+  background: var(--surface);
+  transform: translateX(3px);
+}
+
+/* Picked, it takes the colours of a CGA screen: white and grey on blue. */
+.listing[aria-pressed="true"] {
+  border-style: solid;
+  border-color: #0000aa;
+  background: #0000aa;
+  color: #ffffff;
+  box-shadow: var(--lift);
+}
+
+.listingFile {
+  font: 700 13px/1.25 var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.listingTunes {
+  font-size: 12px;
+  color: var(--ink-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.listing[aria-pressed="true"] .listingTunes {
+  color: #aaaaaa;
+}
+
 /* ---------- Stage: the centre panel, in stage colours for dark and light ---------- */
 
 .stage {
@@ -659,6 +712,10 @@
   .trackList li {
     flex: 0 0 auto;
     scroll-snap-align: start;
+  }
+
+  .listingList {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .track {

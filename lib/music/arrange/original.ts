@@ -80,6 +80,7 @@ export function placements(full: Song, score: ComposerScore, data: ScoreData) {
     throw new Error(`${full.id}: the score maps ${score.form.length} form entries, the full version has ${full.sections.length}`);
   }
   score.form.forEach((spec, entry) => {
+    if (spec === null) return;
     const start = full.sections[entry].at;
     const end = full.sections[entry + 1]?.at ?? full.length;
     let at = start;
@@ -176,10 +177,14 @@ export function originalScore(song: Song, full: Song, score: ComposerScore, data
   const parsed = parse(data);
   const { list } = placements(full, score, data);
   const short = song.version === "short";
-  const align = short ? alignShort(song, full) : { offset: 0, shift: 0, scale: 1 };
+  const align = short && !score.excerpt ? alignShort(song, full) : { offset: 0, shift: 0, scale: 1 };
   // Stretches of the full score behind the version being played: all of it, or the 1981 excerpt
   // bar by bar (the 1981 program sometimes shortened or repeated a bar).
-  const segments = short ? excerptSegments(song, full, align) : [{ at: 0, end: song.length, fullAt: 0, scale: 1, jump: false }];
+  const segments = !short
+    ? [{ at: 0, end: song.length, fullAt: 0, scale: 1, jump: false }]
+    : score.excerpt
+      ? statedSegments(song, score.excerpt, list)
+      : excerptSegments(song, full, align);
   const s = new Studio(song, "original", "Original Score", {
     bpm: song.bpm,
     policy: "keep",
@@ -244,8 +249,54 @@ export function originalScore(song: Song, full: Song, score: ComposerScore, data
       s.add(track, from, len, e.pitch, e.vel);
     }
   }
+  if (score.fallback) mergeFallback(s, score.fallback(song), coveredSpans(score, full, segments, short));
   const arrangement = s.finish();
-  return { ...arrangement, label: score.kind === "composer" ? "Original Score" : "Original Score (ours)" };
+  return { ...arrangement, label: score.fallback ? "Original Score, then ours" : "Original Score" };
+}
+
+/** Song beats the printed parts cover, in the version being played. */
+function coveredSpans(score: ComposerScore, full: Song, segments: { at: number; end: number; fullAt: number; scale: number }[], short: boolean) {
+  const inFull = score.form.flatMap((spec, entry) => (spec === null ? [] : [{ from: full.sections[entry].at, to: full.sections[entry + 1]?.at ?? full.length }]));
+  if (!short) return inFull;
+  // A 1981 bar is covered when the stretch of the full score behind it is.
+  return segments
+    .filter((g) => inFull.some((c) => g.fullAt >= c.from - 1e-6 && g.fullAt + (g.end - g.at) * g.scale <= c.to + 1e-6))
+    .map((g) => ({ from: g.at, to: g.end }));
+}
+
+/**
+ * Hands the uncovered stretches to our own setting. Its tracks carry the same
+ * names as the printed parts, so the same players carry on where the score stops.
+ */
+function mergeFallback(s: Studio, ours: Arrangement, covered: { from: number; to: number }[]) {
+  const isCovered = (beat: number) => {
+    const songBeat = ours.toSongBeat(beat);
+    return songBeat !== null && covered.some((c) => songBeat >= c.from - 1e-6 && songBeat < c.to - 1e-6);
+  };
+  for (const track of ours.tracks) {
+    const notes = track.notes.filter((n) => !isCovered(n.at));
+    if (!notes.length) continue;
+    const existing = s.tracks.find((t) => t.id === track.id);
+    if (existing) existing.notes.push(...notes);
+    else s.tracks.push({ ...track, notes });
+  }
+}
+
+/** The 1981 tune's bars from the printed bars it names, in order: "1-6,15-16" plays bars 15 and 16 as its 7 and 8. */
+function statedSegments(short: Song, excerpt: string, list: Placement[]) {
+  const printed = barsOf(excerpt);
+  const segments: { at: number; end: number; fullAt: number; scale: number; jump: boolean }[] = [];
+  short.measures.forEach((m, i) => {
+    const place = list.find((p) => p.bar === printed[i]);
+    if (!place) throw new Error(`${short.id}: the 1981 tune's bar ${i + 1} names printed bar ${printed[i]}, which the form never plays`);
+    const last = segments[segments.length - 1];
+    if (last && Math.abs(last.fullAt + (last.end - last.at) - place.at) < 1e-6) last.end = m.at + m.len;
+    else {
+      if (last) last.jump = true;
+      segments.push({ at: m.at, end: m.at + m.len, fullAt: place.at, scale: 1, jump: false });
+    }
+  });
+  return segments;
 }
 
 /**

@@ -34,7 +34,14 @@ export type Patch = {
   drums?: boolean;
 };
 
-export type ArrNote = { at: number; dur: number; pitch: number; vel: number };
+export type ArrNote = {
+  at: number;
+  dur: number;
+  pitch: number;
+  vel: number;
+  /** The exact frequency, when the source worked out its own (a GW-BASIC listing's PLAY); otherwise it follows from the pitch. */
+  hz?: number;
+};
 
 export type Automation =
   | { at: number; kind: "cc"; cc: number; value: number }

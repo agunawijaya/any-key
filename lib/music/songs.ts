@@ -1,10 +1,14 @@
 import { FULL_SOURCES } from "./full";
+import { MINUET_A, MINUET_A_CHORDS } from "./full/minuetG";
+import { MUSETTE_A, MUSETTE_A_CHORDS } from "./full/musette";
+import { TELL_SHORT } from "./full/tell";
 import { compileFull, compileSong, type Song, type SongSource, type SongVersion } from "./score";
 
 /*
- * Eleven public-domain melodies, transcribed for this project from the
- * well-known tunes (not copied from the 1981 program's data). The letters
- * match the original menu, so pressing F still gets you the cockroach song.
+ * Fifteen public-domain melodies, transcribed for this project from the
+ * well-known tunes (not copied from the 1981 program's data). The eleven
+ * from 1981 keep their letters from the original menu, so pressing F still
+ * gets you the cockroach song.
  */
 const SOURCES: SongSource[] = [
   {
@@ -262,6 +266,62 @@ const SOURCES: SongSource[] = [
     character: "playful",
     ticksPerBeat: 4,
     color: "#f2c14e",
+  },
+  // Three music listings from the GW-BASIC years, added in prompt 13. O stays the length switch, so the third is P.
+  {
+    id: "tell",
+    letter: "M",
+    title: "William Tell Overture (Finale)",
+    composer: "Gioachino Rossini, 1829",
+    about: "Everyone's galloping-horses music: cartoons, westerns and a masked rider of the radio years all borrowed this finale, so it sounds like a chase long before you learn its name.",
+    meter: [2, 4],
+    bpm: 152,
+    doName: "E",
+    tonic: "E",
+    mode: "major",
+    pickup: 0,
+    melody: TELL_SHORT.melody,
+    chords: TELL_SHORT.chords,
+    character: "march",
+    ticksPerBeat: 4,
+    color: "#ff5a3c",
+  },
+  {
+    id: "minuetG",
+    letter: "N",
+    title: "Minuet in G",
+    composer: "Christian Petzold, c. 1725 (long credited to J. S. Bach)",
+    about: "The first “Bach” nearly every piano pupil learns, from the notebook he filled with his wife Anna Magdalena. Scholars later found its real author: Christian Petzold, an organist in Dresden.",
+    meter: [3, 4],
+    bpm: 120,
+    doName: "G",
+    tonic: "G",
+    mode: "major",
+    pickup: 0,
+    // The eight bars MENUET.BAS plays: the first six, then the close of the first half (bars 15 and 16).
+    melody: [...MINUET_A.slice(0, 6), ...MINUET_A.slice(14, 16)].join(" | "),
+    chords: [...MINUET_A_CHORDS.slice(0, 6), ...MINUET_A_CHORDS.slice(14, 16)].join(" | "),
+    character: "dance",
+    ticksPerBeat: 6,
+    color: "#3fcf8e",
+  },
+  {
+    id: "musette",
+    letter: "P",
+    title: "Musette in D",
+    composer: "Anonymous, Notebook for Anna Magdalena Bach, 1725",
+    about: "A musette is a little French bagpipe, and this piece pretends to be one: the left hand leaps on a droning D while the right hand dances over it.",
+    meter: [2, 4],
+    bpm: 100,
+    doName: "D",
+    tonic: "D",
+    mode: "major",
+    pickup: 0,
+    melody: MUSETTE_A,
+    chords: MUSETTE_A_CHORDS,
+    character: "playful",
+    ticksPerBeat: 6,
+    color: "#d39a52",
   },
 ];
 

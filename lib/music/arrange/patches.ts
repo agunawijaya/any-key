@@ -7,6 +7,7 @@ const kit = (name: string, program: number): Patch => ({ name, family: "drums", 
 export const PATCH = {
   piano: p("Grand piano", "keys", 0),
   brightPiano: p("Bright piano", "keys", 1),
+  harpsichord: p("Harpsichord", "keys", 6),
   rhodes: p("Electric piano", "keys", 4),
   musicBox: p("Music box", "musicbox", 10),
   vibes: p("Vibraphone", "mallets", 11),

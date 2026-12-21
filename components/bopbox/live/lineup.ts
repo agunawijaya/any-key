@@ -7,6 +7,7 @@ import { DangdutStage } from "./shows/dangdut";
 import { DjBooth } from "./shows/djBooth";
 import { JazzClub } from "./shows/jazz";
 import { KeroncongStage } from "./shows/keroncong";
+import { harpsichordOnly, MusicRoom } from "./shows/musicRoom";
 import { Pc5150 } from "./shows/pc5150";
 import { PianoCam } from "./shows/pianoCam";
 import { PopStage } from "./shows/pop";
@@ -21,7 +22,7 @@ export type ShowOptions = { styleId: StyleId; instrument: SoloInstrumentId };
 /** Who performs each style, and where. */
 const SHOWS: Record<StyleId, (perf: Performance, options: ShowOptions) => Show> = {
   orchestra: (perf) => new Concert(perf),
-  original: (perf) => new Concert(perf),
+  original: (perf) => (harpsichordOnly(perf) ? new MusicRoom(perf) : new Concert(perf)),
   pop: (perf) => new PopStage(perf),
   jazz: (perf) => new JazzClub(perf),
   dangdut: (perf) => new DangdutStage(perf),

@@ -46,9 +46,17 @@ export type ComposerScore = ScoreInfo & {
   parts: PartSpec[];
   /**
    * The printed bars behind each entry of the full version's form, in order:
-   * "1-4", "5-19,21", "40-54,56". Repeats and endings follow the form.
+   * "1-4", "5-19,21", "40-54,56". Repeats and endings follow the form. null
+   * marks an entry with no printed parts, which `fallback` plays instead.
    */
-  form: string[];
+  form: (string | null)[];
+  /**
+   * The printed bars behind the 1981 tune, when it was stitched together from
+   * different places ("1-6,15-16"); without it the excerpt is found by matching notes.
+   */
+  excerpt?: string;
+  /** Our own setting, for the entries of the form the printed parts don't cover. */
+  fallback?: (song: Song) => Arrangement;
   /** Performance directions per form entry: parts that sit out, a dynamic to start from. */
   directions?: Record<number, { tacet?: string[]; dynamic?: string }>;
   /** Scales every track's volume: a full band at ff needs less than a classical orchestra. */

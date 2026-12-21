@@ -17,7 +17,8 @@ import { seatedLegs, SEATED_FLOOR } from "./strings";
  * it, so the low notes are on the player's left, our right.
  *
  * One player can carry two tracks: the Original Score writes some piano
- * parts as a right-hand and a left-hand track.
+ * parts as a right-hand and a left-hand track. The same player sits at a
+ * harpsichord for the Notebook pieces, each hand on its own voice.
  */
 
 const KEY_STEP = 0.62;
@@ -44,7 +45,16 @@ function handsFor(tracks: TrackCues[], keyU: (pitch: number) => number): Hands {
 
 const playingNow = (hand: HandNow, t: number) => hand.down.length > 0 || (!!hand.next && hand.next.t - t < 2.5);
 
-/** A pianist at a grand piano, lid up, seen from the audience's left. */
+/** What the seated keyboard player sits at. */
+export type GrandModel = "grand" | "harpsichord";
+
+const WALNUT = "#6e4126";
+const WALNUT_LIT = "#a2683e";
+const GILT = "#d8b45a";
+const EBONY = "#1a1410";
+const BONE = "#efe4c8";
+
+/** A pianist at a grand piano, lid up, seen from the audience's left; or a harpsichordist, sitting up straighter. */
 export class GrandPianist implements Player {
   readonly ids: string[];
   readonly label: string;
@@ -58,9 +68,10 @@ export class GrandPianist implements Player {
     tracks: TrackCues[],
     private look: Look,
     seat: Seat,
+    private model: GrandModel = "grand",
   ) {
     this.ids = tracks.map((c) => c.track.id);
-    this.label = tracks.length > 1 ? "Piano" : tracks[0].track.name;
+    this.label = tracks.length > 1 ? (model === "harpsichord" ? "Harpsichord" : "Piano") : tracks[0].track.name;
     this.seat = seat;
     this.hands = handsFor(tracks, (p) => (p - 21) * KEY_STEP);
   }
@@ -80,8 +91,10 @@ export class GrandPianist implements Player {
     const reach = (hand: HandNow, rest: Pt) => (!muted && playingNow(hand, t) ? add(this.key(hand.centre), pt(-2, -2 - hand.lift * 4)) : rest);
     const r = reach(right, pt(4, -8));
     const l = reach(left, pt(6, -10));
+    // A harpsichordist sits tall: the touch is in the fingers, not the weight of the arms.
+    const lean = this.model === "harpsichord" ? 0.07 : 0.14;
     fig.set({
-      lean: 0.14 + (muted ? 0 : Math.sin(wall * 0.8 + this.seat.phase) * 0.02),
+      lean: lean + (muted ? 0 : Math.sin(wall * 0.8 + this.seat.phase) * 0.02),
       face: 0.62,
       head: { tilt: 0.05, nod: 0.35, eyes: blinking(wall, this.seat.phase) ? "closed" : "half", mouth: 0 },
       arms: { left: { hand: l, elbow: "down", grip: "relaxed" }, right: { hand: r, elbow: "down", grip: "relaxed" } },
@@ -94,8 +107,56 @@ export class GrandPianist implements Player {
     fig.legs();
     fig.torso();
     fig.head();
-    this.piano(p, muted ? [] : [...right.down, ...left.down].map((d) => d.x));
+    const pressed = muted ? [] : [...right.down, ...left.down].map((d) => d.x);
+    if (this.model === "harpsichord") this.harpsichord(p, pressed);
+    else this.piano(p, pressed);
     fig.arm("right");
+  }
+
+  /**
+   * A French-style harpsichord: a walnut case with a gilt band, its lid propped
+   * open to show a painted landscape, two keyboards with black naturals and
+   * bone sharps, on a stand of turned legs.
+   */
+  private harpsichord(p: Painter, pressed: number[]) {
+    // The lid, open: its underside is painted with a sky and hills, as the old makers did.
+    const lid = poly([pt(26, -26), pt(80, -36), pt(82, -48), pt(30, -62)]);
+    p.part(lid, WALNUT, { shade: false });
+    p.flat(poly([pt(28, -28), pt(78, -37), pt(79.5, -46), pt(31, -59)]), "#a9c9d6", 0.95);
+    p.flat(blob([pt(30, -34), pt(44, -40), pt(58, -38), pt(78, -42), pt(78, -37), pt(28, -28)], 0.5), "#7f9a5e", 0.95);
+    p.flat(ellipse(64, -50, 4, 1.4), "#f4efe4", 0.7);
+    p.line(poly([pt(30, -61), pt(81, -47)]), GILT, 0.6, 0.9);
+    p.line(poly([pt(56, -31), pt(58, -51)]), EBONY, 0.7);
+    // The case: straight spine, gently curving bentside, a gilt band round its rim.
+    p.part(blob([pt(6, -12), pt(26, -26), pt(62, -32), pt(84, -30), pt(86, -22), pt(66, -12), pt(20, -2)], 0.5), WALNUT);
+    p.line(poly([pt(8, -11), pt(64, -12.4), pt(84.5, -22)]), GILT, 0.7, 0.85);
+    p.line(poly([pt(20, -2.6), pt(64, -10.6)]), WALNUT_LIT, 0.5, 0.5);
+    // A stand of turned legs, each with a bulge halfway down.
+    for (const x of [12, 34, 56, 78]) {
+      p.part(roundRect(x - 1.1, -8, 2.2, SEATED_FLOOR + 8, 0.8), WALNUT, { rim: false });
+      p.part(ellipse(x, SEATED_FLOOR * 0.45, 2, 3), WALNUT_LIT, { rim: false, inkScale: 0.6 });
+    }
+    p.line(poly([pt(11, SEATED_FLOOR * 0.8), pt(79, SEATED_FLOOR * 0.8)]), WALNUT, 1);
+    // Music desk with a page.
+    p.part(poly([pt(16, -30), pt(30, -36), pt(30, -27), pt(16, -21)]), WALNUT, { inkScale: 0.6 });
+    p.part(poly([pt(18, -28.5), pt(27, -32.5), pt(27, -27.5), pt(18, -23.5)]), "#f4eee2", { rim: false, inkScale: 0.4 });
+    // Two keyboards on the slant, the upper one set back: black naturals, bone sharps, pressed keys lit.
+    for (const lift of [1.8, 0]) {
+      const off = pt(-0.5, -lift);
+      p.part(poly([add(pt(7, -8), off), add(pt(26, -21), off), add(pt(28, -20), off), add(pt(9, -6.6), off)]), EBONY, { inkScale: 0.6 });
+      for (let i = 0; i < 26; i++) {
+        if ([2, 6, 9, 13, 16, 20, 23].includes(i)) continue;
+        const a = add(lerp(pt(7.6, -7.6), pt(26, -20.6), i / 26), off);
+        p.part(poly([a, add(a, pt(0.5, -0.3)), add(a, pt(1.4, 0.6)), add(a, pt(0.9, 0.9))]), BONE, { shade: false, rim: false, ink: false });
+      }
+    }
+    // The key blocks at either end.
+    p.part(roundRect(5.4, -9.4, 2.4, 4, 0.6), WALNUT_LIT, { rim: false, inkScale: 0.5 });
+    p.part(poly([pt(26.4, -23.6), pt(28.6, -22.4), pt(28.6, -19.4), pt(26.4, -20.6)]), WALNUT_LIT, { rim: false, inkScale: 0.5 });
+    for (const x of pressed) {
+      const k = this.key(x);
+      p.flat(ellipse(k.x + 1, k.y + 0.6, 1.2, 0.5), GILT, 0.9);
+    }
   }
 
   private piano(p: Painter, pressed: number[]) {

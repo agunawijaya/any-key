@@ -364,7 +364,7 @@ class Pc81Speaker {
       const from = Math.max(note.at, this.startBeat);
       const start = this.startedAt + (from - this.startBeat) * secondsPerBeat;
       const stop = this.startedAt + (note.at + note.dur - this.startBeat) * secondsPerBeat;
-      this.voices.push(squareVoice(ctx, this.out, pc81Frequency(note.pitch), start, stop));
+      this.voices.push(squareVoice(ctx, this.out, note.hz ?? pc81Frequency(note.pitch), start, stop));
     }
     const remaining = (a.length - this.startBeat) * secondsPerBeat;
     window.clearTimeout(this.endTimer);
@@ -412,7 +412,7 @@ class Pc81Speaker {
     level.connect(ctx.destination);
     const secondsPerBeat = 60 / arrangement.bpm;
     for (const note of arrangement.tracks[0].notes) {
-      squareVoice(ctx, level, pc81Frequency(note.pitch), note.at * secondsPerBeat, (note.at + note.dur) * secondsPerBeat);
+      squareVoice(ctx, level, note.hz ?? pc81Frequency(note.pitch), note.at * secondsPerBeat, (note.at + note.dur) * secondsPerBeat);
     }
   }
 }

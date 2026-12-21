@@ -24,6 +24,7 @@ type Placed = { player: Player; row: number };
 /** Where each kind of player sits: row (0 front) and a left-to-right order. */
 const PLACES: Partial<Record<Role, { row: number; order: number }>> = {
   piano: { row: 0, order: 0 },
+  harpsichord: { row: 0, order: 0 },
   koto: { row: 0, order: 0.5 },
   violin: { row: 0, order: 1 },
   viola: { row: 0, order: 2 },
@@ -100,13 +101,14 @@ export class Concert extends Scene {
       const c = cast(cues.track);
       const place = PLACES[c.role] ?? (c.role === "handDrums" ? PLACES.tambourine : undefined);
       if (!place) continue;
-      // A piano written as a right-hand and a left-hand part is one pianist.
-      const sharing = c.role === "piano" ? desks.find((d) => d.role === "piano") : undefined;
+      // A keyboard part written for the right hand and the left hand is one player.
+      const keyboard = c.role === "piano" || c.role === "harpsichord";
+      const sharing = keyboard ? desks.find((d) => d.role === c.role) : undefined;
       if (sharing) {
         sharing.cues.push(cues);
         continue;
       }
-      const players = /metronome/i.test(cues.track.name) || ["piano", "harp", "timpani", "drumkit", "mallets", "koto"].includes(c.role) ? 1 : c.players;
+      const players = /metronome/i.test(cues.track.name) || ["piano", "harpsichord", "harp", "timpani", "drumkit", "mallets", "koto"].includes(c.role) ? 1 : c.players;
       desks.push({ cues: [cues], role: c.role, players, row: place.row, order: place.order + (c.pizzicato ? 0.5 : 0) });
     }
     desks.sort((a, b) => a.row - b.row || a.order - b.order);

@@ -1,5 +1,5 @@
 import { DRUM, PATCH } from "../arrange/patches";
-import { blueDanube, fifeAndDrum, kotoShakuhachi, mariachi, pianoLesson, quadrilleBand, violinAndPiano } from "./ours";
+import { blueDanube, fifeAndDrum, kotoShakuhachi, mariachi, pianoLesson, quadrilleBand, rossiniFinale, violinAndPiano } from "./ours";
 import type { OriginalScore } from "./types";
 
 /*
@@ -101,6 +101,63 @@ export const ORIGINAL_SCORES: OriginalScore[] = [
       7: { dynamic: "p", tacet: ["Trombones 1-2", "Bass Trombone", "Euphonium", "Oboes", "Cornet 1"] },
       9: { dynamic: "ff" },
     },
+  },
+  {
+    songId: "tell",
+    kind: "composer",
+    label: "Rossini’s orchestration, then ours",
+    credit:
+      "Rossini’s own orchestration of the trumpet call and the galop’s first statement, read from Max Wilkinson’s typeset full score (CC BY 3.0); from the turn to C-sharp minor on, our setting for his orchestra",
+    load: () => import("./data/tell").then((m) => m.data),
+    level: 0.85,
+    parts: [
+      { part: ["Piccolo", "Flute"], name: "Piccolo & flute", role: "counter", patch: PATCH.flute, pan: 74 },
+      { part: ["Oboes", "Cor anglais"], name: "Oboes", role: "counter", patch: PATCH.oboe, pan: 62 },
+      { part: "Clarinets", name: "Clarinets", role: "melody", patch: PATCH.clarinet, pan: 54 },
+      { part: "Bassoons", name: "Bassoons", role: "bass", patch: PATCH.bassoon, pan: 70 },
+      { part: ["Horns 1-2", "Horns 3-4"], name: "Horns", role: "pad", patch: PATCH.horns, pan: 40 },
+      { part: "Trumpets", name: "Trumpets", role: "melody", patch: PATCH.trumpet, pan: 56, volume: 92 },
+      { part: ["Trombones 1-2", "Trombone 3"], name: "Trombones", role: "chords", patch: PATCH.trombone, pan: 84, volume: 90 },
+      { part: "Timpani", name: "Timpani", role: "perc", patch: PATCH.timpani, pan: 64 },
+      // The finale's triangle, cymbals and bass drum share one percussion staff; the score writes the triangle as a C.
+      { part: "Triangle", name: "Triangle, cymbals & bass drum", role: "drums", patch: PATCH.kitOrchestra, drums: { 72: DRUM.triangle } },
+      { part: "Violins 1", name: "First violins", role: "melody", patch: PATCH.violinsFast, pan: 30 },
+      { part: "Violins 2", name: "Second violins", role: "chords", patch: PATCH.violins2Fast, pan: 48 },
+      { part: "Violas", name: "Violas", role: "chords", patch: PATCH.violasFast, pan: 80 },
+      { part: "Cellos", name: "Cellos", role: "bass", patch: PATCH.celliFast, pan: 92 },
+      { part: "Basses", name: "Double basses", role: "bass", patch: PATCH.contrabass, pan: 100 },
+    ],
+    // Printed parts for the call and the first galop (Rossini's bars 226–259); our setting from bar 260.
+    form: ["1-17", "18-34", null, null, null, null, null, null, null, null, null, null, null, null],
+    fallback: rossiniFinale,
+  },
+  {
+    songId: "minuetG",
+    kind: "composer",
+    label: "The Notebook, on a harpsichord",
+    credit: "Both hands as the 1725 Notebook has them (the Bach-Gesellschaft text, via the Mutopia Project, public domain), on a harpsichord, with the ornaments simplified",
+    load: () => import("./data/minuetG").then((m) => m.data),
+    gain: 3.6,
+    parts: [
+      { part: "Right hand", name: "Harpsichord, right hand", role: "melody", patch: PATCH.harpsichord, pan: 58, reverb: 50 },
+      { part: "Left hand", name: "Harpsichord, left hand", role: "bass", patch: PATCH.harpsichord, pan: 70, reverb: 50 },
+    ],
+    form: ["1-16", "1-16", "17-32", "17-32"],
+    // MENUET.BAS's eight bars: the first six, then the close of the first half.
+    excerpt: "1-6,15-16",
+  },
+  {
+    songId: "musette",
+    kind: "composer",
+    label: "The Notebook, on a harpsichord",
+    credit: "Both hands as the 1725 Notebook has them (the Bach-Gesellschaft text, via the Mutopia Project, public domain), on a harpsichord: the left hand is the drone",
+    load: () => import("./data/musette").then((m) => m.data),
+    gain: 3.6,
+    parts: [
+      { part: "Right hand", name: "Harpsichord, right hand", role: "melody", patch: PATCH.harpsichord, pan: 58, reverb: 50 },
+      { part: "Left hand", name: "Harpsichord, left hand", role: "bass", patch: PATCH.harpsichord, pan: 70, reverb: 50 },
+    ],
+    form: ["1-8", "1-8", "9-20", "9-20", "1-8"],
   },
   {
     songId: "blue",
