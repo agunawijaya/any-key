@@ -37,6 +37,16 @@ pit.
 - **The observer's map**: every fall of shot plotted with its round number, so the bracket shows.
 - **A painted Great War**: the gun and its crew, shell-scarred fields, a ruined farm, a church spire, an observation
   balloon and a spotter biplane; a grey overcast by day, star shells and gun flashes at night.
+- **Three more eras**, chosen in the game settings or from the pause menu in the middle of a game. They change the
+  look, the sound and the words, and never a shot:
+  - **Age of Sail**: a bronze gun on a coast of windmills and stone forts, round shot in a dotted arc, ships at
+    anchor in the harbour. The signaller on the church tower spells the report with two flags, and a brig that is
+    hit loses its mast. By night the harbour is lit by torches and the ships' lanterns.
+  - **The 1970s**, the decade the program was written: a self-propelled howitzer on a dusty plain, a radar mast for
+    a target, and a fire-direction computer that prints the observer's report on a green screen. In the dark the
+    observer watches through a white-hot thermal sight.
+  - **Toy Tabletop**: a spring cannon, peg soldiers and marshmallows on a play mat, with the room behind. Nothing
+    is destroyed: a block fort that is hit topples in slow motion, and its blocks bounce off the edge.
 - **Field Artillery**: four charges, an elevation and a line; real air, wind across the line of fire and real
   hills; an observer who says "Add 200. Left 50."; ten shoots, from a target behind a crest to a bridge dropped by
   night before a column crosses, with an enemy battery firing back on its own clock. Easy, Normal and Hard.

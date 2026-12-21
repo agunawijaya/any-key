@@ -69,7 +69,7 @@ export class FrontView {
 
   constructor(
     private canvas: HTMLCanvasElement,
-    readonly scenery: FrontScenery,
+    public scenery: FrontScenery,
     public camera: FrontCamera,
   ) {
     this.ctx = context(canvas);
@@ -100,6 +100,14 @@ export class FrontView {
     if (appearance === this.appearance) return;
     this.appearance = appearance;
     this.buffers.clear();
+  }
+
+  /** Another era's ground, sky and props for the same view: everything is painted again, and the shot sets its props again. */
+  setScenery(scenery: FrontScenery) {
+    if (scenery === this.scenery) return;
+    this.scenery = scenery;
+    this.buffers.clear();
+    this.propsSet = false;
   }
 
   /** Moves the observer: the ground is painted again from the new post and the props are set again. */

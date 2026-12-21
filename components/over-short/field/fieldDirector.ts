@@ -143,6 +143,9 @@ export class FieldDirector {
 
   setOptions(options: Partial<FieldDirectorOptions>) {
     this.options = { ...this.options, ...options };
+    // A change of era mid-game repaints the land; the engagement and whatever is in the air carry on.
+    this.side.setScenery(this.options.era.side);
+    this.front.setScenery(this.options.era.front);
   }
 
   resize(width: number, height: number, dpr: number) {
@@ -363,7 +366,7 @@ export class FieldDirector {
         alpha: 0.95,
       });
     }
-    smokePall(this.sideFx, { x: target.x, z: -20 }, 10, 2.4);
+    (this.options.era.effects.pall ?? smokePall)(this.sideFx, { x: target.x, z: -20 }, 10, 2.4);
   }
 
   /** A night shoot: a star shell burns over the target for this round, or the dark is left as it is. */
@@ -429,7 +432,7 @@ export class FieldDirector {
     this.later(0.75, () => {
       const power = round.onGun ? 1.5 : 1.1;
       this.options.era.effects.explosion(this.sideFx, { x: round.x, z }, power);
-      smokePall(this.sideFx, { x: round.x, z }, 40, 1);
+      (this.options.era.effects.pall ?? smokePall)(this.sideFx, { x: round.x, z }, 40, 1);
       this.burst = { at: this.time, x: round.x, power, near: close };
       this.shake(round.onGun ? 2.2 : close ? 1.6 : 1);
       this.options.sound?.(round.onGun ? "gun-hit" : "enemy-impact");
@@ -438,7 +441,7 @@ export class FieldDirector {
         // The crew, drawn larger than life, crouch some way back from the gun's spot.
         const crew = gunPlacement(this.side, gunX, this.wheelShare);
         const crewX = gunX + (crew.x - crew.wheel * 0.9 - this.side.screenX(gunX)) / this.side.scale;
-        earthRain(this.sideFx, { x: crewX, z: 0 }, 9, 1.3);
+        (this.options.era.effects.rain ?? earthRain)(this.sideFx, { x: crewX, z: 0 }, 9, 1.3);
       }
     });
   }
@@ -781,7 +784,7 @@ export class FieldDirector {
           if (p) era.drawFlare(ctx, p.x, p.y, p.scale * 0.6, f.intensity, p.scale * 10);
         }
       },
-      overlay: (ctx) => era.optic(ctx, v.width, v.height, v.appearance),
+      overlay: (ctx) => era.optic(ctx, v.width, v.height, v.appearance, this.time),
     });
   }
 

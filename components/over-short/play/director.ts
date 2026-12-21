@@ -133,6 +133,9 @@ export class Director {
 
   setOptions(options: Partial<DirectorOptions>) {
     this.options = { ...this.options, ...options };
+    // A change of era mid-game repaints the land; the engagement and whatever is in the air carry on.
+    this.side.setScenery(this.options.era.side);
+    this.front.setScenery(this.options.era.front);
   }
 
   resize(width: number, height: number, dpr: number) {
@@ -636,7 +639,7 @@ export class Director {
           if (at) era.drawFlare(ctx, at.x, at.y, at.scale * 0.6, f.intensity, at.scale * 10);
         }
       },
-      overlay: (ctx) => era.optic(ctx, v.width, v.height, v.appearance),
+      overlay: (ctx) => era.optic(ctx, v.width, v.height, v.appearance, this.time),
     });
   }
 

@@ -71,6 +71,8 @@ export class DuelDirector {
 
   setOptions(options: Partial<DuelDirector["options"]>) {
     this.options = { ...this.options, ...options };
+    // A change of era mid-game repaints the land; the engagement and whatever is in the air carry on.
+    this.side.setScenery(this.options.era.side);
   }
 
   resize(width: number, height: number, dpr: number) {
@@ -161,7 +163,7 @@ export class DuelDirector {
     const at = { x: shot.burst.x, z: 0 };
     const power = shot.decisive ? 1.6 : shot.hit ? 1.3 : 1;
     fx.explosion(this.fx, at, power);
-    smokePall(this.fx, at, 30, 1);
+    (this.options.era.effects.pall ?? smokePall)(this.fx, at, 30, 1);
     if (shot.hit) {
       fx.hit(this.fx, "battery", at, shot.decisive, 1);
       this.hit[target] = this.time;

@@ -51,6 +51,11 @@ shot.
 | `components/over-short/scene/gunline.ts`, `detail.ts`, `paint.ts`, `noise.ts`, `color.ts` | Helpers: where the gun is drawn (either way round, or lit by a fire beside it), how finely to paint, brushes, noise, colour |
 | `components/over-short/eras/types.ts`, `eras/index.ts` | The `Era` interface and the list of eras |
 | `components/over-short/eras/great-war/` | The Great War: palette, sky, land, observer's view, gun, targets, biplane, optics, and Field Artillery's river, viaduct, lorry and team (`fieldPieces.ts`) |
+| `components/over-short/eras/age-of-sail/` | The Age of Sail: the coast, the bronze gun, the brig and its rigging (`ship.ts`), how buildings are painted (`build.ts`), the brass telescope, the semaphore teller (`semaphore.ts`) |
+| `components/over-short/eras/seventies/` | The 1970s: the plain, the self-propelled howitzer, the radar mast, the rangefinder and the thermal sight (`optics.ts`), the green-screen teller (`screen.ts`) |
+| `components/over-short/eras/toy-tabletop/` | The Toy Tabletop: the room (`room.ts`), the play mat, wooden pieces and how they tumble (`blocks.ts`), the spring cannon, the cardboard tube |
+| `components/over-short/scene/landscape.ts` | What every era's side-view land needs: cells hashed from world metres, the ground line, fills, light and mist that never show a tile's edge |
+| `components/over-short/play/telling.ts`, `TellerPicture.tsx` | A report boiled down for an era's messenger, and the small picture on the slip that plays it |
 | `components/over-short/sound.ts` | Every sound, synthesised |
 | `components/previews/OverShortPreview.tsx` | The game's card in the Hall |
 | `app/over-short/page.tsx` | The route: reads the docs, renders the game |
@@ -305,19 +310,52 @@ barrage under star shells with gun flashes along the horizon. The panels use the
 
 ### The era layer
 
-`eras/types.ts` defines `Era`: its words (target names, the observer, the line), the side view's sky and layers,
-the observer's ground, sky, props and optic, the gun (drawing and muzzle position), the shell, its trail and the
-flares, each target in both views in three states, the vehicles of a moving target, and the effects for a fall of
-shot, a hit and the muzzle. `eras/great-war/index.ts` assembles the Great War from its modules.
+`eras/types.ts` defines `Era`: its words (target names, the observer, the line, and what a finished target is
+called), the side view's sky and layers, the observer's ground, sky, props and optic, the gun (drawing and muzzle
+position), the shell, its trail and the flares, each target in both views in three states, the vehicles of a
+moving target, the effects for a fall of shot, a hit and the muzzle, what Field Artillery adds (river, bridge,
+lorry, the team that moves the gun), and two optional parts: a `teller` and a `voice`. Each era's `index.ts`
+assembles it from its modules; `eras/index.ts` lists them, the default first.
 
-**To add an era**: make `eras/<id>/` with modules for each part, assemble an `Era` in its `index.ts`, and add it to
-`ERAS` in `eras/index.ts`. Nothing in `lib/` changes, and the existing checks must pass untouched: an era decides
-how a shot looks, never where it lands.
+| Era | Gun and shot | Observer, line, optic | Targets (battery, dump, bridge, rail yard, mast, convoy) | Light | Dark | Teller | Signature moment |
+|---|---|---|---|---|---|---|---|
+| The Great War | Field gun, shell with a smoke trail | Forward observer, field telephone, field glasses | Enemy battery, supply dump, stone bridge, rail yard, wireless mast, lorry convoy | Pale overcast, wet fields | A barrage under star shells | none | The dump going up |
+| Age of Sail | Bronze gun, round shot drawn as an engraver's string of ghosts | Signaller, signal flags, brass telescope | Shore battery, powder magazine, stone bridge, harbour quay, brig at anchor, wagon train | A bright marine day, white powder smoke over the gun line | The harbour lit by torches, lanterns on the ships, a lighthouse beam | Flag semaphore on a church tower, spelling the code word | The brig's mast toppling, and the flags spelling the report |
+| The 1970s | Self-propelled howitzer, a plotter's trail | Forward observer, radio, rangefinder with a mil scale | See `seventies/targets.ts`: a rocket launcher in a revetment, a fuel dump, a girder bridge, a rail siding, a radar mast, trucks | A dusty plain under a wide sky | The plain by moonlight; the observer's view is a white-hot thermal sight | A fire-direction computer's green screen printing the report | The screen printing the correction, then the round landing on the thermal view |
+| Toy Tabletop | Spring cannon with peg soldiers, a marshmallow on a crayon arc | Lookout, tin-can telephone, cardboard tube | Block fort, biscuit-tin depot, block bridge, train set, flag tower, wind-up trucks | A sunlit afternoon, long soft shadows | A desk lamp pooling light over the table | none | The block fort toppling in slow motion, blocks bouncing off the edge |
+
+**What an era may and may not do.** It decides how a shot looks and sounds, never where it lands. Nothing in
+`lib/over-short/` imports an era; `tests/unit/over-short-eras.test.ts` checks that and plays the same seeded games
+under all four with identical flights and reports. Targets are always equipment and positions, never people.
+
+**The teller** (`Era.teller`, optional) is a small picture at the top of the slip: `telling.ts` turns the report
+into a code word and a few printed lines, and `TellerPicture` plays the era's drawing of it once, then holds the
+last frame (at once, with less motion). It is decorative; the slip's words are the report.
+
+**The thermal sight.** The 1970s' optic is the observer's view's last overlay, so at night it turns everything
+already drawn to greys with one `saturation` fill, then lays its noise, reticle and read-outs over it. The night
+ground and props are painted by heat (cold ground dark, engines and fires white), so a round landing reads at once.
+The noise runs on the scene's clock, which `Era.optic` receives, so it holds still under a pause.
+
+**Toppling.** The toy era's targets come down inside their own drawing: `blocks.ts` runs a small deterministic
+tumble for each piece from `look.since`, eased so it plays slow. No particle and no physics outside the era is
+involved, so the same target falls the same way every time.
+
+**Changing era mid-game.** Each play screen's pause menu has an item, "Era: <name> (change)", that moves to the
+next era. The directors' `setOptions` hands the new scenery to `SideView.setScenery` and `FrontView.setScenery`,
+which drop their painted tiles and buffers; the engagement, the camera and the sound cues carry on, the cues in
+the new era's voice.
+
+**To add an era**: make `eras/<id>/` with modules for each part (start from `scene/landscape.ts` for the land, so
+features are placed from world metres and tiles join), assemble an `Era` in its `index.ts`, and add it to `ERAS`
+in `eras/index.ts`. Give it a `voice` in `sound.ts` if it should not sound like the Great War. Nothing in `lib/`
+changes, and the existing checks must pass untouched.
 
 ### Where each visual lives
 
 | What | Where |
 |---|---|
+| Another era's version of any row below | the same file name under `eras/<id>/` (`palette.ts`, `sky.ts`, `land.ts`, `front.ts`, `gun.ts`, `flight.ts`, `targets.ts`, `optics.ts`, `effects.ts`, `fieldPieces.ts`) |
 | Colours of the war | `eras/great-war/palette.ts` |
 | The sky, its clouds, the balloon and the biplane | `eras/great-war/sky.ts`, `biplane.ts` |
 | The side-view land, its farms, woods, wire and trenches | `eras/great-war/land.ts`, `features.ts` |
@@ -338,6 +376,16 @@ the thump, two echoes), `whistle` (climbing as the shell comes in), `impact`, `d
 dump) and a cheer, `report` (the line crackling), `incoming` and the enemy's impact, `limber` for a move, and birds
 now and then while all is quiet by day.
 
+**Voices.** `battleSound(era.voice)` plays the same cues in the era's own voice; a cue a voice does not replace is
+the Great War's.
+
+| Voice | The gun | The shot in the air | It lands | The report | Quiet |
+|---|---|---|---|---|---|
+| `great-war` | a shout, a crack, a thump, two echoes | a whistle climbing | a crump | the line crackling | birds by day |
+| `age-of-sail` | the linstock's fizz, a long soft boom rolling over the bay | a low hum, deepening | a dull blow and pattering earth; timber splintering for a target | canvas snapping as the flags change; a ship's bell for the telephone | gulls by day, rigging creaking at night |
+| `seventies` | a turret buzzer, a hard flat crack, the hull's clang | a tearing rush | a burst and stones coming down | a radio's squelch and static; two computer tones for the telephone | wind by day, a cricket at night |
+| `toy-tabletop` | a spring's twang and a pop | a slide whistle up and down | a soft bump and a smaller one; wooden blocks clattering for a target | a tin can rattling; a bicycle bell for the telephone; a toy trumpet for the cheer | a clock ticking; at night, now and then, the cat purring |
+
 Field Artillery and the duel add `telephone` (the field telephone's ring before the observer speaks), `starShell`
 (a pop and a hiss), an `incoming` whistle that falls in pitch (ours climbs), and `limber` (hooves, harness and
 wheels). Their screens open the audio as soon as they open (`wake`), so the first round does not wait for it. The
@@ -347,7 +395,7 @@ from the program's clock ticks.
 ## Kit integration
 
 - **Manifest**: `lib/over-short/manifest.ts`, with the emblem (an arc over a gun), palette, stats, the six modes,
-  moons (the eras), the Daily's epoch and twenty keycaps.
+  moons (the four eras), the Daily's epoch and twenty keycaps.
 - **Shell**: the firing screen reports `play` or `results` with `usePlayScreen`; its pause item is **New game** or
   **Restart the mission**; leaving asks first once a round has been fired. Results use the kit's `Results` card,
   with a **Next** mission as an extra action.
@@ -361,8 +409,9 @@ from the program's clock ticks.
 | What | Command | Proves |
 |---|---|---|
 | Check script | `npm run check:over-short` (about two and a half minutes) | The originals' quirks, the drill under five kinds of player, the models against the formula, every mission won by the sensible gunner, every Chapter 5 twist necessary; Field Artillery's model against the formula, the Campaign's model and the lag rule, every shoot on every difficulty won by the oracle and most by the gunner and the player, each shoot's twist necessary, the duel's balance, 120 Daily Barrages winnable, the terminals against the golden sessions (NOTES.md). `--field=`, `--duels=` and `--days=` play more |
+| Eras | `npx vitest run tests/unit/over-short-eras.test.ts` | The same seeded Classic game, two Campaign missions and a Field Artillery shoot fly and report identically under all four eras; the engine imports no component; every era names every target, has a muzzle and a voice of its own |
 | Unit tests | `npx vitest run tests/unit/over-short.test.ts tests/unit/over-short-field.test.ts` | Reports, Classic's rules, the two-hit bridge, counter-fire and moving the gun, the clock, moving targets, missions from seeds, words; the field model and tables, the observer's corrections, flashes and smoke, star shells, the enemy and the empty pit, the duel's turns, the Daily's numbering and share, the terminals' quirks |
-| End to end | `npx next build`, then `npx playwright test --config playwright.over-short.config.ts` (port 3217) | Classic by keyboard and by mouse to the results, a direction-only mission won, the counter-battery finale, the firing table, settings across a reload, records, every way out; a Field Artillery shoot won from the observer's corrections, the duel's hot-seat handover, the Daily Barrage, both terminals, and the ways out of each |
+| End to end | `npx next build`, then `npx playwright test --config playwright.over-short.config.ts` (port 3217) | Classic by keyboard and by mouse to the results, a direction-only mission won, the counter-battery finale, the firing table, settings across a reload, records, every way out; a Field Artillery shoot won from the observer's corrections, the duel's hot-seat handover, the Daily Barrage, both terminals, and the ways out of each; the era changed three times in the middle of a Classic game from the pause menu, with the same target card and the same fall of shot for the same elevation, and kept after a reload |
 
 ## Known limits
 
@@ -372,4 +421,5 @@ from the program's clock ticks.
 - Field Artillery's side view squeezes heights as the Campaign's does, so a crest looks lower than it is; the
   target card gives the height, and a round into a crest is drawn striking it.
 - The duel shows no observer's glasses: both observers' reports are on the slips, and the ridge is the picture.
-- Three more eras are prompt 07c.
+- The duel's slips have no teller: two reports arrive at once, and two small pictures would fight the ridge.
+- The Toy Tabletop's blocks do not collide with each other as they fall, so a settled heap overlaps a little.

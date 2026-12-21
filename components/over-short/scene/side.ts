@@ -124,7 +124,7 @@ export class SideView {
 
   constructor(
     private canvas: HTMLCanvasElement,
-    readonly scenery: SideScenery,
+    public scenery: SideScenery,
   ) {
     this.ctx = context(canvas);
   }
@@ -143,6 +143,13 @@ export class SideView {
   setAppearance(appearance: Appearance) {
     if (appearance === this.appearance) return;
     this.appearance = appearance;
+    this.forget();
+  }
+
+  /** Another era's sky and land for the same view: every tile is painted again. */
+  setScenery(scenery: SideScenery) {
+    if (scenery === this.scenery) return;
+    this.scenery = scenery;
     this.forget();
   }
 
@@ -282,7 +289,8 @@ export class SideView {
       const tile = this.tile(layer, lighting, i, top);
       // On whole device pixels: two tiles meeting mid-pixel would each half cover it, and the land behind would show through as a seam.
       const x = Math.round((this.width / 2 + (i * tileMetres - u) * this.scale) * this.dpr) / this.dpr;
-      ctx.drawImage(tile, x, top, TILE, this.height - top);
+      // At the tile's own size: stretched even by a fraction of a pixel, its edge columns blend with nothing and leave a hairline.
+      ctx.drawImage(tile, x, top, tile.width / this.dpr, tile.height / this.dpr);
     }
   }
 

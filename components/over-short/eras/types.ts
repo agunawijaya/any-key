@@ -3,6 +3,7 @@ import type { FrontProp, FrontScenery } from "../scene/front";
 import type { Ctx } from "../scene/paint";
 import type { Particles } from "../scene/particles";
 import type { Appearance, Lighting, SideScenery } from "../scene/side";
+import type { SoundVoice } from "../sound";
 
 /*
  * An era: everything about Over / Short that is look and sound and words,
@@ -59,6 +60,22 @@ export type BridgeGeometry = {
 /** The team moving the gun: where the horses are in their stride (0–1) and how far the limber's wheels have turned (radians). */
 export type TeamPose = { step: number; wheelTurn: number };
 
+/**
+ * An observer's report boiled down to what an era's messenger passes on:
+ * a code word for signal flags ("OVER", "ADD"), and the same report as
+ * short printed lines for a machine. Never more than the slip says.
+ */
+export type Telling = { round: number; code: string; lines: string[]; destroyed: boolean };
+
+/** How an era shows a report arriving, in a small picture on the slip: flags on a tower, a screen printing. */
+export type Teller = {
+  /** The picture's width over its height. */
+  aspect: number;
+  /** Seconds the telling takes to play through; after that it holds its last frame. */
+  duration: (telling: Telling) => number;
+  draw: (ctx: Ctx, width: number, height: number, telling: Telling, seconds: number, appearance: Appearance) => void;
+};
+
 export type Era = {
   id: string;
   name: string;
@@ -71,13 +88,16 @@ export type Era = {
     /** Who reports the fall of shot, and over what: "Forward observer", "telephone". */
     observer: string;
     line: string;
+    /** What a finished target is called where the usual "destroyed" would be wrong: toys are knocked over, not destroyed. */
+    finished?: { stamp: string; says: string };
   };
 
   /** The side view: sky and land in parallax layers. */
   side: SideScenery;
   /** The observer's view: ground, sky and props, and what the observer looks through. */
   front: FrontScenery;
-  optic: (ctx: Ctx, width: number, height: number, appearance: Appearance) => void;
+  /** `time` is the scene's clock in seconds, which holds still while the game is paused. */
+  optic: (ctx: Ctx, width: number, height: number, appearance: Appearance, time: number) => void;
 
   /** The gun and its crew on the ground at (x, y); `size` is the gun's wheel in pixels. */
   drawGun: (ctx: Ctx, x: number, y: number, size: number, pose: GunPose, appearance: Appearance) => void;
@@ -106,7 +126,17 @@ export type Era = {
     hit: (fx: Particles, kind: TargetKind, at: At, destroyed: boolean, power: number) => void;
     /** Smoke and flash at the muzzle; `direction` is the barrel's angle in radians from the ground. */
     muzzle: (fx: Particles, at: At & { y?: number }, direction: number, power: number) => void;
+    /** What hangs in the air where a round has landed, for `seconds`; the battlefield's dark smoke when left out. */
+    pall?: (fx: Particles, at: At, seconds: number, power: number) => void;
+    /** What comes down on the crew when a round lands beside the gun; earth when left out. */
+    rain?: (fx: Particles, at: At, spread: number, power: number) => void;
   };
+
+  /** Which of the game's synthesised voices plays this era's cues (`sound.ts`); the Great War's when left out. */
+  voice?: SoundVoice;
+
+  /** How the report arrives, drawn on the slip beside its words; without one the slip is words alone. */
+  teller?: Teller;
 
   /** What Field Artillery adds to the side view: rivers and their bridges, lorries side-on, the team that moves the gun. */
   field: {

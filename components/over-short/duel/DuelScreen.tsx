@@ -10,7 +10,7 @@ import { overShortManifest } from "@/lib/over-short/manifest";
 import { afterDuel, updateProgress, type Settings } from "@/lib/over-short/progress";
 import { correctionWords, distanceLabel, windWords } from "@/lib/over-short/words";
 import type { Era } from "../eras/types";
-import { useDarkAppearance } from "../hooks";
+import { useDarkAppearance, eraPauseItem } from "../hooks";
 import { MoveIcon, TelephoneIcon, WindIcon } from "../icons";
 import { AimPanel } from "../field/AimPanel";
 import { reportedBurst } from "../field/FieldMap";
@@ -55,7 +55,7 @@ export function DuelScreen({ west, east, seed, era, settings, onAgain, onMenu }:
   const canvas = useRef<HTMLCanvasElement>(null);
   const director = useRef<DuelDirector | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const sound = useMemo(() => battleSound(), []);
+  const sound = useMemo(() => battleSound(era.voice), [era.voice]);
   const lastFired = useRef<Record<DuelSide, number>>({ west: 25, east: 25 });
 
   useEffect(() => {
@@ -230,7 +230,7 @@ export function DuelScreen({ west, east, seed, era, settings, onAgain, onMenu }:
     paused,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
-    items: [{ label: "A new duel", onSelect: onAgain }],
+    items: [{ label: "A new duel", onSelect: onAgain }, eraPauseItem(era)],
     losesProgress: phase.kind !== "over" && engagement.turn > 0,
     roundName: "this duel",
     onMenu,

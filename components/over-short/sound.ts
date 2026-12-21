@@ -37,7 +37,15 @@ export type BattleSound = {
   stop(): void;
 };
 
-export function battleSound(): BattleSound {
+/**
+ * Which era's battlefield is heard. The cues stay the same; each voice
+ * plays them its own way: black powder's long boom and a ball that hums,
+ * a howitzer's flat crack and a radio's squelch, a spring's twang and a
+ * marshmallow's soft bump.
+ */
+export type SoundVoice = "great-war" | "age-of-sail" | "seventies" | "toy-tabletop";
+
+export function battleSound(voice: SoundVoice = "great-war"): BattleSound {
   let bus: ReturnType<typeof effectsBus> | null = null;
   let noise: AudioBuffer | null = null;
   const live = new Set<AudioScheduledSourceNode>();
@@ -160,7 +168,7 @@ export function battleSound(): BattleSound {
     voice.stop(t + length + 0.05);
   };
 
-  return {
+  const greatWar: BattleSound = {
     fire() {
       call(0, 165, 0.32, 0.12);
       // The report: a hard crack, a deep thump, then the hills answering twice.
@@ -244,4 +252,178 @@ export function battleSound(): BattleSound {
       live.clear();
     },
   };
+
+  /** Black powder: a long, soft-edged boom rolling over the water, a ball that hums, timber and spray where it strikes. */
+  const ageOfSail: Partial<BattleSound> = {
+    fire() {
+      call(0, 150, 0.4, 0.11);
+      // The linstock's fizz at the vent, then the boom and the smoke's long rumble across the bay.
+      noiseHit(0.3, 0.14, "highpass", 4200, 0.12);
+      noiseHit(0.44, 1.1, "lowpass", 900, 0.95);
+      thump(0.44, 90, 28, 1.1, 0.9);
+      noiseHit(1.0, 1.8, "lowpass", 300, 0.16);
+      noiseHit(2.0, 1.6, "lowpass", 220, 0.08);
+    },
+    whistle(seconds) {
+      // A round shot does not whistle: it hums, low, and the hum deepens as it drops.
+      glide(0.6, Math.max(0.8, seconds - 0.6), 420, 260, 0.03, 9, "triangle");
+    },
+    impact(power) {
+      // A ball striking: a dull blow and the patter of earth, no burst.
+      thump(0, 95, 38, 0.5, 0.55 * power);
+      noiseHit(0, 0.5, "lowpass", 600, 0.35 * power);
+      for (let k = 0; k < 6; k++) noiseHit(0.12 + k * 0.07 + Math.random() * 0.04, 0.08, "bandpass", 700 + Math.random() * 600, 0.08 * power, 2);
+    },
+    destroyed(big) {
+      // Timber: a crack, a long splintering groan, and what falls after it.
+      noiseHit(0, 0.25, "highpass", 1500, 0.6);
+      thump(0, 110, 30, 1.0, 0.7);
+      glide(0.15, 1.3, 190, 70, 0.07, 14, "sawtooth");
+      for (let k = 0; k < 8; k++) noiseHit(0.3 + k * 0.16 + Math.random() * 0.1, 0.12, "bandpass", 900 + Math.random() * 1400, 0.22, 3);
+      noiseHit(1.5, 1.4, "lowpass", 500, 0.3);
+      if (big) greatWar.destroyed(true);
+    },
+    report() {
+      // Signal flags make no sound of their own: canvas snapping in the wind as the arms change.
+      for (let k = 0; k < 4; k++) noiseHit(k * 0.22 + Math.random() * 0.05, 0.09, "bandpass", 1300 + Math.random() * 500, 0.14, 1.2);
+    },
+    telephone() {
+      // A ship's bell, twice, in place of the telephone.
+      for (const at of [0, 0.36]) {
+        glide(at, 0.7, 1180, 1170, 0.05);
+        glide(at, 0.5, 2950, 2930, 0.018);
+      }
+    },
+    starShell() {
+      // A light ball: a thump from a mortar and the fizz of it burning.
+      thump(0, 160, 60, 0.3, 0.3);
+      noiseHit(0.2, 3, "bandpass", 2600, 0.035, 0.8);
+    },
+    quiet(day) {
+      if (Math.random() > 0.4) return;
+      const at = Math.random() * 0.5;
+      // Gulls by day; at night the rigging creaks.
+      if (day) for (let k = 0; k < 2; k++) glide(at + k * 0.3, 0.25, 1500, 1050 + Math.random() * 150, 0.02, 30);
+      else glide(at, 0.6, 210, 180, 0.012, 6, "sawtooth");
+    },
+  };
+
+  /** The 1970s: a howitzer's hard flat crack, the engine idling, a radio that squelches before it speaks. */
+  const seventies: Partial<BattleSound> = {
+    fire() {
+      // No shout: a buzzer in the turret, then the crack, the hull's clang and the plain's flat echo.
+      glide(0, 0.18, 880, 880, 0.03, 0, "square");
+      noiseHit(0.3, 0.35, "lowpass", 3600, 1);
+      thump(0.3, 140, 30, 0.6, 1);
+      noiseHit(0.36, 0.25, "bandpass", 1900, 0.2, 6);
+      noiseHit(0.95, 1.4, "lowpass", 520, 0.12);
+    },
+    whistle(seconds) {
+      // Spin-stabilised: a tearing rush rather than a whistle.
+      noiseHit(0.5, Math.max(0.8, seconds - 0.3), "bandpass", 1500, 0.045, 1.5);
+      glide(0.6, Math.max(0.8, seconds - 0.6), 900, 1500, 0.015, 10);
+    },
+    impact(power) {
+      noiseHit(0, 1.1 + power * 0.3, "lowpass", 520, 0.8 * power);
+      thump(0, 85, 24, 1.0, 0.7 * power);
+      // Stones and dust coming down on the dry ground.
+      noiseHit(0.4, 1.2, "highpass", 2600, 0.03 * power, 0.5);
+    },
+    report() {
+      // The radio keys up: a squelch tail, a click, static under the voice.
+      noiseHit(0, 0.18, "bandpass", 2400, 0.16, 1);
+      glide(0.18, 0.05, 1900, 1900, 0.03, 0, "square");
+      noiseHit(0.24, 0.5, "highpass", 3400, 0.035, 0.6);
+    },
+    telephone() {
+      // The fire direction computer: two short tones as the solution comes up.
+      glide(0, 0.09, 1320, 1320, 0.03, 0, "square");
+      glide(0.14, 0.09, 1760, 1760, 0.03, 0, "square");
+    },
+    cheer() {
+      // A burst of radio chatter, clipped.
+      call(0, 190, 0.22, 0.05);
+      noiseHit(0.24, 0.1, "bandpass", 2400, 0.1, 1);
+    },
+    limber() {
+      // The diesel starting and the tracks clattering off.
+      noiseHit(0, 0.5, "lowpass", 260, 0.3);
+      for (let k = 0; k < 40; k++) thump(0.4 + k * 0.075, 78 + (k % 3) * 6, 52, 0.07, 0.16);
+      for (let k = 0; k < 16; k++) noiseHit(0.9 + k * 0.17, 0.05, "bandpass", 2800, 0.07, 5);
+      noiseHit(0.4, 3.2, "lowpass", 140, 0.22, 0.8);
+    },
+    quiet(day) {
+      if (Math.random() > 0.3) return;
+      // Wind over the plain by day; a cricket at night.
+      if (day) noiseHit(Math.random() * 0.5, 1.8, "bandpass", 500, 0.012, 0.6);
+      else for (let k = 0; k < 5; k++) glide(k * 0.07, 0.04, 4300, 4300, 0.01);
+    },
+  };
+
+  /** The toy table: everything small, wooden and soft. Nothing here should startle anyone. */
+  const toyTabletop: Partial<BattleSound> = {
+    fire() {
+      // The spring let go: a twang and the pop of the ball leaving the barrel.
+      glide(0, 0.28, 310, 620, 0.07, 45, "triangle");
+      noiseHit(0.02, 0.07, "bandpass", 1500, 0.3, 2);
+      thump(0.02, 260, 140, 0.09, 0.3);
+    },
+    whistle(seconds) {
+      // A slide whistle going over.
+      const length = Math.max(0.8, seconds - 0.5);
+      glide(0.4, length * 0.5, 700, 1500, 0.03, 6);
+      glide(0.4 + length * 0.5, length * 0.5, 1500, 600, 0.03, 6);
+    },
+    impact(power) {
+      // A marshmallow on the mat: a soft bump, then a smaller one.
+      thump(0, 180, 90, 0.14, 0.3 * power);
+      noiseHit(0, 0.12, "lowpass", 900, 0.12 * power);
+      thump(0.22, 200, 120, 0.09, 0.12 * power);
+    },
+    destroyed() {
+      // Wooden blocks going over: a clatter of knocks at different pitches, a few bouncing on.
+      for (let k = 0; k < 14; k++) {
+        const at = k * 0.07 + Math.random() * 0.06 + (k > 9 ? (k - 9) * 0.14 : 0);
+        const pitch = 500 + Math.random() * 900;
+        glide(at, 0.05, pitch, pitch * 0.92, 0.07 * (1 - k / 20), 0, "triangle");
+        noiseHit(at, 0.03, "bandpass", pitch * 2.2, 0.1, 4);
+      }
+    },
+    report() {
+      // A tin can on a string: a hollow rattle.
+      for (let k = 0; k < 5; k++) noiseHit(k * 0.06, 0.05, "bandpass", 900 + (k % 2) * 300, 0.1, 9);
+    },
+    telephone() {
+      // A bicycle bell.
+      for (const at of [0, 0.16]) glide(at, 0.35, 2400, 2380, 0.03);
+    },
+    incoming() {
+      glide(0, 0.7, 1500, 500, 0.04, 6);
+    },
+    cheer() {
+      // A toy trumpet: three rising notes.
+      [523, 659, 784].forEach((pitch, k) => glide(k * 0.13, 0.16, pitch, pitch, 0.035, 0, "square"));
+    },
+    limber() {
+      // A wind-up motor: the key's ratchet, then the whirr running down.
+      for (let k = 0; k < 8; k++) noiseHit(k * 0.07, 0.03, "bandpass", 2600, 0.12, 6);
+      glide(0.7, 2.6, 190, 95, 0.035, 12, "sawtooth");
+      for (let k = 0; k < 22; k++) noiseHit(0.7 + k * 0.11, 0.025, "bandpass", 1400, 0.05, 5);
+    },
+    starShell() {
+      // A lamp's switch and a little chime.
+      noiseHit(0, 0.03, "highpass", 2500, 0.2);
+      glide(0.05, 0.6, 1568, 1568, 0.025);
+      glide(0.15, 0.6, 2093, 2093, 0.02);
+    },
+    quiet(day) {
+      if (Math.random() > 0.25) return;
+      // A clock ticking in the room; at night, now and then, the cat.
+      if (day) for (let k = 0; k < 4; k++) noiseHit(k * 0.5, 0.02, "bandpass", 2200 + (k % 2) * 500, 0.035, 8);
+      else glide(Math.random() * 0.4, 0.9, 62, 58, 0.03, 3, "sawtooth");
+    },
+  };
+
+  const voices: Record<SoundVoice, Partial<BattleSound>> = { "great-war": {}, "age-of-sail": ageOfSail, seventies, "toy-tabletop": toyTabletop };
+  return { ...greatWar, ...voices[voice] };
 }

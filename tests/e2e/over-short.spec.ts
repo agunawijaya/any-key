@@ -33,6 +33,9 @@ import {
  * game. Reduced motion keeps the sequences short.
  */
 
+/** The fall of shot in a report's words, whatever era is telling it: "Over by 1,234 m". */
+const fallOf = (text: string) => /(over|short)[^\n]*/i.exec(text)?.[0] ?? text;
+
 const pauseMenu = (page: Page) => page.getByRole("group", { name: "Pause menu" });
 
 /** Picks a setting the way a player does, by its round label; the radio inside it is hidden. */
@@ -130,7 +133,7 @@ test.describe("Over / Short", () => {
     await expect(page.getByRole("button", { name: /Move the gun back 300 m · 1 left/ })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Paused" })).toBeVisible();
-    expect(await pauseItems(page)).toEqual(["Resume", "Restart the mission", "How to play", "Settings", "Game menu", "Back to the Hall"]);
+    expect(await pauseItems(page)).toEqual(["Resume", "Restart the mission", "Era: The Great War (change)", "How to play", "Settings", "Game menu", "Back to the Hall"]);
     await pauseMenu(page).getByRole("button", { name: "Game menu" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Leave" }).click();
     await expect(page.getByRole("button", { name: /^Classic/ })).toBeVisible();
@@ -260,7 +263,7 @@ test.describe("Over / Short", () => {
     await waitForGun(page);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Paused" })).toBeVisible();
-    expect(await pauseItems(page)).toEqual(["Resume", "Restart the Daily Barrage", "How to play", "Settings", "Game menu", "Back to the Hall"]);
+    expect(await pauseItems(page)).toEqual(["Resume", "Restart the Daily Barrage", "Era: The Great War (change)", "How to play", "Settings", "Game menu", "Back to the Hall"]);
     await pauseMenu(page).getByRole("button", { name: "Game menu" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Leave" }).click();
     await expect(page.getByRole("button", { name: /^Field Artillery/ })).toBeVisible();
@@ -307,7 +310,7 @@ test.describe("Over / Short", () => {
     await page.goBack();
     await page.getByRole("alertdialog").getByRole("button", { name: /Keep playing/ }).click();
     await expect(page.getByRole("dialog", { name: "Paused" })).toBeVisible();
-    expect(await pauseItems(page)).toEqual(["Resume", "Restart the mission", "How to play", "Settings", "Game menu", "Back to the Hall"]);
+    expect(await pauseItems(page)).toEqual(["Resume", "Restart the mission", "Era: The Great War (change)", "How to play", "Settings", "Game menu", "Back to the Hall"]);
     await pauseMenu(page).getByRole("button", { name: "Restart the mission" }).click();
     await expect(page.getByText(/Rounds · 8 left/)).toBeVisible();
   });
@@ -327,9 +330,44 @@ test.describe("Over / Short", () => {
     await expect(page.getByRole("dialog", { name: "Paused" })).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Paused" })).toBeVisible();
-    expect(await pauseItems(page)).toEqual(["Resume", "New game", "How to play", "Settings", "Game menu", "Back to the Hall"]);
+    expect(await pauseItems(page)).toEqual(["Resume", "New game", "Era: The Great War (change)", "How to play", "Settings", "Game menu", "Back to the Hall"]);
     await pauseMenu(page).getByRole("button", { name: "Back to the Hall" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Leave" }).click();
     await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("the era changes in the middle of a game from the pause menu: new words and a new battlefield, the same target and the same fall of shot", async ({ page }) => {
+    await seed(page, quietKeyring);
+    await open(page, ROUTE);
+    await page.getByRole("button", { name: /^Classic/ }).click();
+    await page.keyboard.press("Enter");
+    const before = await readCard(page);
+    await fireAt(page, "45", "keys");
+    const firstReport = await report(page).innerText();
+    await waitForGun(page);
+
+    const eras = [
+      { name: "Age of Sail", observer: /Signaller/ },
+      { name: "The 1970s", observer: /Forward observer/ },
+      { name: "Toy Tabletop", observer: /Lookout/ },
+    ];
+    let previous = "The Great War";
+    for (const era of eras) {
+      await page.keyboard.press("Escape");
+      await pauseMenu(page).getByRole("button", { name: `Era: ${previous} (change)` }).click();
+      if (await pauseMenu(page).isVisible()) await page.keyboard.press("Escape");
+      await expect(pauseMenu(page)).toHaveCount(0);
+      await expect(page.getByLabel(era.observer).first()).toBeVisible();
+      // The engagement under the new look is the one that was being played.
+      expect(await readCard(page)).toEqual(before);
+      await expect(page.getByText(/Rounds at this target/i)).toBeVisible();
+      await fireAt(page, "45", "keys");
+      expect(fallOf(await report(page).innerText())).toBe(fallOf(firstReport));
+      await waitForGun(page);
+      previous = era.name;
+    }
+    await page.reload();
+    await page.getByRole("button", { name: /^Game settings$/ }).click();
+    await expect(page.getByRole("radio", { name: "Toy Tabletop" })).toBeChecked();
   });
 });

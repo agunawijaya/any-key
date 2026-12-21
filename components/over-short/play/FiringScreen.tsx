@@ -8,6 +8,7 @@ import { vacuumRange } from "@/lib/over-short/ballistics";
 import { engage, type Session } from "@/lib/over-short/playstyles";
 import { afterEngagement, updateProgress, useProgress, type Settings } from "@/lib/over-short/progress";
 import type { Era } from "../eras/types";
+import { eraPauseItem } from "../hooks";
 import { battleSound } from "../sound";
 import { Battlefield } from "./Battlefield";
 import { Director, type Cue, type DirectorOptions } from "./director";
@@ -52,7 +53,7 @@ export function FiringScreen({ session, era, settings, onAgain, onMenu, onNextMi
   const [result, setResult] = useState<{ engagement: Engagement; unlocked: string[] } | null>(null);
   const director = useRef<Director | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const sound = useMemo(() => battleSound(), []);
+  const sound = useMemo(() => battleSound(era.voice), [era.voice]);
   const assisted = settings.hint && session.style === "campaign";
   const { min, max } = engagement.rules.elevation;
   const precision = settings.precision;
@@ -218,7 +219,7 @@ export function FiringScreen({ session, era, settings, onAgain, onMenu, onNextMi
     paused,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
-    items: [{ label: session.style === "classic" ? "New game" : "Restart the mission", onSelect: onAgain }],
+    items: [{ label: session.style === "classic" ? "New game" : "Restart the mission", onSelect: onAgain }, eraPauseItem(era)],
     losesProgress: !result && (engagement.shots.length > 0 || busy),
     roundName,
     onMenu,

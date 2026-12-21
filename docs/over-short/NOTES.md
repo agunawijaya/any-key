@@ -377,9 +377,54 @@ session's first shot, outside JavaScript (in the graphics process); it does not 
 | `walking-*.jpg` | enemy rounds walking in on the gun, one bursting beside the pit | 07b |
 | `duel-*.jpg` | the duel's ridge with both guns firing at once | 07b |
 | `night-*.jpg` | a night shoot under star shells (the moon up in the light theme) | 07b |
+| `age-of-sail-flight-*.jpg`, `-strike-*.jpg` | round shot in its dotted arc over the coast; the ball striking the brig in the side view | 07c |
+| `age-of-sail-hit-*.jpg`, `-flags-*.jpg` | the brig's mast toppling in the telescope; the signaller's flags on the slip | 07c |
+| `seventies-flight-*.jpg` | the howitzer's round over the plain (by moonlight in dark) | 07c |
+| `seventies-hit-*.jpg`, `-screen-*.jpg` | the radar mast coming down in the rangefinder, and in the thermal sight; the green screen printing the report | 07c |
+| `toy-tabletop-flight-*.jpg`, `-hit-*.jpg` | a marshmallow on its crayon arc over the play mat; the block fort toppling in the cardboard tube | 07c |
 
 They are the game's own drawing code, staged for the camera at each prompt's first stage and saved as JPEG for
-the docs; 07b's staging page was removed once the frames were approved.
+the docs; 07b's and 07c's staging pages were removed once the frames were approved.
+
+## The three eras (07c)
+
+**Identical results.** `tests/unit/over-short-eras.test.ts` plays one seeded Classic game, Campaign missions 2-3
+and 5-4 and Field Artillery shoot F3 with each era chosen in the settings, and compares every round's elevation,
+flight, report, hit and outcome with the Great War's: all equal. It also reads every file of `lib/over-short/`
+and finds no import of a component. The end-to-end test changes era three times in one Classic game and fires the
+same elevation each time: the target card and the reported fall of shot do not change.
+
+**Frame rate.** Measured by the three art passes with a frame counter in the page, at 1920 × 1080, in headless
+Chromium painting in software (no graphics card), on a machine busy with other work. They compare eras with each
+other; they are not what a player with a graphics card sees.
+
+| Frames a second | Aiming | Flight | Observer's view |
+|---|---|---|---|
+| The Great War, light / dark | 45–60 / 12–26 | 42–52 / 12–20 | 24–38 / 14–26 |
+| Age of Sail, light / dark | 60 / 23 | 57 / 17 | 42 / 26 |
+| The 1970s, light / dark | 53 / 22 | 51 / 15 | 34 / 14 (thermal) |
+| Toy Tabletop, light | 51 | 47 | 43 (the fort toppling) |
+
+Each new era is level with the Great War or faster. The night's cost is the side view's two paintings and light
+mask, which every era shares; taking the thermal sight's two full-canvas fills out changed nothing measurable.
+The 60 frames a second the prompt asks for at 1920 × 1080 was not measured on a graphics card in this session.
+
+**Seams.** The first Age of Sail land showed a step of brightness at every tile edge: fills, light patches and mist
+were placed per tile. `scene/landscape.ts` now places them from world columns, and `SideView` draws each tile at its
+own pixel size (the fractional stretch was blending the edge column with nothing, a hairline in the sea).
+
+**The cat.** Eras cannot add an obstacle, so the Toy Tabletop's cat is the obstacle Field Artillery already has:
+where the ground rises more than 3% of the view's height, the top of the rise is painted as the cat asleep, her
+back along the crest. The outline is the terrain's own, so what a round must clear is exactly what is drawn. She
+is the crest in F2 and the ridge in the duel.
+
+**Reduced motion.** The tellers show their last frame at once; the thermal sight's noise, the gulls, the
+lighthouse beam, the helicopter, the dust motes and the glow stars hold still; the toy fort comes down at three
+times speed instead of in slow motion.
+
+**Not seen in a frame during the art passes** (the code paths are the ones seen elsewhere): the Campaign's
+counter-fire mission in Age of Sail, the Toy Tabletop's `flare` tiles lit, the 1970s' truss bridge under star
+shells in the side view.
 
 ## Regression checks
 

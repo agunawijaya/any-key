@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { updateSettings } from "@/lib/over-short/progress";
+import { ERAS } from "./eras";
+import type { Era } from "./eras/types";
 import { paintRatio } from "./scene/detail";
 import type { Appearance } from "./scene/side";
 
@@ -71,4 +74,14 @@ export function useCanvasPainter<P extends Painter>(canvas: React.RefObject<HTML
   }, [dark, running]);
 
   return painter;
+}
+
+/**
+ * The pause menu's way to change era in the middle of a game: it names the
+ * era being played and moves on to the next one. Only the look and the
+ * sound change; the engagement under it is the same one.
+ */
+export function eraPauseItem(era: Era) {
+  const next = ERAS[(ERAS.findIndex((e) => e.id === era.id) + 1) % ERAS.length];
+  return { label: `Era: ${era.name} (change)`, onSelect: () => void updateSettings({ era: next.id }) };
 }

@@ -9,6 +9,7 @@ import { buildFieldMission, fieldMissionById } from "@/lib/over-short/fieldMissi
 import { firingTable, type Aim } from "@/lib/over-short/fieldModel";
 import { afterDaily, afterField, updateProgress, type Settings } from "@/lib/over-short/progress";
 import type { Era } from "../eras/types";
+import { eraPauseItem } from "../hooks";
 import { battleSound } from "../sound";
 import ui from "../ui.module.css";
 import play from "../play/FiringScreen.module.css";
@@ -58,7 +59,7 @@ export function FieldScreen({ session, era, settings, onAgain, onMenu, onNextMis
   const [result, setResult] = useState<{ engagement: FieldEngagement; unlocked: string[] } | null>(null);
   const director = useRef<FieldDirector | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const sound = useMemo(() => battleSound(), []);
+  const sound = useMemo(() => battleSound(era.voice), [era.voice]);
   const precision = settings.precision;
   const limits = engagement.rules.limits;
   const reaches = useMemo(() => engagement.rules.gun.charges.map((_, i) => Math.max(...firingTable(engagement.rules.gun, i + 1).map((r) => r.range))), [engagement.rules.gun]);
@@ -232,7 +233,7 @@ export function FieldScreen({ session, era, settings, onAgain, onMenu, onNextMis
     paused,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
-    items: [{ label: session.kind === "daily" ? "Restart the Daily Barrage" : "Restart the mission", onSelect: onAgain }],
+    items: [{ label: session.kind === "daily" ? "Restart the Daily Barrage" : "Restart the mission", onSelect: onAgain }, eraPauseItem(era)],
     losesProgress: !result && (engagement.shots.length > 0 || busy),
     roundName: session.kind === "daily" ? "this Daily Barrage" : "this mission",
     onMenu,

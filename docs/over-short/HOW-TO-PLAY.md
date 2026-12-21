@@ -199,7 +199,7 @@ Settings of the pause menu, as in every game.
 | Setting | What it does |
 |---|---|
 | Difficulty (Field Artillery and the duel) | Easy, Normal or Hard; the shoot list and the duel's setup have it too. See below |
-| Era | How the war looks and sounds. The Great War for now; it never changes a shot, a mission or a record |
+| Era | How the game looks and sounds: The Great War, Age of Sail, The 1970s or Toy Tabletop. It never changes a shot, a mission, a record or the Daily Barrage. You can also change it in the middle of a game: pause, then **Era: … (change)** moves to the next one |
 | Distances in | Metres or yards, everywhere a distance is shown or spoken |
 | Finest elevation step | Tenths or hundredths of a degree: what Shift moves and what you can type |
 | Flight camera | Ride along with the shell, or stay on the gun. With less motion, the camera always stays on the gun |

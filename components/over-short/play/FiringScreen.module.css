@@ -114,6 +114,15 @@
   z-index: 4;
 }
 
+/* The era's messenger at the top of the slip: flags on a tower, a screen printing. */
+.teller {
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.18);
+}
+
 @keyframes slipIn {
   from {
     opacity: 0;
