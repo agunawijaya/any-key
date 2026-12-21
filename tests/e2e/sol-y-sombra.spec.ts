@@ -47,7 +47,7 @@ test.describe("Sol y Sombra", () => {
   test("the game menu offers every way in, and Esc goes back to the Hall", async ({ page }) => {
     await seed(page, quietSolYSombra);
     await open(page, ROUTE);
-    for (const name of [/^Enter the ring/, /^1970s mode/, /^Records$/, /^Game settings$/]) await expect(page.getByRole("button", { name })).toBeVisible();
+    for (const name of [/^Enter the ring/, /^Career/, /^Daily/, /^1970s mode/, /^Records$/, /^Game settings$/]) await expect(page.getByRole("button", { name })).toBeVisible();
     await expect(
       page
         .getByRole("link", { name: /Back to the Hall/ })
@@ -172,13 +172,14 @@ test.describe("Sol y Sombra", () => {
     await expect(page.getByText("A BULL IN THE AFTERNOON")).toHaveCount(2);
   });
 
-  test("settings: what's coming is shown but can't be picked, and choices stay", async ({ page }) => {
+  test("settings: every play style and tradition can be picked, and choices stay", async ({ page }) => {
     await seed(page, quietSolYSombra);
     await open(page, ROUTE);
     await page.getByRole("button", { name: "Game settings" }).click();
     await expect(page.getByRole("radio", { name: /Arena/ })).toBeEnabled();
     await expect(page.getByRole("radio", { name: /Stylized 3D/ })).toBeEnabled();
-    await expect(page.getByRole("radio", { name: /Course Camarguaise/ })).toBeDisabled();
+    await expect(page.getByRole("radio", { name: /Course Camarguaise/ })).toBeEnabled();
+    await expect(page.getByRole("radio", { name: /Recortes/ })).toBeEnabled();
     // The 3D quality and the Arena's own settings show only when they apply.
     await expect(page.getByRole("group", { name: "3D quality" })).toBeHidden();
     await expect(page.getByRole("group", { name: "Arena pace" })).toBeHidden();

@@ -4,15 +4,18 @@ import { useSyncExternalStore } from "react";
 import { forgetGame } from "@/lib/kit/forget";
 import { createProgress, withoutAchievements } from "@/lib/kit/progress";
 import { createStore } from "@/lib/kit/save";
+import { normaliseCareer, type CareerState } from "./career";
 import type { Ending } from "./corrida";
+import type { DailyRecord } from "./daily";
 import { solYSombraManifest } from "./manifest";
 import type { PlayStyleId } from "./playStyles";
 import type { TraditionId } from "./traditions";
 
 /**
  * Everything the game remembers lives in this browser only, in the kit store
- * `anykey.sol-y-sombra.save`: the settings, the records of each play style,
- * and the 1970s terminal's tally.
+ * `anykey.sol-y-sombra.save`: the settings, the records of each play style
+ * (each tradition's within them), the Career, the Dailies played, and the
+ * 1970s terminal's tally.
  */
 
 /** The looks: the Vintage Poster (2D canvas) and the Stylized 3D style (WebGL). */
@@ -52,11 +55,39 @@ export type Records = {
   bestTotal: number;
   /** The most passes made before going to the moment of truth. */
   mostPasses: number;
+  /** The Course Camarguaise. */
+  course: CourseRecords;
+  /** The Recortes. */
+  recortes: RecortesRecords;
+};
+
+export type CourseRecords = {
+  courses: number;
+  tiers: [number, number, number, number];
+  attributes: number;
+  bestPoints: number;
+  coups: number;
+  /** Bulls that went over the barrier after a raseteur. */
+  leaps: number;
+  /** Bulls that kept their rosette and went home to the band. */
+  honoured: number;
+};
+
+export type RecortesRecords = {
+  turns: number;
+  tiers: [number, number, number, number];
+  moves: number;
+  close: number;
+  vaults: number;
+  bestScore: number;
 };
 
 export type Progress = {
   settings: Settings;
   records: Partial<Record<PlayStyleId, Records>>;
+  career: CareerState;
+  /** The Dailies finished, by date: the first afternoon of each day counts. */
+  dailies: Record<string, DailyRecord>;
   /** 1970s mode: afternoons in the terminal, bulls killed there, awards given. */
   terminal: { games: number; kills: number; awards: number };
   achievements: string[];
@@ -83,11 +114,25 @@ export const emptyRecords = (): Records => ({
   gorings: 0,
   bestTotal: 0,
   mostPasses: 0,
+  course: emptyCourseRecords(),
+  recortes: emptyRecortesRecords(),
 });
+
+export const emptyCourseRecords = (): CourseRecords => ({ courses: 0, tiers: [0, 0, 0, 0], attributes: 0, bestPoints: 0, coups: 0, leaps: 0, honoured: 0 });
+export const emptyRecortesRecords = (): RecortesRecords => ({ turns: 0, tiers: [0, 0, 0, 0], moves: 0, close: 0, vaults: 0, bestScore: 0 });
+
+/** A play style's records as saved, with anything a newer version added filled in. */
+function normaliseRecords(saved: Partial<Records> | undefined): Records | undefined {
+  if (!saved) return undefined;
+  const empty = emptyRecords();
+  return { ...empty, ...saved, course: { ...empty.course, ...saved.course }, recortes: { ...empty.recortes, ...saved.recortes } };
+}
 
 const EMPTY: Progress = {
   settings: DEFAULT_SETTINGS,
   records: {},
+  career: normaliseCareer(undefined),
+  dailies: {},
   terminal: { games: 0, kills: 0, awards: 0 },
   achievements: [],
 };
@@ -100,18 +145,23 @@ export const solYSombraStore = createStore<Saved>(solYSombraManifest.id, {
   normalise: (saved) => ({
     ...withoutAchievements(EMPTY),
     ...saved,
-    settings: { ...DEFAULT_SETTINGS, ...saved.settings },
-    records: saved.records ?? {},
+    settings: { ...DEFAULT_SETTINGS, ...saved.settings, playStyle: saved.settings?.playStyle === "arena" ? "arena" : "classic" },
+    records: { classic: normaliseRecords(saved.records?.classic), arena: normaliseRecords(saved.records?.arena) },
+    career: normaliseCareer(saved.career),
+    dailies: saved.dailies ?? {},
     terminal: { ...EMPTY.terminal, ...saved.terminal },
   }),
 });
 
-const totalCorridas = (p: Progress) => Object.values(p.records).reduce((sum, r) => sum + (r?.corridas ?? 0), 0);
-const totalHonours = (p: Progress) => Object.values(p.records).reduce((sum, r) => sum + (r ? r.tiers[2] + r.tiers[3] : 0), 0);
+/** Afternoons of every tradition in every play style, and those the crowd honoured (a lap of honour or more, or its like). */
+const totalAfternoons = (p: Progress) => Object.values(p.records).reduce((sum, r) => sum + (r ? r.corridas + r.course.courses + r.recortes.turns : 0), 0);
+const totalHonours = (p: Progress) =>
+  Object.values(p.records).reduce((sum, r) => sum + (r ? r.tiers[2] + r.tiers[3] + r.course.tiers[2] + r.course.tiers[3] + r.recortes.tiers[2] + r.recortes.tiers[3] : 0), 0);
 
 const progress = createProgress<Progress>(solYSombraManifest.id, solYSombraStore, {
-  // An afternoon counts as won when the crowd gives a lap of honour or more.
-  play: (before, after) => (totalCorridas(after) > totalCorridas(before) ? { won: totalHonours(after) > totalHonours(before) } : null),
+  // An afternoon counts as won when the crowd gives a lap of honour or more (the band, a standing ovation).
+  play: (before, after) => (totalAfternoons(after) > totalAfternoons(before) ? { won: totalHonours(after) > totalHonours(before) } : null),
+  dailies: (p) => p.dailies,
 });
 
 export const getProgress = progress.get;

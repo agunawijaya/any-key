@@ -5,7 +5,9 @@ import { useReducedMotion } from "@/components/kit/hooks";
 import { Results } from "@/components/kit/Results";
 import { usePlayScreen, useShell } from "@/components/kit/shell-context";
 import { isFreeKey } from "@/lib/kit/keys";
-import type { Corrida, PassResult, Verdict } from "@/lib/sol-y-sombra/corrida";
+import type { PlayContext } from "@/lib/sol-y-sombra/awards";
+import type { Corrida, CorridaSetup, PassResult, Verdict } from "@/lib/sol-y-sombra/corrida";
+import { dailyLine } from "@/lib/sol-y-sombra/daily";
 import { updateProgress, useProgress } from "@/lib/sol-y-sombra/progress";
 import { PLAY_STYLES } from "@/lib/sol-y-sombra/playStyles";
 import { MOVE_LIST, type MoveId } from "@/lib/sol-y-sombra/rules";
@@ -15,6 +17,7 @@ import { sound } from "../sound";
 import { Afternoon } from "./afternoon";
 import { ArenaHint, ArenaPad, ArenaTruth } from "./ArenaControls";
 import { ConfirmTruth, DownTray, FinishTray, MoveTray } from "./Choices";
+import { ContextResults } from "./ContextResults";
 import { BullCard, MeterCard, PassToast, SkipHint } from "./Hud";
 import { VerdictDial } from "./Verdict";
 import styles from "./play.module.css";
@@ -25,14 +28,25 @@ import styles from "./play.module.css";
  * decides and what the stage plays) is in ./afternoon.ts.
  */
 
-type Props = { seed: string; handle: StageHandle; density: number; onMenu: () => void; onAgain: () => void };
+type Props = {
+  seed: string;
+  handle: StageHandle;
+  density: number;
+  onMenu: () => void;
+  onAgain: () => void;
+  /** A Career event or the Daily (a free afternoon if not given): its bull, its crews, where the result goes. */
+  context?: PlayContext;
+  setup?: CorridaSetup;
+  bullName?: string;
+  againLabel?: string;
+};
 
-export function CorridaScreen({ seed, handle, density, onMenu, onAgain }: Props) {
+export function CorridaScreen({ seed, handle, density, onMenu, onAgain, context = { mode: "free" }, setup, bullName, againLabel = "Another afternoon" }: Props) {
   const shell = useShell();
   const settings = useProgress().settings;
   const reduced = useReducedMotion();
   const [, setVersion] = useState(0);
-  const options = { playStyle: settings.playStyle, reduced, arenaSlow: settings.arenaSlow, arenaAssist: settings.arenaAssist };
+  const options = { playStyle: settings.playStyle, reduced, arenaSlow: settings.arenaSlow, arenaAssist: settings.arenaAssist, setup, context, bullName };
   const [afternoon] = useState(() => new Afternoon(seed, handle, options, () => setVersion((v) => v + 1)));
   const [paused, setPaused] = useState(false);
   const { view, toast, corrida, unlocked, bullNumber } = afternoon;
@@ -45,9 +59,9 @@ export function CorridaScreen({ seed, handle, density, onMenu, onAgain }: Props)
 
   // The play style is fixed for the afternoon; the Arena's pace and assist, and the comforts, follow the settings.
   useEffect(() => {
-    afternoon.configure({ playStyle: afternoon.playStyle, reduced, arenaSlow: settings.arenaSlow, arenaAssist: settings.arenaAssist });
+    afternoon.configure({ playStyle: afternoon.playStyle, reduced, arenaSlow: settings.arenaSlow, arenaAssist: settings.arenaAssist, setup, context, bullName });
     handle.stage?.configure({ slowMotion: settings.slowMotion && !reduced, stillCrowd: reduced, steadyCamera: reduced });
-  }, [afternoon, handle, reduced, settings.arenaAssist, settings.arenaSlow, settings.slowMotion]);
+  }, [afternoon, handle, reduced, settings.arenaAssist, settings.arenaSlow, settings.slowMotion, setup, context, bullName]);
 
   // The ring's own sounds: hooves, the bull's breath, the stands' olé, the cape, the boards and the bulls' door.
   useEffect(() => {
@@ -142,7 +156,7 @@ export function CorridaScreen({ seed, handle, density, onMenu, onAgain }: Props)
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
     items: [
-      { label: "Start a new afternoon", onSelect: onAgain },
+      { label: context.mode === "free" ? "Start a new afternoon" : againLabel, onSelect: onAgain },
       // The look can change mid-afternoon: only the painter is swapped, the ring carries on.
       { label: settings.style === "poster" ? "Switch to Stylized 3D" : "Switch to Vintage Poster", onSelect: () => updateProgress((p) => ({ ...p, settings: { ...p.settings, style: p.settings.style === "poster" ? "stylized-3d" : "poster" } })) },
     ],
@@ -187,13 +201,20 @@ export function CorridaScreen({ seed, handle, density, onMenu, onAgain }: Props)
         <Results
           title={TIERS[view.verdict.tier].name}
           tone={view.verdict.tier >= 2 ? "win" : view.verdict.tier === 1 ? "neutral" : "loss"}
-          kicker={`${PLAY_STYLES[afternoon.playStyle].name} · Corrida · bull No. ${bullNumber} · ${endingLine(corrida)}`}
-          playAgainLabel="Another afternoon"
+          kicker={`${PLAY_STYLES[afternoon.playStyle].name} · Corrida · ${bullName ?? `bull No. ${bullNumber}`} · ${endingLine(corrida)}`}
+          playAgainLabel={againLabel}
           onPlayAgain={onAgain}
           onMenu={onMenu}
           unlocked={unlocked.length ? { gameId: "sol-y-sombra", ids: unlocked } : undefined}
         >
           <ResultLines corrida={corrida} verdict={view.verdict} />
+          <ContextResults
+            context={context}
+            outcome={afternoon.outcome}
+            report={afternoon.report}
+            rivals={afternoon.rivals}
+            dailyLine={afternoon.outcome ? dailyLine(afternoon.outcome, { passes: corrida.passes }) : null}
+          />
         </Results>
       )}
     </div>

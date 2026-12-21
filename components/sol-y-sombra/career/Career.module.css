@@ -1,0 +1,395 @@
+/* ---------- The Career: the season board, an event's bill, the crew, the poster wall ---------- */
+
+.career,
+.wall {
+  top: calc(150 * var(--u) + 4px);
+  left: 50%;
+  width: min(980px, calc(100% - 32px));
+  max-height: calc(100% - 150 * var(--u) - 70 * var(--u) - 8px);
+  overflow: auto;
+  transform: translateX(-50%);
+}
+
+.wall {
+  width: min(1180px, calc(100% - 32px));
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+
+.reputation {
+  display: grid;
+  justify-items: end;
+  margin: 0;
+  color: var(--sy-ink-2);
+  font:
+    500 13px/1.3 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}
+
+.reputation strong {
+  color: var(--sy-ink);
+  font:
+    400 40px/1 var(--sys-banner),
+    Georgia,
+    serif;
+}
+
+.champion {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1.5px solid var(--sy-gold);
+  border-radius: 4px;
+  color: var(--sy-ink);
+  font:
+    600 14px/1.4 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}
+
+.tiers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .tiers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 560px) {
+  .tiers {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tier h3,
+.crew h3 {
+  margin: 0 0 8px;
+  font:
+    400 19px/1.2 var(--sys-banner),
+    Georgia,
+    serif;
+}
+
+.tier h3 small {
+  color: var(--sy-ink-2);
+  font:
+    500 12px/1.3 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}
+
+.tier ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tier[data-locked] .event {
+  border-style: dashed;
+  opacity: 0.62;
+}
+
+.event {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1px 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 30px 8px 10px;
+  border: 1.5px solid var(--sy-line-strong);
+  border-radius: 4px;
+  background: var(--sy-card);
+  color: var(--sy-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.event:hover {
+  border-color: var(--sy-red);
+}
+
+.event:focus-visible {
+  outline: 3px solid var(--sy-gold-soft);
+  outline-offset: 2px;
+}
+
+.event[data-met] {
+  border-color: var(--sy-good);
+}
+
+.number {
+  grid-row: span 2;
+  align-self: center;
+  color: var(--sy-red);
+  font:
+    400 24px/1 var(--sys-banner),
+    Georgia,
+    serif;
+}
+
+.eventName {
+  font:
+    600 14px/1.25 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}
+
+.eventLine {
+  color: var(--sy-ink-2);
+  font:
+    500 12px/1.3 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}
+
+.tick {
+  position: absolute;
+  top: 10px;
+  right: 8px;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: var(--sy-good);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.crew {
+  padding-top: 4px;
+  border-top: 1.5px solid var(--sy-line);
+}
+
+.crewNote,
+.crewLine,
+.billLine {
+  margin: 0;
+  color: var(--sy-ink-2);
+  font:
+    450 13px/1.45 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}
+
+.crewRoles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+@media (max-width: 760px) {
+  .crewRoles {
+    grid-template-columns: 1fr;
+  }
+}
+
+.crewRole {
+  display: grid;
+  gap: 4px;
+}
+
+.crewRoleName {
+  font:
+    600 13px/1.3 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}
+
+.crewRole select {
+  min-height: 40px;
+  padding: 0 8px;
+  border: 1.5px solid var(--sy-line-strong);
+  border-radius: 4px;
+  background: var(--sy-card);
+  color: var(--sy-ink);
+  font:
+    500 14px/1.2 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}
+
+.crewRole select:focus-visible {
+  outline: 3px solid var(--sy-gold-soft);
+  outline-offset: 1px;
+}
+
+/* ---------- An event's bill ---------- */
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice legend {
+  width: 100%;
+  margin-bottom: 6px;
+  color: var(--sy-ink-2);
+  font:
+    500 13px/1.4 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}
+
+.choice label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1.5px solid var(--sy-line-strong);
+  border-radius: 4px;
+  font:
+    600 14px/1.2 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+
+.choice label[data-checked] {
+  border-color: var(--sy-red);
+  background: var(--sy-red);
+  color: var(--sy-red-ink);
+}
+
+.choice input {
+  accent-color: var(--sy-red);
+}
+
+.choice label:has(input:focus-visible) {
+  outline: 3px solid var(--sy-gold-soft);
+  outline-offset: 2px;
+}
+
+.bill {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 18px;
+}
+
+@media (max-width: 700px) {
+  .bill {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bill h3 {
+  margin: 4px 0 6px;
+  font:
+    400 26px/1.1 var(--sys-banner),
+    Georgia,
+    serif;
+}
+
+.bill h3 small {
+  color: var(--sy-ink-2);
+  font:
+    500 14px/1.2 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}
+
+.habits {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font:
+    450 13.5px/1.45 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}
+
+.goal {
+  margin: 6px 0 8px;
+  font:
+    400 20px/1.25 var(--sys-banner),
+    Georgia,
+    serif;
+}
+
+/* ---------- The poster wall ---------- */
+
+.posters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.frame {
+  display: grid;
+  gap: 6px;
+}
+
+.print,
+.emptyFrame {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 3px solid var(--sy-ink);
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 3px var(--sy-gold-soft),
+    0 12px 22px -16px rgb(0 0 0 / 0.6);
+}
+
+.print {
+  display: block;
+  background: var(--sy-paper);
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.print[data-printed] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .print {
+    transition: none;
+  }
+}
+
+.emptyFrame {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  border-style: dashed;
+  border-color: var(--sy-line-strong);
+  box-shadow: none;
+  color: var(--sy-ink-2);
+  font:
+    500 13px/1.3 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+  text-align: center;
+}
+
+.caption {
+  margin: 0;
+  color: var(--sy-ink-2);
+  font:
+    500 12.5px/1.35 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}

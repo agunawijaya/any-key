@@ -2,13 +2,14 @@ import { mix } from "@/lib/kit/color";
 import type { Thrown } from "@/lib/sol-y-sombra/crowd";
 import { around, inShadow, PLAZA, wallRadius, type SunPatch } from "@/lib/sol-y-sombra/plaza";
 import type { Cloth } from "@/lib/sol-y-sombra/rig/cloth";
+import { attributePoints, hookTip } from "@/lib/sol-y-sombra/rig/camargue";
 import type { Dust } from "@/lib/sol-y-sombra/rig/dust";
 import { add, addScaled, cross, dot, flat, normalize, scale, sub, type Vec3 } from "@/lib/sol-y-sombra/rig/vec";
 import { bullItems, bullShadowParts, type BullColours, type DrawItem } from "../../render/bullFigure";
 import { NEAR, type Camera } from "../../render/camera";
 import { matadorItems, matadorLimbs, type MatadorColours } from "../../render/matadorFigure";
 import { capsulePath, polygonPath } from "../../render/shapes";
-import type { Lettering, RingFrame, RingStyle } from "../style";
+import type { Figure, Lettering, RingFrame, RingStyle } from "../style";
 import { CrowdPainter } from "./crowdPainter";
 import { paintFrame, paintGrain, paintPaper, paintStamp, posterLayout, type PosterLayout } from "./frame";
 import { POSTER_DARK, POSTER_LIGHT, type PosterPalette } from "./palette";
@@ -178,7 +179,160 @@ export class PosterPainter implements RingStyle {
     items.push(...this.thrownItems(scene.thrown, camera, p));
     if (scene.dust) items.push(...this.dustItems(scene.dust, camera, p));
     if (scene.boards) items.push(...this.knockItems(scene.boards, camera, p));
+    for (const figure of scene.figures) if (figure.hook) items.push(...this.hookItems(figure.skeleton, figure.hook, camera, p));
+    if (scene.bull?.breed === "camargue") items.push(...this.attributeItems(scene.bull, scene.attributes ?? null, camera, p));
+    if (scene.rosette) items.push(...this.rosetteItems(scene.rosette, camera, p));
+    if (scene.trophy) items.push(...this.trophyItems(scene.trophy, camera, p));
     return items;
+  }
+
+  /** The raseteur's hook: a short steel handle in the fist, ending in its little fan of hooked tines. */
+  private hookItems(skeleton: Figure["skeleton"], hand: "L" | "R", camera: Camera, p: PosterPalette): DrawItem[] {
+    const ctx = this.ctx;
+    const grip = camera.project(hand === "L" ? skeleton.gripL : skeleton.gripR);
+    const tip = camera.project(hookTip(skeleton, hand));
+    if (grip.depth < NEAR || tip.depth < NEAR) return [];
+    return [
+      {
+        depth: tip.depth - 0.02,
+        paint: () => {
+          ctx.save();
+          ctx.lineCap = "round";
+          ctx.strokeStyle = p.ink;
+          ctx.lineWidth = Math.max(1.4, tip.scale * 0.03);
+          ctx.beginPath();
+          ctx.moveTo(grip.x, grip.y);
+          ctx.lineTo(tip.x, tip.y);
+          ctx.stroke();
+          // The tines: three short hooks curling back from the end.
+          const dx = tip.x - grip.x;
+          const dy = tip.y - grip.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const ux = dx / len;
+          const uy = dy / len;
+          const size = Math.max(2, tip.scale * 0.035);
+          ctx.lineWidth = Math.max(1, tip.scale * 0.016);
+          ctx.beginPath();
+          for (const spread of [-0.7, 0, 0.7]) {
+            const ax = ux * Math.cos(spread) - uy * Math.sin(spread);
+            const ay = ux * Math.sin(spread) + uy * Math.cos(spread);
+            ctx.moveTo(tip.x, tip.y);
+            ctx.quadraticCurveTo(tip.x + ax * size, tip.y + ay * size, tip.x + ax * size * 0.6 - ay * size * 0.5, tip.y + ay * size * 0.6 + ax * size * 0.5);
+          }
+          ctx.stroke();
+          ctx.restore();
+        },
+      },
+    ];
+  }
+
+  /** The Camargue bull's tassels at the roots of its horns, and the strings wound round them: those still there. */
+  private attributeItems(bull: NonNullable<RingFrame["bull"]>, left: RingFrame["attributes"], camera: Camera, p: PosterPalette): DrawItem[] {
+    const { glands, ficelles } = attributePoints(bull);
+    const items: DrawItem[] = [];
+    glands.forEach((at, i) => {
+      if (!left || left.glands[i]) items.push(...this.tasselItems(at, camera, p));
+      if (!left || left.ficelles[i]) items.push(...this.cordItems(ficelles[i], camera, p));
+    });
+    return items;
+  }
+
+  /** A white woollen tassel hanging from a point. */
+  private tasselItems(at: Vec3, camera: Camera, p: PosterPalette): DrawItem[] {
+    const ctx = this.ctx;
+    const top = camera.project(at);
+    const bottom = camera.project({ x: at.x, y: at.y - 0.09, z: at.z });
+    if (top.depth < NEAR) return [];
+    return [
+      {
+        depth: top.depth - 0.03,
+        paint: () => {
+          const w = Math.max(1.5, top.scale * 0.028);
+          ctx.save();
+          ctx.fillStyle = p.bull.eyeWhite;
+          ctx.strokeStyle = p.ink;
+          ctx.lineWidth = Math.max(0.8, top.scale * 0.008);
+          ctx.beginPath();
+          ctx.moveTo(top.x, top.y);
+          ctx.quadraticCurveTo(top.x - w, bottom.y, bottom.x, bottom.y + w * 0.4);
+          ctx.quadraticCurveTo(top.x + w, bottom.y, top.x, top.y);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        },
+      },
+    ];
+  }
+
+  /** White string, dashed where it winds round a horn. */
+  private cordItems(points: Vec3[], camera: Camera, p: PosterPalette): DrawItem[] {
+    const ctx = this.ctx;
+    const cord = points.map((q) => camera.project(q));
+    if (cord.some((q) => q.depth < NEAR)) return [];
+    const mid = cord[Math.floor(cord.length / 2)];
+    return [
+      {
+        depth: mid.depth - 0.03,
+        paint: () => {
+          ctx.save();
+          ctx.strokeStyle = p.bull.eyeWhite;
+          ctx.lineWidth = Math.max(1, mid.scale * 0.012);
+          ctx.setLineDash([Math.max(1, mid.scale * 0.01), Math.max(1, mid.scale * 0.008)]);
+          ctx.beginPath();
+          ctx.moveTo(cord[0].x, cord[0].y);
+          for (const q of cord.slice(1)) ctx.lineTo(q.x, q.y);
+          ctx.stroke();
+          ctx.restore();
+        },
+      },
+    ];
+  }
+
+  /** A tassel or a hank of string held up on the end of a hook. */
+  private trophyItems(trophy: NonNullable<RingFrame["trophy"]>, camera: Camera, p: PosterPalette): DrawItem[] {
+    if (trophy.kind === "gland") return this.tasselItems(trophy.at, camera, p);
+    const a = trophy.at;
+    const loop = [0, 1, 2, 3, 4, 5, 6].map((k) => ({ x: a.x + Math.sin(k * 0.9) * 0.05, y: a.y - k * 0.025, z: a.z + Math.cos(k * 0.9) * 0.02 }));
+    return this.cordItems(loop, camera, p);
+  }
+
+  /** The rosette: a scarlet knot of ribbon with two short tails, on the forehead or on the end of a hook. */
+  private rosetteItems(at: Vec3, camera: Camera, p: PosterPalette): DrawItem[] {
+    const ctx = this.ctx;
+    const q = camera.project(at);
+    if (q.depth < NEAR) return [];
+    return [
+      {
+        depth: q.depth - 0.06,
+        paint: () => {
+          const r = Math.max(2.2, q.scale * 0.045);
+          ctx.save();
+          ctx.strokeStyle = p.ink;
+          ctx.lineWidth = Math.max(0.8, r * 0.18);
+          // The tails, falling from the knot.
+          ctx.fillStyle = p.cape.front;
+          for (const s of [-1, 1]) {
+            ctx.beginPath();
+            ctx.moveTo(q.x + s * r * 0.2, q.y);
+            ctx.lineTo(q.x + s * r * 0.9, q.y + r * 2.2);
+            ctx.lineTo(q.x + s * r * 0.35, q.y + r * 1.9);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.fillStyle = p.cape.backShade;
+          ctx.beginPath();
+          ctx.arc(q.x, q.y, r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = p.cape.front;
+          ctx.beginPath();
+          ctx.arc(q.x, q.y, r * 0.45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        },
+      },
+    ];
   }
 
   /**

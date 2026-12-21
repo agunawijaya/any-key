@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { afterCorrida, afterTerminal } from "@/lib/sol-y-sombra/awards";
+import { newCareer } from "@/lib/sol-y-sombra/career";
 import { Corrida } from "@/lib/sol-y-sombra/corrida";
 import type { OriginalEvent } from "@/lib/sol-y-sombra/original";
 import { DEFAULT_SETTINGS, type Progress } from "@/lib/sol-y-sombra/progress";
 
-const fresh = (): Progress => ({ settings: DEFAULT_SETTINGS, records: {}, terminal: { games: 0, kills: 0, awards: 0 }, achievements: [] });
+const fresh = (): Progress => ({ settings: DEFAULT_SETTINGS, records: {}, career: newCareer(), dailies: {}, terminal: { games: 0, kills: 0, awards: 0 }, achievements: [] });
 
 /** The phase read afresh: each call may have moved it on. */
 const down = (c: Corrida) => c.phase === "down";

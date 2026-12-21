@@ -22,8 +22,8 @@ import { PosterPainter } from "./poster/PosterPainter";
  * its id to `StyleId` in lib/sol-y-sombra/progress.ts and a case below.
  */
 
-/** Someone on the sand, as a style needs them: the bones, the tassels and fringes, how the hands hold the cape, the costume. */
-export type Figure = { skeleton: Skeleton; strands: Vec3[][]; holds: Holds; dress?: Partial<MatadorColours>; hat?: boolean };
+/** Someone on the sand, as a style needs them: the bones, the tassels and fringes, how the hands hold the cape, the costume, and the raseteur's hook in one hand. */
+export type Figure = { skeleton: Skeleton; strands: Vec3[][]; holds: Holds; dress?: Partial<MatadorColours>; hat?: boolean; hook?: "L" | "R" | null };
 
 /** The poster's words: the title, the line under it, the ribbon naming the moment, and a name stamped across at the climax. */
 export type Lettering = {
@@ -53,6 +53,12 @@ export type RingFrame = {
   gateGlow: number;
   /** How far the bulls' door stands open: 0 shut, 1 swung right back into the passage. */
   toril?: number;
+  /** The Camargue bull's rosette: on its forehead, or held up on a raseteur's hook; null where there is none. */
+  rosette?: Vec3 | null;
+  /** Which tassels and strings are still on the horns (all, if not given). */
+  attributes?: { glands: [boolean, boolean]; ficelles: [boolean, boolean] } | null;
+  /** A tassel or a string just taken, held up on the end of a hook. */
+  trophy?: { kind: "gland" | "ficelle"; at: Vec3 } | null;
   /**
    * The boards where the bull has just knocked them: the point on the
    * barrier, how hard (0–1), seconds since, and whether the horns hooked.

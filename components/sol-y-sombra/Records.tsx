@@ -1,13 +1,16 @@
 "use client";
 
 import { useHydrated } from "@/components/kit/hooks";
+import { goalMetAt, reputationOf } from "@/lib/sol-y-sombra/career";
 import { PLAY_STYLES } from "@/lib/sol-y-sombra/playStyles";
-import type { Progress } from "@/lib/sol-y-sombra/progress";
+import type { CourseRecords, Progress, RecortesRecords } from "@/lib/sol-y-sombra/progress";
+import { SEASON } from "@/lib/sol-y-sombra/season";
+import { TRADITIONS } from "@/lib/sol-y-sombra/traditions";
 import { TIERS } from "@/lib/sol-y-sombra/verdict";
 import panel from "./panel.module.css";
 import styles from "./Records.module.css";
 
-/* What this browser remembers of the player's afternoons, one play style at a time. */
+/* What this browser remembers of the player's afternoons, one play style at a time, each tradition on its own; and the season and the Dailies. */
 
 export function Records({ progress, onBack }: { progress: Progress; onBack: () => void }) {
   const hydrated = useHydrated();
@@ -20,7 +23,8 @@ export function Records({ progress, onBack }: { progress: Progress; onBack: () =
         Records
       </h2>
       {hydrated && !r && <p className={panel.lede}>No afternoons yet. The record starts with the first one the crowd judges.</p>}
-      {hydrated && r && (
+      {hydrated && r && r.corridas > 0 && <h3 className={styles.section}>Corrida</h3>}
+      {hydrated && r && r.corridas > 0 && (
         <>
           <dl className={styles.facts}>
             <div>
@@ -82,6 +86,15 @@ export function Records({ progress, onBack }: { progress: Progress; onBack: () =
           </table>
         </>
       )}
+      {hydrated && r && r.course.courses > 0 && <CourseFacts r={r.course} />}
+      {hydrated && r && r.recortes.turns > 0 && <RecortesFacts r={r.recortes} />}
+      {hydrated && (
+        <p className={styles.terminal}>
+          Career: {reputationOf(progress.career)} reputation, {SEASON.filter((e) => goalMetAt(progress.career, e.id)).length} of {SEASON.length} goals met,{" "}
+          {Object.keys(progress.career.posters).length} posters on the wall{progress.career.champion ? ", season champion" : ""}. Dailies played:{" "}
+          {Object.keys(progress.dailies).length}.
+        </p>
+      )}
       {hydrated && (
         <p className={styles.terminal}>
           1970s mode: {progress.terminal.games} {progress.terminal.games === 1 ? "afternoon" : "afternoons"} at the terminal, {progress.terminal.kills}{" "}
@@ -95,5 +108,63 @@ export function Records({ progress, onBack }: { progress: Progress; onBack: () =
         </button>
       </div>
     </section>
+  );
+}
+
+function Tiers({ tiers, names }: { tiers: [number, number, number, number]; names: Record<0 | 1 | 2 | 3, { name: string }> }) {
+  return (
+    <table className={styles.table}>
+      <caption>What the crowd gave</caption>
+      <tbody>
+        {([3, 2, 1, 0] as const).map((t) => (
+          <tr key={t}>
+            <th scope="row">{names[t].name}</th>
+            <td>{tiers[t]}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function Fact({ name, value }: { name: string; value: string | number }) {
+  return (
+    <div>
+      <dt>{name}</dt>
+      <dd>{value}</dd>
+    </div>
+  );
+}
+
+function CourseFacts({ r }: { r: CourseRecords }) {
+  return (
+    <>
+      <h3 className={styles.section}>Course Camarguaise</h3>
+      <dl className={styles.facts}>
+        <Fact name="Courses" value={r.courses} />
+        <Fact name="Attributes taken" value={r.attributes} />
+        <Fact name="Best prize points" value={r.bestPoints} />
+        <Fact name="Into the boards" value={r.coups} />
+        <Fact name="Over the barrier" value={r.leaps} />
+        <Fact name="Home to the band" value={r.honoured} />
+      </dl>
+      <Tiers tiers={r.tiers} names={TRADITIONS["course-camarguaise"].tiers} />
+    </>
+  );
+}
+
+function RecortesFacts({ r }: { r: RecortesRecords }) {
+  return (
+    <>
+      <h3 className={styles.section}>Recortes</h3>
+      <dl className={styles.facts}>
+        <Fact name="Turns" value={r.turns} />
+        <Fact name="Moves" value={r.moves} />
+        <Fact name="Close ones" value={r.close} />
+        <Fact name="Full vaults" value={r.vaults} />
+        <Fact name="Best jury total" value={r.bestScore.toFixed(1)} />
+      </dl>
+      <Tiers tiers={r.tiers} names={TRADITIONS.recortes.tiers} />
+    </>
   );
 }

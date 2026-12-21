@@ -14,6 +14,9 @@
  * inside its band, at either pace.
  * The styles: one seeded afternoon played through the stage in the Vintage
  * Poster and in the Stylized 3D style comes out the same, beat for beat.
+ * The Career: every event of the season met by the bots, in Classic and in
+ * the Arena. The Daily: each of the next ninety winnable. The Course
+ * Camarguaise and the Recortes, too, the same in both styles.
  */
 
 import { CorridaStage } from "../components/sol-y-sombra/scene/stage";
@@ -28,6 +31,12 @@ import { crewRating, goringChance, killChance, merit, numberInput, OriginalBull,
 import { STRATEGIES, tally } from "../lib/sol-y-sombra/originalSim";
 import { MOVE_LIST, TELL_LIST, type Quality, type Tell, type Work } from "../lib/sol-y-sombra/rules";
 import { award, awardOdds } from "../lib/sol-y-sombra/verdict";
+import { goalMet } from "../lib/sol-y-sombra/career";
+import { Contest } from "../lib/sol-y-sombra/contest";
+import { Course } from "../lib/sol-y-sombra/course";
+import { dailyFor } from "../lib/sol-y-sombra/daily";
+import { crewsFor, rivalResults, SEASON, TIER_REPUTATION } from "../lib/sol-y-sombra/season";
+import { playAfternoon as playSeasonAfternoon, playContest, playCorrida, playCourse } from "../lib/sol-y-sombra/seasonBots";
 
 const N = Number(process.argv.find((a) => a.startsWith("--n="))?.slice(4) ?? 20000);
 let failures = 0;
@@ -319,6 +328,116 @@ function afternoonIn(styleId: "poster" | "stylized-3d") {
   console.log(`  ${poster.trace.split("|").length} beats played in each style, the same to the micrometre`);
   if (poster.results !== threeD.results) fail("the corrida's results differ between the styles");
   if (poster.trace !== threeD.trace) fail("the ring plays differently in the two styles");
+}
+
+/* ---------- The Career and the Daily ---------- */
+
+console.log("\nThe Career");
+/**
+ * Every event of the season, played by the bots in Classic and in the Arena
+ * with the weakest crews its tier allows: in its best tradition the goal is
+ * met at least three times in five, and in every tradition it offers at
+ * least two in five.
+ */
+const SEASON_GAMES = Math.max(200, Math.round(N / 50));
+for (const event of SEASON) {
+  const rep = TIER_REPUTATION[event.tier];
+  const crew = { picadores: crewsFor("picadores", rep)[0].work, banderilleros: crewsFor("banderilleros", rep)[0].work, tourneur: crewsFor("tourneur", rep)[0].work };
+  const rates: string[] = [];
+  for (const style of ["classic", "arena"] as const) {
+    const byTradition = event.traditions.map((tradition) => {
+      const goal = event.goals[tradition]!;
+      let met = 0;
+      for (let i = 0; i < SEASON_GAMES; i++) {
+        const seed = `season/${event.id}/${tradition}/${style}/${i}`;
+        const o = playSeasonAfternoon(seed, { tradition, bull: event.bull, crew, moves: event.moves, goal }, style);
+        if (goalMet(goal, o, rivalResults(event, tradition, seed))) met++;
+      }
+      return { tradition, rate: met / SEASON_GAMES };
+    });
+    const best = Math.max(...byTradition.map((t) => t.rate));
+    rates.push(`${style} ${byTradition.map((t) => `${t.tradition === "course-camarguaise" ? "course" : t.tradition} ${pct(t.rate)}`).join(", ")}`);
+    if (best < 0.6) fail(`event ${event.number} (${event.name}) is met only ${pct(best)} of the time in ${style}, at best`);
+    for (const t of byTradition) if (t.rate < 0.4) fail(`event ${event.number} in ${t.tradition} (${style}) is met only ${pct(t.rate)} of the time`);
+  }
+  console.log(`  ${String(event.number).padStart(2)}. ${event.name.padEnd(36)} ${rates.join(" · ")}`);
+}
+
+console.log("\nThe Daily");
+/**
+ * The next ninety Dailies, each on its own fixed seed: the good bot in
+ * Classic, and a person's timing in the Arena twenty times over. Every day
+ * must be winnable (a lap of honour, or its like in the other traditions)
+ * one way or another.
+ */
+{
+  let classicWins = 0;
+  let unwinnable = 0;
+  const days = 90;
+  for (let d = 0; d < days; d++) {
+    const daily = dailyFor(new Date(2026, 11, 20 + d));
+    const setup = { tradition: daily.tradition, bull: daily.bull, crew: daily.crew };
+    const classic = playSeasonAfternoon(daily.seed, setup, "classic");
+    if (classic.tier >= 2) classicWins++;
+    let won = classic.tier >= 2;
+    for (let k = 0; k < 20 && !won; k++) {
+      const rand = createRng(`daily-arena/${d}/${k}`).float;
+      const o = daily.tradition === "course-camarguaise" ? playCourse(daily.seed, setup, "arena", rand) : daily.tradition === "recortes" ? playContest(daily.seed, setup, "arena", rand) : playCorrida(daily.seed, setup, "arena", rand);
+      won = o.tier >= 2;
+    }
+    if (!won) unwinnable++;
+  }
+  console.log(`  ${days} Dailies: the good bot in Classic wins ${pct(classicWins / days)}; days no way of playing won: ${unwinnable}`);
+  if (unwinnable > 0) fail(`${unwinnable} of the next ${days} Dailies could not be won`);
+}
+
+/* ---------- The new traditions in both styles ---------- */
+
+console.log("\nThe styles, in the Course Camarguaise and the Recortes");
+/** A course's rasets and a turn's moves, seeded, played through the stage with each painter standing in: the same to the micrometre. */
+function traditionIn(styleId: "poster" | "stylized-3d", tradition: "course-camarguaise" | "recortes") {
+  const painter: RingStyle = { id: styleId, resize: () => {}, paint: () => {} };
+  const stage = new CorridaStage(painter, { seed: "styles/ring", crew: true, opening: "centre", program: [], loop: false, tradition }, 0.05);
+  stage.resize(1280, 720, 1);
+  const trace: string[] = [];
+  const play = (beat: BeatRequest) => {
+    void stage.play(beat);
+    const n = stage.ring.beatNumber;
+    for (let t = 0; t < 90 * 20 && stage.ring.beatNumber === n && !stage.ring.beatOver; t++) {
+      stage.advance(1 / 20, false);
+      stage.paint(false);
+    }
+    const r = stage.ring;
+    trace.push([r.skeleton.pelvis.x, r.skeleton.pelvis.z, r.bull.front.x, r.bull.front.z].map((v) => v.toFixed(6)).join(","));
+  };
+  if (tradition === "course-camarguaise") {
+    const course = new Course("styles", {});
+    for (const line of ["tight", "called", "long"] as const) {
+      if (course.phase !== "raset") break;
+      const { coup, leap, target } = course.beginRaset(line);
+      const takes = course.sweepHook();
+      const result = course.finishRaset();
+      play({ kind: "raset", target, takes, coup, caught: result.outcome === "caught", leap });
+      play({ kind: "back-in" });
+    }
+    return { results: JSON.stringify(course.history), trace: trace.join("|") };
+  }
+  const contest = new Contest("styles", {});
+  for (const move of ["quiebro", "leap", "spin"] as const) {
+    if (contest.phase !== "move") break;
+    const side = contest.nextSide === "right" ? 1 : -1;
+    const result = contest.makeMove(move);
+    play({ kind: "site", distance: 8 });
+    play({ kind: "recorte", move, side, caught: result.outcome === "caught" });
+  }
+  return { results: JSON.stringify(contest.history), trace: trace.join("|") };
+}
+for (const tradition of ["course-camarguaise", "recortes"] as const) {
+  const poster = traditionIn("poster", tradition);
+  const threeD = traditionIn("stylized-3d", tradition);
+  console.log(`  ${tradition}: ${poster.trace.split("|").length} beats played in each style, the same to the micrometre`);
+  if (poster.results !== threeD.results) fail(`the ${tradition}'s results differ between the styles`);
+  if (poster.trace !== threeD.trace) fail(`the ${tradition} plays differently in the two styles`);
 }
 
 console.log(failures ? `\n${failures} checks failed` : "\nall Sol y Sombra checks passed");

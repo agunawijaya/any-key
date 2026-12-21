@@ -325,7 +325,7 @@ function Workbench() {
   const params = new URLSearchParams(search);
   const shot = params.get("shot");
   const scene = params.get("scene");
-  if (scene) return <ScenarioStage scene={scene} frozen={params.get("t")} />;
+  if (scene) return <ScenarioStage scene={scene} frozen={params.get("t")} style={params.get("style") === "3d" ? "3d" : "poster"} />;
   if (params.get("arena")) return <ArenaPrototype />;
   if (params.get("characters")) return <CharacterLab />;
   const quality = params.get("quality");

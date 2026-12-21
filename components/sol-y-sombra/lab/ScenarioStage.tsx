@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { BeatRequest, RingOptions } from "@/lib/sol-y-sombra/rig/ring";
 import { bannerFont, headlineFont, printFont } from "../fonts";
 import { CorridaStage } from "../scene/stage";
+import { createStyle, type RingStyle } from "../styles/style";
 import { PosterPainter } from "../styles/poster/PosterPainter";
 import styles from "../hero/HeroStage.module.css";
 
@@ -11,7 +12,8 @@ import styles from "../hero/HeroStage.module.css";
  * The lab's scenes: whole stretches of an afternoon (a goring and what
  * follows, the finish and the lap, the paseo and the bull's entrance) played
  * by the game's own stage, for judging the beats between passes.
- * `?scene=gored|help|retire|finish|miss|paseo`, `?t=` to freeze at a moment;
+ * `?scene=gored|help|retire|finish|miss|paseo|raset|recortes`, `?t=` to
+ * freeze at a moment, `?style=3d` to play it in the Stylized 3D style;
  * `?record=1` hands the clock to `window.__scene` for a recorder to step.
  */
 
@@ -72,6 +74,24 @@ const SCENARIOS: Record<string, Scenario> = {
       { kind: "wait", seconds: 2 },
     ],
   },
+  raset: {
+    options: { crew: true, tradition: "course-camarguaise" },
+    program: [{ kind: "wait", seconds: 0.8 }, { kind: "raset" }, { kind: "wait", seconds: 1.2 }, { kind: "back-in" }, { kind: "wait", seconds: 2 }],
+  },
+  recortes: {
+    options: { tradition: "recortes" },
+    program: [
+      { kind: "site", distance: 9 },
+      { kind: "recorte", move: "quiebro", side: 1 },
+      { kind: "site", distance: 9 },
+      { kind: "recorte", move: "spin", side: -1 },
+      { kind: "site", distance: 9 },
+      { kind: "recorte", move: "leap", side: 1 },
+      { kind: "site", distance: 9.5 },
+      { kind: "recorte", move: "vault", side: 1 },
+      { kind: "wait", seconds: 2 },
+    ],
+  },
   paseo: {
     options: { crew: true, opening: "paseo" },
     program: [
@@ -93,7 +113,7 @@ declare global {
   }
 }
 
-export function ScenarioStage({ scene, frozen }: { scene: string; frozen: string | null }) {
+export function ScenarioStage({ scene, frozen, style = "poster" }: { scene: string; frozen: string | null; style?: "poster" | "3d" }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [label, setLabel] = useState("");
 
@@ -101,10 +121,11 @@ export function ScenarioStage({ scene, frozen }: { scene: string; frozen: string
     const canvas = canvasRef.current;
     const scenario = SCENARIOS[scene] ?? SCENARIOS.gored;
     if (!canvas) return;
-    const ctx = canvas.getContext("2d")!;
+    let painter: RingStyle | null = style === "3d" ? null : new PosterPainter(canvas.getContext("2d")!);
+    let disposed = false;
     const make = () => {
       let next = 0;
-      const made: CorridaStage = new CorridaStage(new PosterPainter(ctx), {
+      const made: CorridaStage = new CorridaStage(painter, {
         ...scenario.options,
         program: [],
         loop: false,
@@ -140,7 +161,17 @@ export function ScenarioStage({ scene, frozen }: { scene: string; frozen: string
     if (stillAt !== null) for (let t = 0; t < stillAt; t += 1 / 60) stage.advance(Math.min(1 / 60, stillAt - t));
 
     const end = scenario.program.length;
-    Promise.all([headlineFont, bannerFont, printFont].map((f) => document.fonts.load(`40px ${f.style.fontFamily}`))).finally(() => {
+    // The 3D style loads three.js and sculpts its people first; the poster waits for its fonts.
+    const loading =
+      style === "3d"
+        ? createStyle("stylized-3d", canvas).then((made) => {
+            if (disposed) return made?.dispose?.();
+            painter = made;
+            stage.setStyle(made);
+            measure();
+          })
+        : Promise.resolve();
+    Promise.all([loading, ...[headlineFont, bannerFont, printFont].map((f) => document.fonts.load(`40px ${f.style.fontFamily}`))]).finally(() => {
       ready = true;
       canvas.dataset.ready = "true";
     });
@@ -164,7 +195,10 @@ export function ScenarioStage({ scene, frozen }: { scene: string; frozen: string
       if (stillAt === null) {
         stage.advance(dt);
         // Once the program has run out and the ring has stood a while, start again.
-        if (stage.ring.beatNumber > end + 2) stage = make();
+        if (stage.ring.beatNumber > end + 2) {
+          stage = make();
+          measure();
+        }
       }
       const text = `${stage.ring.beatKind} · ${stage.seconds.toFixed(1)} s`;
       if (text.split(" · ")[0] !== lastLabel) {
@@ -176,11 +210,13 @@ export function ScenarioStage({ scene, frozen }: { scene: string; frozen: string
     };
     raf = requestAnimationFrame(loop);
     return () => {
+      disposed = true;
       cancelAnimationFrame(raf);
       sizing.disconnect();
       theme.disconnect();
+      painter?.dispose?.();
     };
-  }, [scene, frozen]);
+  }, [scene, frozen, style]);
 
   return (
     <div className={`${styles.stage} ${headlineFont.variable} ${bannerFont.variable} ${printFont.variable}`}>

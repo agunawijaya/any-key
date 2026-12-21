@@ -11,10 +11,10 @@ import type { SkinnedMeshData } from "../people/personMeshes";
 import { BB, bullRig } from "./bullRig";
 import { BULL_EYE, bullHeadShape, facePoint, hideShape, hoofShape, hornShape, legsShape, tailShape } from "./bullSculpt";
 
-export const BULL_PARTS = ["hide", "forelegs", "hindlegs", "head", "horns", "tail", "hooves", "eyes"] as const;
+export const BULL_PARTS = ["hide", "forelegs", "hindlegs", "head", "horns", "lyreHorns", "tail", "hooves", "eyes"] as const;
 export type BullPartName = (typeof BULL_PARTS)[number];
 
-const STEPS: Record<Exclude<BullPartName, "eyes">, number> = { hide: 0.016, forelegs: 0.013, hindlegs: 0.013, head: 0.0085, horns: 0.0075, tail: 0.0075, hooves: 0.006 };
+const STEPS: Record<Exclude<BullPartName, "eyes">, number> = { hide: 0.016, forelegs: 0.013, hindlegs: 0.013, head: 0.0085, horns: 0.0075, lyreHorns: 0.0072, tail: 0.0075, hooves: 0.006 };
 
 function sculpted(shape: Shape, step: number): SkinnedMeshData {
   const mesh = surfaceNet(shape, step);
@@ -32,7 +32,9 @@ export function sculptBullPart(part: BullPartName): SkinnedMeshData {
     case "head":
       return sculpted(bullHeadShape(), STEPS.head);
     case "horns":
-      return sculpted(hornShape(), STEPS.horns);
+      return sculpted(hornShape("brave"), STEPS.horns);
+    case "lyreHorns":
+      return sculpted(hornShape("camargue"), STEPS.lyreHorns);
     case "tail":
       return sculpted(tailShape(), STEPS.tail);
     case "hooves":

@@ -1,15 +1,19 @@
 import { createRng } from "@/lib/kit/rng";
 import { around, PLAZA } from "../plaza";
-import { Bow, Down, Rise, Route, Salute, Supported, Supporting, Walk, Watching, type HelpPlan } from "./acts";
+import { Bow, Down, Rise, Route, Salute, Supported, Supporting, Tumble, Walk, Watching, type HelpPlan } from "./acts";
+import type { TraditionId } from "../traditions";
 import { personSpot, type BoardsMoment } from "./barrier";
 import { Bull, type BullBarrier, type BullPose } from "./bull";
+import { BackIn, Raset, rasetLine, type AttributeId as AttributeKind } from "./camargue";
+import { Recorte, type RecorteMove } from "./recortes";
 import { BullLying, BullRising, BullRun, BullWatching, type BullAct } from "./bullActs";
+import { BullLeap } from "./bullLeap";
 import { Pass, TICK, type PassKind, type PassOptions, type PassOutcome } from "./choreography";
 import type { Collider } from "./cloth";
 import { Dust } from "./dust";
 import type { Intent, Skeleton } from "./human";
 import { Torero, type Act, type ActInput } from "./torero";
-import { add, addScaled, bump, clamp, distance, dot, flat, flatDistance, headingDir, headingOf, headingRight, normalize, scale, sub, type Vec3 } from "./vec";
+import { add, addScaled, angleDelta, bump, clamp, distance, dot, flat, flatDistance, headingDir, headingOf, headingRight, normalize, scale, sub, type Vec3 } from "./vec";
 
 /*
  * The ring: the matador, the two men of his crew, one bull, the capes, and
@@ -42,7 +46,18 @@ export type BeatRequest =
   | { kind: "paseo" }
   | { kind: "bull-enters" }
   | { kind: "crew-work" }
-  | { kind: "bull-leaves" };
+  | { kind: "bull-leaves" }
+  /**
+   * The Course Camarguaise: the raseteur runs across the bull's head for the
+   * rosette and vaults the barrier. The engine says whether the hook takes
+   * it, whether the bull follows him hard into the boards (`coup`), and
+   * whether it catches him going over.
+   */
+  | { kind: "raset"; takes?: boolean; coup?: boolean; caught?: boolean; target?: AttributeKind; leap?: boolean }
+  /** Back over the barrier into the ring after a raset. */
+  | { kind: "back-in" }
+  /** The Recortes: a quiebro, a spin, a leap or a full vault as the bull charges, its line passing on his right (1) or left (−1); `caught`: the horns catch him. */
+  | { kind: "recorte"; move: RecorteMove; side: 1 | -1; caught?: boolean };
 
 type Beat = { kind: BeatRequest["kind"]; untilTick: number; pass: PassAct | null };
 
@@ -61,6 +76,13 @@ export type RingOptions = {
   /** Which way this bull swings off boards it meets head-on: +1 left, −1 right (a bull that hooks one way turns that way). */
   lean?: number;
   /**
+   * What the afternoon is: a corrida (the matador and his crew with capes,
+   * a fighting bull), a Course Camarguaise (a raseteur with his hook and a
+   * tourneur, a Camargue bull with its rosette between the horns) or the
+   * Recortes (a recortador with empty hands).
+   */
+  tradition?: TraditionId;
+  /**
    * Whether the capes, tassels and fringes are simulated (they are, unless
    * a check simulating many whole afternoons, interested only in where the
    * bull and the people go, leaves them out: the cloth is most of the cost).
@@ -70,6 +92,12 @@ export type RingOptions = {
 
 /** Holds a beat until something else is asked for. */
 const HOLD = Number.MAX_SAFE_INTEGER;
+
+export type OnHorns = { cocarde: boolean; glands: [boolean, boolean]; ficelles: [boolean, boolean] };
+
+/** Who leads in each tradition, and the bull it brings. */
+const LEADS = { corrida: "matador", "course-camarguaise": "raseteur", recortes: "recortador" } as const;
+const BREEDS = { corrida: "brave", "course-camarguaise": "camargue", recortes: "brave" } as const;
 
 /** How far in from the barrier the crew wait and the laps are walked. */
 const POST_RADIUS = 16.5;
@@ -157,6 +185,11 @@ export class Ring {
   boardsHit: (BoardsMoment & { ringTick: number }) | null = null;
   /** How many times the bull has met the boards. */
   knocks = 0;
+  /** What is still on the Camargue bull's horns: the rosette, the two tassels, the two strings. */
+  onHorns: OnHorns = { cocarde: true, glands: [true, true], ficelles: [true, true] };
+  /** The attribute last taken, held up on the hook of one of the people (their index) since when, until the next raset. */
+  trophy: { kind: AttributeKind; heldBy: number; since: number } | null = null;
+  readonly tradition: TraditionId;
   /** How many ticks the bull's own last resort had to slide it along the boards: none, if every run was planned clear of them. */
   get slidTicks() {
     return this.bull.slid;
@@ -173,6 +206,8 @@ export class Ring {
   private attention: Torero;
   private lying = false;
   private rescued = false;
+  /** The raset in play ends with the bull going over the barrier after him. */
+  private leapNext = false;
   private carry = 0;
   private readonly lean: number;
   private readonly cloth: boolean;
@@ -187,6 +222,7 @@ export class Ring {
     this.supply = options.supply ?? null;
     this.lean = options.lean ?? 1;
     this.cloth = options.cloth ?? true;
+    this.tradition = options.tradition ?? "corrida";
     this.dust = new Dust(this.random);
 
     if ((options.opening ?? "centre") === "paseo") {
@@ -195,21 +231,24 @@ export class Ring {
       const inward = headingOf(sub({ x: 0, y: 0, z: 0 }, gate));
       const back = normalize(gate);
       const right = headingRight(inward);
-      this.people = [new Torero("matador", gate, inward, { x: 0, y: 1.5, z: 0 })];
+      this.people = [new Torero(LEADS[this.tradition], gate, inward, { x: 0, y: 1.5, z: 0 })];
       if (options.crew) {
-        for (const side of [-1, 1])
-          this.people.push(new Torero("crew", addScaled(addScaled(gate, back, 1.4), right, side * 0.95), inward, { x: 0, y: 1.5, z: 0 }));
+        const helpers = this.tradition === "course-camarguaise" ? [1] : this.tradition === "recortes" ? [] : [-1, 1];
+        const role = this.tradition === "course-camarguaise" ? "tourneur" : "crew";
+        for (const side of helpers) this.people.push(new Torero(role, addScaled(addScaled(gate, back, 1.4), right, side * 0.95), inward, { x: 0, y: 1.5, z: 0 }));
       }
       const pens = around(PLAZA.torilAzimuth, PENS);
-      this.bull = new Bull(pens, headingOf(sub({ x: 0, y: 0, z: 0 }, pens)));
+      this.bull = new Bull(pens, headingOf(sub({ x: 0, y: 0, z: 0 }, pens)), BREEDS[this.tradition]);
       this.bullPresent = false;
     } else {
-      this.people = [new Torero("matador", { x: 0, y: 0, z: 0 }, 0, { x: 8, y: 1.3, z: 0 })];
-      this.bull = new Bull({ x: 8.6, y: 0, z: 0.35 }, Math.PI);
+      this.people = [new Torero(LEADS[this.tradition], { x: 0, y: 0, z: 0 }, 0, { x: 8, y: 1.3, z: 0 })];
+      this.bull = new Bull({ x: 8.6, y: 0, z: 0.35 }, Math.PI, BREEDS[this.tradition]);
       this.bullPresent = true;
       if (options.crew) {
         const posts = this.choosePosts();
-        posts.forEach((post) => this.people.push(new Torero("crew", post, headingOf(sub(this.bull.front, post)), { x: 8, y: 1.3, z: 0 })));
+        const helpers = this.tradition === "course-camarguaise" ? posts.slice(0, 1) : this.tradition === "recortes" ? [] : posts;
+        const role = this.tradition === "course-camarguaise" ? "tourneur" : "crew";
+        helpers.forEach((post) => this.people.push(new Torero(role, post, headingOf(sub(this.bull.front, post)), { x: 8, y: 1.3, z: 0 })));
       }
       for (const person of this.people) person.perform(this.watching(person), 0);
     }
@@ -296,6 +335,106 @@ export class Ring {
     return true;
   }
 
+  /**
+   * The Camargue bull goes over the barrier after the raseteur: he climbs
+   * straight back into the ring as it gathers itself, and it lands in the
+   * passage, canters along it and comes back in through the bulls' door.
+   */
+  private leapAfter(raseteur: Torero, done: (until: number) => void) {
+    const leap = new BullLeap(this.bull, this.time);
+    this.bullAct = leap;
+    if (Math.hypot(raseteur.feet.finalCentre().x, raseteur.feet.finalCentre().z) > PLAZA.ring) {
+      const back = new BackIn(raseteur, this.time, "L", null);
+      this.perform(raseteur, back, () => this.watching(raseteur));
+    }
+    done(leap.until + 0.2);
+    this.at(
+      leap.until,
+      () => this.bullAct === leap,
+      () => this.watchBull(),
+    );
+  }
+
+  /** The hook tears an attribute free: the rosette, then the tassels one by one, then the strings. */
+  private take(kind: AttributeKind) {
+    const horns = this.onHorns;
+    if (kind === "cocarde") horns.cocarde = false;
+    else {
+      const list = kind === "gland" ? horns.glands : horns.ficelles;
+      const i = list.indexOf(true);
+      if (i >= 0) list[i] = false;
+    }
+    this.trophy = { kind, heldBy: 0, since: this.time };
+  }
+
+  /** The Camargue bull's leap over the barrier, while it lasts. */
+  get leaping(): BullLeap | null {
+    return this.bullAct instanceof BullLeap ? this.bullAct : null;
+  }
+
+  /** The raset in play, if the raseteur is running one. */
+  get rasetting(): Raset | null {
+    return this.matador.act instanceof Raset ? this.matador.act : null;
+  }
+
+  /** The recorte in play, if the recortador is making one. */
+  get recorting(): Recorte | null {
+    return this.matador.act instanceof Recorte ? this.matador.act : null;
+  }
+
+  /**
+   * Settles the raset in play as the Arena decides it: the hook missing the
+   * rosette (if the snatch is still to come), the bull catching him at the
+   * boards (if he hasn't landed yet). True if it took.
+   */
+  amendRaset(change: { takes?: boolean; caught?: boolean }): boolean {
+    const act = this.rasetting;
+    if (!act) return false;
+    let took = false;
+    if (change.takes === false && this.time < act.snatchTime) {
+      act.takes = false;
+      took = true;
+    }
+    if (change.caught && this.time < act.vault.land) {
+      this.catchRaseteur(act);
+      took = true;
+    }
+    return took;
+  }
+
+  /** Turns the recorte in play into one the horns catch, if it hasn't passed yet. */
+  amendRecorte(): boolean {
+    const act = this.recorting;
+    if (!act || this.time >= act.closestTime) return false;
+    this.catchRecorte(act);
+    return true;
+  }
+
+  /** Caught going over: he comes down in a heap in the passage and gets up shaken. */
+  private catchRaseteur(act: Raset) {
+    const raseteur = this.matador;
+    this.at(
+      act.vault.land,
+      () => raseteur.act === act,
+      () => this.perform(raseteur, new Tumble(raseteur, this.time, true)),
+    );
+  }
+
+  /** Caught by the horns: down on the sand as the bull goes by (from a jump, once he is back on the ground), and up again. */
+  private catchRecorte(act: Recorte) {
+    const recortador = this.matador;
+    const at = act.leap ? act.leap.land : act.closestTime + 0.08;
+    this.at(
+      at,
+      () => recortador.act === act,
+      () => {
+        const tumble = new Tumble(recortador, this.time);
+        this.perform(recortador, tumble, () => this.watching(recortador));
+        this.beat.untilTick = Math.max(this.beat.untilTick, Math.round(tumble.until / TICK));
+      },
+    );
+  }
+
   /** Whether the beat on now has played out (a held beat never does). */
   get beatOver() {
     return this.tick >= this.beat.untilTick;
@@ -327,7 +466,7 @@ export class Ring {
 
   /** Which barrier holds the bull: none while it is in the pens, the boards with the door's gap open while it comes in or goes out. */
   private bullBarrier(): BullBarrier {
-    if (!this.bullPresent) return "none";
+    if (!this.bullPresent || this.bullAct.overTheBarrier?.(this.time)) return "none";
     return this.beat.kind === "bull-enters" || this.beat.kind === "bull-leaves" ? "toril" : "boards";
   }
 
@@ -350,16 +489,35 @@ export class Ring {
   private swingToril() {
     const door = around(PLAZA.torilAzimuth, PLAZA.ring);
     const near = flatDistance(this.bull.front, door) < DOOR_REACH || flatDistance(this.bull.rear, door) < DOOR_REACH;
-    const wanted = this.bullPresent && (this.beat.kind === "bull-enters" || this.beat.kind === "bull-leaves") && near;
+    const leaping = this.bullAct instanceof BullLeap && this.bullAct.inThePassage(this.time);
+    const wanted = this.bullPresent && (this.beat.kind === "bull-enters" || this.beat.kind === "bull-leaves" || leaping) && near;
     this.toril = clamp(this.toril + ((wanted ? 1 : -1) * TICK) / DOOR_SWING, 0, 1);
   }
 
-  /** How much to slow time for the closest moment of the matador's pass, 1 for normal speed. */
+  /** How much to slow time for the closest moment of the matador's pass (or the snatch, or a recorte), 1 for normal speed. */
   slowMotion(): number {
     const pass = this.beat.pass;
-    if (!pass || pass.passer !== this.matador) return 1;
-    const from = pass.closestTick - 0.55 / TICK;
-    return 1 - 0.72 * bump(clamp((this.tick - from) / (1.05 / TICK), 0, 1));
+    if (pass && pass.passer === this.matador) {
+      const from = pass.closestTick - 0.55 / TICK;
+      return 1 - 0.72 * bump(clamp((this.tick - from) / (1.05 / TICK), 0, 1));
+    }
+    const moment = this.moment;
+    if (moment === null) return 1;
+    // The full vault hangs longest: the dive over the whole bull is the afternoon's picture.
+    const vault = this.recorting?.move === "vault";
+    const length = vault ? 1.7 : 1.05;
+    return 1 - (vault ? 0.8 : 0.62) * bump(clamp((this.time - (moment - length / 2)) / length, 0, 1));
+  }
+
+  /** The high point of the beat on now, in ring time: a pass at its closest, the snatch of a raset, a recorte at its closest (a jump at its height). */
+  get moment(): number | null {
+    const pass = this.beat.pass;
+    if (pass && pass.passer === this.matador) return pass.closestTick * TICK;
+    const raset = this.rasetting;
+    if (raset) return raset.snatchTime;
+    const recorte = this.recorting;
+    if (recorte) return recorte.leap ? (recorte.leap.start + recorte.leap.land) / 2 : recorte.closestTime;
+    return null;
   }
 
   /** Begins a beat now, whatever is playing. */
@@ -492,7 +650,7 @@ export class Ring {
         const to = personSpot(addScaled(m, headingDir(heading), Math.max(2, this.toBarrier(m, headingDir(heading)) - 1.4)), BY_THE_BOARDS);
         this.route = { from: m, to };
         const walk = new Walk(matador, to, heading, this.time, {
-          carry: "bundle",
+          carry: this.bundleOf(matador),
           look: () => add(addScaled(to, headingDir(heading), 3), { x: 0, y: 1.3, z: 0 }),
         });
         this.perform(matador, walk);
@@ -516,7 +674,91 @@ export class Ring {
         beat.untilTick = HOLD;
         this.bullLeaves((until) => (beat.untilTick = Math.round(until / TICK)));
         return;
+      case "raset":
+        beat.untilTick = HOLD;
+        this.raset(request, (until) => (beat.untilTick = Math.round(until / TICK)));
+        return;
+      case "back-in": {
+        const act = new BackIn(matador, this.time, "L", this.bull.front);
+        this.perform(matador, act, () => this.watching(matador));
+        this.watchBull();
+        beat.untilTick = Math.round(act.until / TICK);
+        return;
+      }
+      case "recorte": {
+        const act = new Recorte(matador, this.bull, this.time, request.move, request.side);
+        this.perform(matador, act, () => this.watching(matador));
+        this.bullAct = act;
+        this.attention = matador;
+        beat.untilTick = Math.round(act.until / TICK);
+        if (request.caught) this.catchRecorte(act);
+        return;
+      }
     }
+  }
+
+  /**
+   * A raset: the raseteur jogs to where his run starts (if he isn't there),
+   * the tourneur keeps the bull's eye meanwhile, then the run across its
+   * head, the snatch, the sprint and the vault; the bull after him into the
+   * boards. `done` hears when it has all played out.
+   */
+  private raset(request: Extract<BeatRequest, { kind: "raset" }>, done: (until: number) => void) {
+    const raseteur = this.matador;
+    const line = rasetLine(this.bull, request.leap, raseteur.feet.finalCentre());
+    const [tourneur] = this.crew;
+    if (tourneur) {
+      // He stands off the bull's shoulder, away from the run, calling it to keep it square to the line.
+      const spot = this.inside(addScaled(addScaled(flat(this.bull.front), headingDir(this.bull.heading), 3.2), line.across, 2.6), POST_RADIUS);
+      this.perform(tourneur, new Walk(tourneur, spot, headingOf(sub(this.bull.front, spot)), this.time, { carry: "none", pace: "jog", look: (i) => i.bullHead, watchWhileWalking: true }), () => new Watching(tourneur, (i) => i.bullHead, "none"));
+    }
+    const target = request.target ?? "cocarde";
+    this.trophy = null;
+    this.leapNext = request.leap ?? false;
+    const begin = () => {
+      const act = new Raset(raseteur, this.bull, this.time, { takes: request.takes ?? true, coup: request.coup ?? true, awayFromDoor: request.leap });
+      this.perform(raseteur, act);
+      this.bullAct = act;
+      this.attention = raseteur;
+      this.at(
+        act.snatchTime,
+        () => raseteur.act === act && act.takes,
+        () => this.take(target),
+      );
+      if (request.caught) this.catchRaseteur(act);
+      // Once the chase is over, the bull comes back off the boards into the ring to look for the next raseteur (or, rarely, goes over them after him).
+      const chaseEnd = act.start + act.track.front.length * TICK + 0.5;
+      this.at(
+        chaseEnd,
+        () => this.bullAct === act,
+        () => {
+          if (this.leapNext) return this.leapAfter(raseteur, done);
+          const front = flat(this.bull.front);
+          const back = new BullRun(this.bull, [this.inside(addScaled(front, normalize(scale(front, -1)), 6.5), POST_RADIUS - 3)], this.time, {
+            topSpeed: 2.6,
+            look: () => this.attentionPoint(),
+            lean: this.lean,
+          });
+          this.bullAct = back;
+          done(Math.max(act.over, back.until + 0.2));
+          this.at(
+            back.until,
+            () => this.bullAct === back,
+            () => this.watchBull(),
+          );
+        },
+      );
+      done(Math.max(act.over, chaseEnd + 0.1));
+    };
+    if (flatDistance(raseteur.feet.finalCentre(), line.start) < 1.5) return begin();
+    const walk = new Walk(raseteur, line.start, line.facing, this.time, { carry: "none", pace: "jog", look: (i) => i.bullHead, watchWhileWalking: true });
+    this.perform(raseteur, walk);
+    this.at(walk.until, () => raseteur.act === walk, begin);
+  }
+
+  /** Walking off or round the ring: a cape folded over the arm, or empty hands. */
+  private bundleOf(person: Torero) {
+    return person.kit === "cape" ? ("bundle" as const) : ("none" as const);
   }
 
   /** Starts someone's act; `then`, if given, takes over once it has played out (unless something else has). */
@@ -543,7 +785,11 @@ export class Ring {
   private attentionPoint(): Vec3 | null {
     const who = this.attention;
     if (!this.bullPresent) return null;
-    return who.grip.leftHold + who.grip.rightHold > 0.5 ? who.capeCentre() : who.skeleton.head;
+    const point = who.grip.leftHold + who.grip.rightHold > 0.5 ? who.capeCentre() : who.skeleton.head;
+    // Someone behind the barrier is watched over it, at the boards: the bull never turns to face a point beyond them.
+    const r = Math.hypot(point.x, point.z);
+    const limit = PLAZA.ring - 3;
+    return r <= limit ? point : { x: (point.x * limit) / r, y: point.y, z: (point.z * limit) / r };
   }
 
   private startPass(passer: Torero, options: PassOptions) {
@@ -709,11 +955,11 @@ export class Ring {
       const az = Math.atan2(input.centre.z, input.centre.x);
       return around(az, PLAZA.ring + 9, 6.5);
     };
-    const lap = new Route(matador, [m, ...arc(0.05, LAP_RADIUS)], this.time, { carry: "bundle", look: towardStands, wave: true });
+    const lap = new Route(matador, [m, ...arc(0.05, LAP_RADIUS)], this.time, { carry: this.bundleOf(matador), look: towardStands, wave: true });
     this.perform(matador, lap, () => this.watching(matador));
     this.crew.forEach((person, i) => {
       const walk = new Route(person, [person.feet.finalCentre(), ...arc(-0.16 - 0.12 * i, LAP_RADIUS + 0.5 * (i === 0 ? 1 : -1))], this.time, {
-        carry: "bundle",
+        carry: this.bundleOf(matador),
         look: towardStands,
       });
       this.perform(person, walk, () => this.watching(person));
@@ -733,7 +979,7 @@ export class Ring {
     let arrived = start;
     for (const person of this.people) {
       const to = addScaled(person.feet.finalCentre(), ahead, 8.5);
-      const walk = new Walk(person, to, inward, start, { carry: "bundle", look: () => around(PLAZA.gateAzimuth + Math.PI, PLAZA.ring + 6, 5) });
+      const walk = new Walk(person, to, inward, start, { carry: this.bundleOf(person), look: () => around(PLAZA.gateAzimuth + Math.PI, PLAZA.ring + 6, 5) });
       this.perform(person, walk);
       arrived = Math.max(arrived, walk.until);
     }
@@ -854,6 +1100,10 @@ export class Ring {
     const az = PLAZA.torilAzimuth;
     const leave = () => {
       const way = [around(az, PLAZA.ring - 5), around(az, PLAZA.ring - 2.5), around(az, PLAZA.ring - 0.6), around(az, PENS)];
+      // From far round the ring near the boards, it lines up on the door from the inside first, or its shoulder catches the jamb.
+      const front = flat(this.bull.front);
+      const offDoor = Math.abs(angleDelta(az, Math.atan2(front.z, front.x)));
+      if (offDoor > 0.25 && Math.hypot(front.x, front.z) > PLAZA.ring - 9) way.unshift(around(az, PLAZA.ring - 9));
       const run = new BullRun(this.bull, way, this.time, { topSpeed: 2.3, torilOpen: true, lean: this.lean });
       this.bullAct = run;
       this.at(

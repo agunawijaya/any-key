@@ -196,3 +196,127 @@ export class Thrown3D {
     for (const mesh of [this.heads, this.stems, this.hats]) mesh.instanceMatrix.needsUpdate = true;
   }
 }
+
+/* ---------- The Course Camarguaise ---------- */
+
+/** A cylinder from one point to another, its axis along the gap between them. */
+function stretchBetween(mesh: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3) {
+  const dir = new THREE.Vector3().subVectors(b, a);
+  const length = dir.length() || 1e-4;
+  mesh.position.copy(a).addScaledVector(dir, 0.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  mesh.scale.set(1, length, 1);
+}
+
+const toThree = (p: { x: number; y: number; z: number }) => new THREE.Vector3(p.x, p.y, p.z);
+
+/**
+ * The raseteur's hook: a short steel handle closed in the fist, ending in a
+ * small fan of four hooked tines that catch the ribbon and tear it free.
+ */
+export class Hook3D {
+  readonly group = new THREE.Group();
+  private readonly handle: THREE.Mesh;
+  private readonly head = new THREE.Group();
+
+  constructor() {
+    const steel = new THREE.MeshStandardMaterial({ color: "#9aa0a8", metalness: 0.85, roughness: 0.32 });
+    this.handle = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.009, 1, 8), steel);
+    this.handle.castShadow = true;
+    // Four tines, each a quarter turn of wire curling back from the end.
+    for (let k = 0; k < 4; k++) {
+      const tine = new THREE.Mesh(new THREE.TorusGeometry(0.018, 0.0028, 5, 10, Math.PI * 0.9), steel);
+      tine.rotation.set(Math.PI / 2, ((k - 1.5) * Math.PI) / 7, 0);
+      tine.position.set(0, 0, 0.012);
+      this.head.add(tine);
+    }
+    this.group.add(this.handle, this.head);
+  }
+
+  update(grip: { x: number; y: number; z: number }, tip: { x: number; y: number; z: number }) {
+    const a = toThree(grip);
+    const b = toThree(tip);
+    stretchBetween(this.handle, a, b);
+    this.head.position.copy(b);
+    this.head.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3().subVectors(b, a).normalize());
+  }
+}
+
+/**
+ * What the Camargue bull wears for the course: the scarlet rosette tied on
+ * its forehead between the horns (or, once taken, on the end of a hook),
+ * a white woollen tassel at the root of each horn, and white string wound
+ * round each horn above it.
+ */
+export class Attributes3D {
+  readonly group = new THREE.Group();
+  private readonly rosette = new THREE.Group();
+  private readonly tassels: THREE.Mesh[] = [];
+  private readonly strings: THREE.Mesh[] = [];
+  /** A tassel or a hank of string just taken, on the end of the hook. */
+  private readonly takenTassel: THREE.Mesh;
+  private readonly takenString: THREE.Mesh;
+
+  constructor() {
+    const ribbon = new THREE.MeshStandardMaterial({ color: "#c8122a", roughness: 0.55, side: THREE.DoubleSide });
+    const ribbonDark = new THREE.MeshStandardMaterial({ color: "#8a0c1f", roughness: 0.6, side: THREE.DoubleSide });
+    const wool = new THREE.MeshStandardMaterial({ color: "#f3eee2", roughness: 0.95 });
+    // The knot: a pleated disc of ribbon round a darker heart, and two tails.
+    // A little larger than life, so the prize reads from the stands (and the camera).
+    const pleats = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.016, 16, 1), ribbon);
+    pleats.rotation.x = Math.PI / 2;
+    const heart = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 8), ribbonDark);
+    heart.position.z = 0.01;
+    this.rosette.add(pleats, heart);
+    for (const side of [-1, 1]) {
+      const tail = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.12), ribbon);
+      tail.position.set(side * 0.024, -0.075, 0.004);
+      tail.rotation.z = side * 0.25;
+      this.rosette.add(tail);
+    }
+    for (let i = 0; i < 2; i++) {
+      const tassel = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.09, 8, 1), wool);
+      tassel.castShadow = true;
+      this.tassels.push(tassel);
+      const string = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 1, 12, 6, true), new THREE.MeshStandardMaterial({ color: "#efe9dc", roughness: 0.9, side: THREE.DoubleSide }));
+      this.strings.push(string);
+    }
+    this.takenTassel = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.12, 8, 1), wool);
+    this.takenTassel.rotation.set(Math.PI, 0, 0);
+    this.takenString = new THREE.Mesh(new THREE.TorusKnotGeometry(0.035, 0.006, 48, 5, 2, 5), wool);
+    this.rosette.traverse((o) => (o.castShadow = true));
+    this.group.add(this.rosette, ...this.tassels, ...this.strings, this.takenTassel, this.takenString);
+  }
+
+  /** Puts everything on the bull's head as posed, and the rosette wherever it is (null hides it). */
+  update(
+    points: { glands: { x: number; y: number; z: number }[]; ficelles: { x: number; y: number; z: number }[][] } | null,
+    rosette: { x: number; y: number; z: number } | null,
+    facing: THREE.Vector3,
+    left: { glands: boolean[]; ficelles: boolean[] } | null = null,
+    trophy: { kind: "gland" | "ficelle"; at: { x: number; y: number; z: number } } | null = null,
+  ) {
+    this.group.visible = points !== null || rosette !== null || trophy !== null;
+    this.takenTassel.visible = trophy?.kind === "gland";
+    this.takenString.visible = trophy?.kind === "ficelle";
+    if (trophy) (trophy.kind === "gland" ? this.takenTassel : this.takenString).position.copy(toThree(trophy.at)).add(new THREE.Vector3(0, -0.06, 0));
+    this.rosette.visible = rosette !== null;
+    if (rosette) {
+      this.rosette.position.copy(toThree(rosette));
+      this.rosette.lookAt(this.rosette.position.clone().add(facing));
+    }
+    this.tassels.forEach((tassel, i) => {
+      tassel.visible = points !== null && (!left || left.glands[i]);
+      if (!points) return;
+      tassel.position.copy(toThree(points.glands[i])).add(new THREE.Vector3(0, -0.04, 0));
+      tassel.rotation.set(Math.PI, 0, 0);
+    });
+    this.strings.forEach((string, i) => {
+      string.visible = points !== null && (!left || left.ficelles[i]);
+      if (!points) return;
+      const [root, mid] = points.ficelles[i];
+      // Wound round the horn just above its root: a short band of string over the first stretch of horn.
+      stretchBetween(string, toThree(root).lerp(toThree(mid), 0.35), toThree(root).lerp(toThree(mid), 0.95));
+    });
+  }
+}

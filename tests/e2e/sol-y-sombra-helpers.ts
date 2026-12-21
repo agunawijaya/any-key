@@ -158,3 +158,61 @@ export async function playArenaAfternoon(page: Page, hold = 1400, within = 240_0
   }
   await expect(results(page)).toBeVisible();
 }
+
+/* ---------- The Course Camarguaise, the Recortes, the Career and the Daily ---------- */
+
+export const rasetCards = (page: Page) => page.getByRole("group", { name: /^Choose the raset/ });
+export const moveCards = (page: Page) => page.getByRole("group", { name: /^Choose the move/ });
+/** The Arena's line in a raset or a recorte while a press is awaited. */
+export const pressHint = (page: Page) => page.getByText(/Press Space or click the ring/);
+
+const RASET_NAMES = ["Tight raset", "Long raset", "On the tourneur's call"];
+const MOVE_NAMES = ["Quiebro", "Spin", "Leap over the horns", "Full vault"];
+
+/**
+ * Plays a Course Camarguaise or a turn in the Recortes to the results: the
+ * same card each time (by its number), skipping each scene, and in the Arena
+ * pressing as soon as a press is asked for.
+ */
+export async function playTraditionAfternoon(page: Page, way: { by: "mouse" | "keys"; card?: number }, within = 300_000) {
+  const deadline = Date.now() + within;
+  const card = way.card ?? 1;
+  const press = (key: string) => page.keyboard.press(key);
+  while (Date.now() < deadline) {
+    if (await results(page).isVisible()) return;
+    for (const [tray, names] of [
+      [rasetCards(page), RASET_NAMES],
+      [moveCards(page), MOVE_NAMES],
+    ] as const) {
+      if (await tray.isVisible()) {
+        if (way.by === "mouse")
+          await tray
+            .getByRole("button", { name: new RegExp(`^${card} ${names[card - 1]}`) })
+            .click()
+            .catch(() => {});
+        else await press(String(card));
+        await page.waitForTimeout(300);
+      }
+    }
+    if (await pressHint(page).isVisible()) {
+      if (way.by === "mouse") await page.mouse.click(640, 330);
+      else await press("Space");
+      await page.waitForTimeout(250);
+      continue;
+    }
+    const proceed = page.getByRole("button", { name: "Continue" });
+    if ((await proceed.isVisible()) && (await proceed.isEnabled())) {
+      if (way.by === "mouse") await proceed.click();
+      else await press("Enter");
+      await page.waitForTimeout(300);
+      continue;
+    }
+    const skip = page.getByRole("button", { name: /Skip ahead/ });
+    if (await skip.isVisible()) {
+      if (way.by === "mouse") await skip.click().catch(() => {});
+      else await press("Space");
+    }
+    await page.waitForTimeout(250);
+  }
+  await expect(results(page)).toBeVisible();
+}

@@ -260,7 +260,15 @@ export function blendIntent(a: Intent, b: Intent, t: number): Intent {
     elbowL: lerpVec(a.elbowL, b.elbowL, t, null),
     elbowR: lerpVec(a.elbowR, b.elbowR, t, null),
     armSwing: mix(a.armSwing, b.armSwing, t),
+    carried: blendCarried(a, b, t),
   };
+}
+
+/** Handing over between a body carried by its momentum and one standing over its feet: the carried place eases in or out from where the feet would put it. */
+function blendCarried(a: Intent, b: Intent, t: number): Vec3 | null {
+  if (a.carried && b.carried) return lerp(a.carried, b.carried, t);
+  if (!a.carried && !b.carried) return null;
+  return t < 0.5 ? (a.carried ?? null) : (b.carried ?? null);
 }
 
 export const standingBull = (front: Vec3, look: Vec3 | null, headLow = 0.25, arousal = 0.3): BullDrive => ({
@@ -317,6 +325,8 @@ export type TrackPlan = {
   torilOpen?: boolean;
   /** Which way the bull swings off boards it meets head-on: +1 left, −1 right. */
   lean?: number;
+  /** A chase after someone running for the barrier: the bull reads the boards late, always, and goes into them. */
+  intoTheBoards?: boolean;
 };
 
 /**
@@ -365,6 +375,7 @@ export function planTrack(plan: TrackPlan): Track {
     waitTicks: plan.waitTicks,
     torilOpen,
     lean: plan.lean ?? 1,
+    intoTheBoards: plan.intoTheBoards ?? false,
   });
   const front = run.front;
   const speed = run.speed;

@@ -748,3 +748,84 @@
 .arenaTell[data-dropped] span {
   background: var(--sy-red);
 }
+
+/* ---------- The Course Camarguaise and the Recortes ---------- */
+
+/* What is on the horns, and the jury's scores: a printed list with the figure on the right. */
+.prizes {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font:
+    500 13px/1.35 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}
+
+.prizes li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 3px 0;
+  border-bottom: 1px dotted var(--sy-line);
+}
+
+.prizes li[data-taken] {
+  color: var(--sy-ink-2);
+}
+
+.prizes li[data-taken] strong {
+  color: var(--sy-good);
+}
+
+.prizes li[data-next] {
+  color: var(--sy-ink);
+  font-weight: 650;
+}
+
+.prizes li[data-next] strong {
+  color: var(--sy-red);
+}
+
+/* A Career event's report and the Daily's line on the results. */
+.contextResults {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1.5px solid var(--sy-line);
+  font:
+    450 14.5px/1.5 var(--font-geist-sans),
+    system-ui,
+    sans-serif;
+}
+
+.contextResults p {
+  margin: 0;
+}
+
+.contextResults > button {
+  justify-self: start;
+}
+
+.table {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.table li {
+  padding: 2px 0;
+}
+
+.table li span {
+  display: inline-block;
+  min-width: 140px;
+}
+
+.table li[data-you] {
+  font-weight: 700;
+}

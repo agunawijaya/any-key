@@ -1,6 +1,10 @@
 import { ARENA_MOVES, CAPE_REACH, paceFor, timingFor, type SweepJudgement } from "@/lib/sol-y-sombra/arena";
-import { afterCorrida } from "@/lib/sol-y-sombra/awards";
-import { Corrida, type FinishResult, type PassResult, type Verdict } from "@/lib/sol-y-sombra/corrida";
+import { localDateKey } from "@/lib/kit/daily";
+import { afterCorrida, afterOutcome, type PlayContext } from "@/lib/sol-y-sombra/awards";
+import type { EventReport, Outcome } from "@/lib/sol-y-sombra/career";
+import { Corrida, type CorridaSetup, type FinishResult, type PassResult, type Verdict } from "@/lib/sol-y-sombra/corrida";
+import { dailyLine } from "@/lib/sol-y-sombra/daily";
+import { rivalResults } from "@/lib/sol-y-sombra/season";
 import type { PlayStyleId } from "@/lib/sol-y-sombra/playStyles";
 import { updateProgress } from "@/lib/sol-y-sombra/progress";
 import { TICK } from "@/lib/sol-y-sombra/rig/choreography";
@@ -48,7 +52,16 @@ export const EARLY = 3;
 /** The name stamped across the poster when the crowd rises. */
 const MATADOR = "EL NOVATO";
 
-export type AfternoonOptions = { playStyle: PlayStyleId; reduced: boolean; arenaSlow?: boolean; arenaAssist?: boolean };
+export type AfternoonOptions = {
+  playStyle: PlayStyleId;
+  reduced: boolean;
+  arenaSlow?: boolean;
+  arenaAssist?: boolean;
+  /** A Career event or the Daily: its bull and crews, and where the result goes. A free afternoon draws its own. */
+  setup?: CorridaSetup;
+  context?: PlayContext;
+  bullName?: string;
+};
 
 /**
  * In the Arena the sweep is judged on the ring's own clock: the best moment
@@ -68,9 +81,14 @@ export class Afternoon {
   view: View = { kind: "intro", step: "paseo" };
   toast: Toast | null = null;
   unlocked: string[] = [];
+  /** What the afternoon came to, and for a Career event its report and the table. */
+  outcome: Outcome | null = null;
+  report: EventReport | null = null;
+  rivals: { name: string; result: number }[] = [];
   /** Counts the times the afternoon has been started: a sequence from an earlier start stops at its next step. */
   private run = 0;
   private carriedOn = false;
+  private readonly seed: string;
   private options: AfternoonOptions;
   private sweep: Sweep | null = null;
 
@@ -80,7 +98,8 @@ export class Afternoon {
     options: AfternoonOptions,
     private readonly changed: () => void,
   ) {
-    this.corrida = new Corrida(seed);
+    this.corrida = new Corrida(seed, options.setup);
+    this.seed = seed;
     this.bullNumber = 10 + (Math.abs(hash(seed)) % 89);
     this.options = options;
   }
@@ -119,7 +138,7 @@ export class Afternoon {
   }
 
   private letter(ribbon: string | null) {
-    this.stage?.letter(`The afternoon's bull · No. ${this.bullNumber}`, ribbon);
+    this.stage?.letter(this.options.bullName ? `The afternoon's bull · ${this.options.bullName}, No. ${this.bullNumber}` : `The afternoon's bull · No. ${this.bullNumber}`, ribbon);
   }
 
   private cheer(level: number) {
@@ -389,7 +408,21 @@ export class Afternoon {
     if (this.view.kind !== "verdict") return;
     const verdict = this.view.verdict;
     const c = this.corrida;
-    this.unlocked = updateProgress((p) => afterCorrida(p, c, this.options.playStyle, this.carriedOn));
+    const context = this.options.context ?? { mode: "free" };
+    const style = this.options.playStyle;
+    const outcome: Outcome = { tradition: "corrida", tier: verdict.tier, total: verdict.total, hurt: c.gorings > 0, measure: Math.round(verdict.total * 10) / 10 };
+    this.outcome = outcome;
+    this.rivals = context.mode === "career" ? rivalResults(context.event, "corrida", this.seed) : [];
+    this.unlocked = updateProgress((p) => {
+      const done = afterOutcome(afterCorrida(p, c, style, this.carriedOn), outcome, context, style, {
+        seed: this.seed,
+        date: localDateKey(),
+        rivals: this.rivals,
+        dailyLine: dailyLine(outcome, { passes: c.passes }),
+      });
+      this.report = done.report;
+      return done.progress;
+    });
     this.show({ kind: "after", verdict }, null);
     const s = this.stage;
     this.letter(TIERS[verdict.tier].name.toUpperCase());

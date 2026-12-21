@@ -30,6 +30,8 @@ We kept what made _Bull_ tense: a bull of uncertain quality, helpers whose work 
 | Running from the ring is booed and earns nothing | Retiring after a goring is allowed; the crowd is cooler (applause at most), not hostile | Getting out of danger isn't cowardice |
 | YES and NO in capitals | Cards, buttons and keys | A modern game |
 | Ears and a tail as trophies | A lap of honour and the shoulders through the great gate | Honours the crowd gives, not parts of an animal |
+| Helpers' ratings drawn from the bull's | In the Career you choose your crew, and better crews come with your reputation; a fine bull is simply harder | The program's instructions promised good helpers would help; now they do, whatever the bull |
+| One afternoon, one bull, one tradition | A season of afternoons in three traditions, and a Daily | The original's afternoon is the seed; the rest grows from it |
 
 ## Added
 
@@ -43,6 +45,11 @@ We kept what made _Bull_ tense: a bull of uncertain quality, helpers whose work 
 - **Records** per play style, and settings for slow motion, the stands' fullness and the ring's sounds.
 - **The Arena**: the same corrida in real time. The player sweeps the cape and the timing scales the goring odds the cards show; the finish is two presses. A slower pace and an assist ring for those who want them.
 - **The Stylized 3D style**: the same ring as a lit 3D scene, with sculpted people in suits of lights, a bull with a hide and anatomy, a film crew round each pass, and the afternoon and the evening under lamps. It can be switched mid-afternoon; the results are the same in either.
+- **The Course Camarguaise**: rasets on three lines, five attributes with prizes the sponsors raise, the tourneur's call, the coup de barrière, a catch at the boards, and the Camargue bull's rare leap over the barrier, scripted as the one exception to its barrier rule. In Classic and in the Arena (the sweep and the vault timed).
+- **The Recortes**: the quiebro, the spin, the leap over the horns and the full vault, scored out of ten by a jury; variety rewarded, repeats marked down, every vault riskier than the last.
+- **The Career**: fifteen events in four tiers with named bulls, goals, reputation, rivals on two tables, crews you choose whose quality acts straight on the odds, and a poster wall of your best moments.
+- **The Daily**: one afternoon a day for everyone, the tradition turning by the day, with a line to share.
+- **Keycaps**: eleven more, one of them secret.
 
 ## Left out
 

@@ -50,9 +50,16 @@ export interface Act {
   readonly until: number;
   intent(input: ActInput): Intent;
   grip(input: ActInput): Grip;
+  /** Going over the barrier or standing behind it: the one place beyond the sand people may be (a raseteur's vault), never the bull. */
+  overTheBarrier?(time: number): boolean;
 }
 
-export type Role = "matador" | "crew";
+export type Role = "matador" | "crew" | "raseteur" | "tourneur" | "recortador";
+
+/** What someone has in their hands: the cape (matador and crew), the raseteur's hook, or nothing (the tourneur, the recortador). */
+export type Kit = "cape" | "hook" | "none";
+
+const KIT: Record<Role, Kit> = { matador: "cape", crew: "cape", raseteur: "hook", tourneur: "none", recortador: "none" };
 
 export const BOTH_HANDS: Grip = { ...TWO_HAND_GRIP, rightHold: 1, leftHold: 1 };
 
@@ -80,6 +87,9 @@ export class Torero {
   readonly fringes: Chain[];
   grip: Grip = BOTH_HANDS;
   act: Act;
+  readonly kit: Kit;
+  /** The hand a raseteur holds his hook in. */
+  hookHand: "L" | "R" = "R";
   private handover: Intent | null = null;
   private handoverTime = 0;
   private planned: Intent;
@@ -90,6 +100,7 @@ export class Torero {
     heading: number,
     look: Vec3,
   ) {
+    this.kit = KIT[role];
     const feet = new Footwork(stancePlant(at, heading, "L"), stancePlant(at, heading, "R"));
     this.performer = new Performer(feet, restIntent(at, heading, look));
     this.planned = this.performer.intent;
@@ -138,8 +149,14 @@ export class Torero {
     this.performer.solve(intent, footing);
   }
 
-  /** The cloth, the tassels and the fringes: everything that only follows the body. */
+  /** Whether this person is going over the barrier or standing behind it, as only people may (a raseteur's vault): their act says. */
+  overTheBarrier(time: number) {
+    return this.act.overTheBarrier?.(time) ?? false;
+  }
+
+  /** The cloth, the tassels and the fringes: everything that only follows the body. Only a torero in a suit of lights with a cape has them. */
   secondary(dt: number, wind: Vec3, others: Collider[]) {
+    if (this.kit !== "cape") return;
     this.cape.colliders = [...this.bodyColliders(), ...others];
     this.cape.setPins(this.pins());
     this.cape.step(dt, { gravity: 9.8, wind, airDrag: CAPE_AIR });
@@ -152,7 +169,7 @@ export class Torero {
   clothless = false;
 
   capeCentre(): Vec3 {
-    if (this.clothless) {
+    if (this.clothless || this.kit !== "cape") {
       const { gripL, gripR } = this.skeleton;
       return { x: (gripL.x + gripR.x) / 2, y: (gripL.y + gripR.y) / 2 - 0.45, z: (gripL.z + gripR.z) / 2 };
     }

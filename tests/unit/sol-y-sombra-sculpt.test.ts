@@ -46,7 +46,8 @@ const BULL_SHAPES: Record<string, () => Shape> = {
   forelegs: () => legsShape(true),
   hindlegs: () => legsShape(false),
   head: bullHeadShape,
-  horns: hornShape,
+  horns: () => hornShape("brave"),
+  lyreHorns: () => hornShape("camargue"),
   tail: tailShape,
   hooves: hoofShape,
 };

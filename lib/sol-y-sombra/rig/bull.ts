@@ -70,6 +70,35 @@ export const BULL = {
   tail: { links: 9, linkLength: 0.1 },
 };
 
+/** A fighting bull of the corrida, or a Camargue bull, its horns raised high in a lyre. */
+export type BullBreed = "brave" | "camargue";
+
+/** Each horn from root to tip, in the head's frame (forward, up, out to the side), for each breed. */
+const HORNS: Record<BullBreed, [number, number, number][]> = {
+  // Forward and up, curving in at the points: the corrida's bull.
+  brave: [
+    [0.02, 0.0, 0.08],
+    [0.04, 0.03, 0.2],
+    [0.13, 0.07, 0.29],
+    [0.26, 0.14, 0.3],
+    [0.36, 0.25, 0.25],
+  ],
+  // Out, then up and a little back, the points high and apart: the Camargue lyre.
+  camargue: [
+    [0.01, 0.01, 0.08],
+    [0.03, 0.07, 0.17],
+    [0.04, 0.19, 0.23],
+    [0.02, 0.31, 0.25],
+    [-0.03, 0.42, 0.22],
+  ],
+};
+
+/** A breed's two horns, root to tip, for a head at `poll` turned by `headQ`: left first. */
+export function hornsFor(breed: BullBreed, poll: Vec3, headQ: Quat): [Vec3[], Vec3[]] {
+  const horn = (side: number) => HORNS[breed].map(([f, u, r]) => local(poll, headQ, f, u, r * side));
+  return [horn(-1), horn(1)];
+}
+
 export const LEGS = ["LF", "RF", "LH", "RH"] as const;
 export type LegName = (typeof LEGS)[number];
 
@@ -122,6 +151,12 @@ export type BullDrive = {
   arousal: number;
   /** 0–1: lying down on the sand to rest, legs folded under; back to 0 to stand. */
   rest: number;
+  /**
+   * A jump (the Camargue bull over the barrier): how far the forehand and the
+   * hindquarters are lifted above their standing height, in metres; the legs
+   * at that end tuck up under the body as it rises.
+   */
+  leap?: { fore: number; hind: number };
 };
 
 /** How thick the tail is: the brush at its end keeps this far off the boards. */
@@ -147,6 +182,9 @@ type Leg = {
   lastPhase: number;
   /** How folded the lower leg is, 0 straight to 1 tucked. */
   fold: number;
+  /** In a jump: how far the hoof is drawn up from where the gait has it (0–1), and where to. */
+  tuck: number;
+  tucked: Vec3;
 };
 
 export type LegPose = {
@@ -185,6 +223,7 @@ export type BullPose = {
   dewlap: Vec3[];
   /** Breathing, 0–1, for the flanks and the nostrils. */
   breath: number;
+  breed: BullBreed;
 };
 
 /** Hoofbeats and scrapes that kick up sand, collected by the scene. */
@@ -259,7 +298,11 @@ export class Bull {
   slid = 0;
   private barrier: BullBarrier = "boards";
 
-  constructor(front: Vec3, heading: number) {
+  constructor(
+    front: Vec3,
+    heading: number,
+    readonly breed: BullBreed = "brave",
+  ) {
     this.front = flat(front);
     this.rear = addScaled(this.front, headingDir(heading), -BULL.bodyLength);
     this.legs = LEGS.map((name) => {
@@ -279,6 +322,8 @@ export class Bull {
         lift: 0,
         lastPhase: 0,
         fold: 0,
+        tuck: 0,
+        tucked: hoof,
       };
     });
     this.tail = new Chain(
@@ -341,6 +386,7 @@ export class Bull {
     this.phase = (this.phase + gait.frequency * dt) % 1;
     this.breathPhase = (this.breathPhase + dt * mix(0.35, 1.1, drive.arousal)) % 1;
     this.stepLegs(dt, heading, gait, drive);
+    this.tuckLegs(heading, drive);
     this.pose = this.solve(dt, heading, drive);
   }
 
@@ -406,6 +452,25 @@ export class Bull {
       } else if (!moving && strain > 0.15 && this.legsInAir() === 0 && this.mostStrained(heading) === leg) {
         this.liftOff(leg, 0.3, 0.07);
       }
+    }
+  }
+
+  /**
+   * In a jump, each end's legs are drawn up under the body as it rises: the
+   * forelegs folded back under the chest, the hind legs trailing after the
+   * push. The gait goes on underneath, so the legs come down into its stride.
+   */
+  private tuckLegs(heading: number, drive: BullDrive) {
+    const dir = headingDir(heading);
+    for (const leg of this.legs) {
+      const lift = leg.fore ? (drive.leap?.fore ?? 0) : (drive.leap?.hind ?? 0);
+      leg.tuck = smoothstep(0.04, 0.42, lift);
+      if (leg.tuck === 0) continue;
+      const body = (leg.fore ? BULL.withers : BULL.hips) + lift;
+      // Forelegs folded back under the chest; hind legs drawn up under the belly once they have pushed off.
+      // Folded, not hidden: the hooves stay below the body line, where they show.
+      const under = addScaled(this.home(leg.fore, leg.side, heading), dir, leg.fore ? -0.12 : -0.05);
+      leg.tucked = { x: under.x, y: Math.max(0.05, body - (leg.fore ? 0.98 : 1.0) + (leg.fore ? 0.32 : 0.28) * leg.tuck), z: under.z };
     }
   }
 
@@ -530,8 +595,8 @@ export class Bull {
     const rock = g * 0.06 * Math.sin(cycle + 0.6);
     const sitBack = drive.brake;
     const { front: kneel, hind: settle } = this.folds(drive.rest);
-    const witherY = mix(BULL.withers + bounce + rock + sitBack * 0.04 - drive.headLow * 0.03, LYING.withers, kneel);
-    const hipY = mix(BULL.hips + bounce - rock - sitBack * 0.12, LYING.hips, settle);
+    const witherY = mix(BULL.withers + bounce + rock + sitBack * 0.04 - drive.headLow * 0.03, LYING.withers, kneel) + (drive.leap?.fore ?? 0);
+    const hipY = mix(BULL.hips + bounce - rock - sitBack * 0.12, LYING.hips, settle) + (drive.leap?.hind ?? 0);
 
     // The chest turns towards where the body is going; the hips trail.
     // Weighted by speed from zero up, so the chest never snaps when the bull stops.
@@ -651,6 +716,7 @@ export class Bull {
       tail: this.tail.points.map((p) => ({ ...p })),
       dewlap,
       breath,
+      breed: this.breed,
     };
   }
 
@@ -671,15 +737,7 @@ export class Bull {
     const jaw = local(poll, headQ, 0.12, -0.3, 0);
     const eyes: [Vec3, Vec3] = [local(poll, headQ, 0.13, -0.1, -0.1), local(poll, headQ, 0.13, -0.1, 0.1)];
     const ears: [Vec3, Vec3] = [local(poll, headQ, -0.04, -0.03, -0.2), local(poll, headQ, -0.04, -0.03, 0.2)];
-    const horn = (side: number) =>
-      [
-        [0.02, 0.0, 0.08],
-        [0.04, 0.03, 0.2],
-        [0.13, 0.07, 0.29],
-        [0.26, 0.14, 0.3],
-        [0.36, 0.25, 0.25],
-      ].map(([f, u, r]) => local(poll, headQ, f, u, r * side));
-    const horns: [Vec3[], Vec3[]] = [horn(-1), horn(1)];
+    const horns = hornsFor(this.breed, poll, headQ);
     return { neckBase, crest, poll, headQ, muzzle, jaw, eyes, ears, horns };
   }
 
@@ -729,7 +787,8 @@ export class Bull {
     const spec = leg.fore ? BULL.fore : BULL.hind;
     const root = local(anchor, q, leg.fore ? 0.06 : 0.02, -spec.drop, spec.side * leg.side);
     const dir = headingDir(headingOf(sub(this.front, this.rear)));
-    const hoof = leg.hoof;
+    // In a jump the hoof is drawn up under the body, folding the leg tight.
+    const hoof = leg.tuck > 0 ? lerp(leg.hoof, leg.tucked, leg.tuck) : leg.hoof;
     const fetlock = add(addScaled(hoof, dir, -0.04), {
       x: 0,
       y: spec.pastern,
@@ -738,14 +797,15 @@ export class Bull {
     if (folded > 0.001) return this.solveFolding(leg, q, anchor, root, { hoof, fetlock }, folded);
     let knee: Vec3;
     let pole: Vec3;
+    const legFold = Math.max(leg.fold, leg.tuck * 1.2);
     if (leg.fore) {
       // A foreleg folds at the knee in its swing, the hoof tucking up behind.
-      const fold = leg.fold * mix(1.0, 1.55, this.gallop);
+      const fold = legFold * mix(1.0, 1.55, Math.max(this.gallop, leg.tuck));
       knee = add(fetlock, add(scale(UP, Math.cos(fold) * spec.cannon), scale(dir, Math.sin(fold) * spec.cannon)));
       pole = scale(dir, -1);
     } else {
       // A hind leg's hock sits behind the cannon and flexes as the leg swings through.
-      const bend = 0.14 + leg.fold * 0.55;
+      const bend = 0.14 + legFold * 0.55;
       knee = add(fetlock, add(scale(UP, Math.cos(bend) * spec.cannon), scale(dir, -Math.sin(bend) * spec.cannon)));
       pole = dir;
     }
@@ -756,7 +816,7 @@ export class Bull {
       knee: upper.end,
       fetlock,
       hoof,
-      planted: leg.planted,
+      planted: leg.planted && leg.tuck < 0.3,
       fore: leg.fore,
       side: leg.side,
     };

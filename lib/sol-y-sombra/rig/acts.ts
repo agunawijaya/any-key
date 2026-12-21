@@ -23,6 +23,9 @@ const PACES: Record<Pace, { stepLength: number; stepTime: number; lift: number }
 /** How the cape is carried: low in front in both hands, gathered in the left hand, or not at all. */
 export type Carry = "cape" | "bundle" | "none";
 
+/** How someone carries their hands when nothing else is asked: the cape in front if they have one. */
+const usualCarry = (torero: Torero): Carry => (torero.kit === "cape" ? "cape" : "none");
+
 const NO_GRIP: Grip = { ...TWO_HAND_GRIP, rightHold: 0, leftHold: 0 };
 const LEFT_HAND: Grip = { ...TWO_HAND_GRIP, rightHold: 0, leftHold: 1 };
 
@@ -72,7 +75,7 @@ export class Watching implements Act {
   constructor(
     private readonly torero: Torero,
     private readonly target: (input: ActInput) => Vec3,
-    private readonly carry: Carry = "cape",
+    private readonly carry: Carry = usualCarry(torero),
   ) {
     this.facing = torero.intent.heading;
     this.heading = () => this.facing;
@@ -123,7 +126,7 @@ export class Walk implements Act {
     private readonly options: WalkOptions = {},
   ) {
     this.pace = options.pace ?? "walk";
-    this.carry = options.carry ?? "cape";
+    this.carry = options.carry ?? usualCarry(torero);
     const pace = PACES[this.pace];
     // A new walk is a new plan: steps booked for an old one are dropped, the one under way is finished.
     torero.feet.clearAfter(start);
@@ -165,6 +168,7 @@ export class Route implements Act {
   private readonly heading: (time: number) => number;
   private readonly walkStart: number;
   private readonly from: number;
+  private readonly carry: Carry;
 
   constructor(
     torero: Torero,
@@ -175,6 +179,7 @@ export class Route implements Act {
     const pace = PACES[options.pace ?? "walk"];
     const begin = Math.max(start + 0.05, torero.feet.busyUntil + 0.02);
     this.from = torero.plannedIntent.heading;
+    this.carry = options.carry ?? usualCarry(torero);
     const walk = bookRoute(torero.feet, route, begin, pace.stepLength, pace.stepTime);
     this.walkStart = walk.walkStart;
     const first = walk.heading(walk.walkStart);
@@ -186,13 +191,13 @@ export class Route implements Act {
   intent(input: ActInput) {
     const heading = this.heading(input.time);
     const look = this.options.look ? this.options.look(input, heading) : add(addScaled(input.centre, headingDir(heading), 6), { x: 0, y: 1.45, z: 0 });
-    const base = carrying(input.centre, heading, look, this.options.carry ?? "cape");
+    const base = carrying(input.centre, heading, look, this.carry);
     if (!this.options.wave) return base;
     return waving(base, input.centre, heading, input.time, smootherstep(this.walkStart - 0.3, this.walkStart + 0.8, input.time));
   }
 
   grip() {
-    return gripFor(this.options.carry ?? "cape");
+    return gripFor(this.carry);
   }
 }
 
@@ -248,6 +253,48 @@ function squatting(centre: Vec3, heading: number, look: Vec3): Intent {
     elbowL: normalize(add(scale(r, -1), { x: 0, y: 0, z: 0 })),
     elbowR: normalize(add(r, { x: 0, y: 0, z: 0 })),
   };
+}
+
+/**
+ * Knocked over by the bull and up again, with nothing to pick up: the fall
+ * to the sand (the half second an act takes to blend in), a moment sitting
+ * there shaken, then up over the feet, hands on the knees, and standing,
+ * facing the bull. For a raseteur caught at the boards and a recortador
+ * caught by the horns; shown without wounds, like a goring.
+ */
+export class Tumble implements Act {
+  readonly until: number;
+  private readonly heading: number;
+  private readonly up: number;
+
+  constructor(
+    torero: Torero,
+    start: number,
+    /** Down in the passage behind the barrier, where only people may be. */
+    private readonly behindTheBoards = false,
+  ) {
+    this.heading = torero.plannedIntent.heading;
+    this.up = start + 1.5;
+    this.until = this.up + 1.3;
+  }
+
+  overTheBarrier() {
+    return this.behindTheBoards;
+  }
+
+  intent(input: ActInput): Intent {
+    const look = add(input.bullHead, { x: 0, y: 0.1, z: 0 });
+    const sitting = sittingIntent(input.centre, this.heading, look);
+    const crouched = squatting(input.centre, this.heading, look);
+    const standing = restIntent(input.centre, this.heading, look);
+    const t = input.time;
+    if (t < this.up) return blendIntent(sitting, crouched, smootherstep(this.up - 0.5, this.up, t));
+    return blendIntent(crouched, standing, smootherstep(this.up + 0.3, this.up + 1.1, t));
+  }
+
+  grip() {
+    return NO_GRIP;
+  }
 }
 
 /**

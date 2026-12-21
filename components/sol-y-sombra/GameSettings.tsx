@@ -76,15 +76,15 @@ export function GameSettings({ progress, onBack }: { progress: Progress; onBack:
           legend="Play style"
           hint={PLAY_STYLES[s.playStyle].line}
           value={s.playStyle}
-          choices={PLAY_STYLE_LIST.map((id) => ({ value: id, label: PLAY_STYLES[id].name, disabled: !PLAY_STYLES[id].available }))}
+          choices={PLAY_STYLE_LIST.map((id) => ({ value: id, label: PLAY_STYLES[id].name }))}
           onChange={(playStyle) => set({ playStyle })}
         />
         <Segmented
           name="tradition"
-          legend="Tradition"
+          legend="Tradition for a free afternoon"
           hint={TRADITIONS[s.tradition].line}
           value={s.tradition}
-          choices={TRADITION_LIST.map((id) => ({ value: id, label: TRADITIONS[id].name, disabled: !TRADITIONS[id].available }))}
+          choices={TRADITION_LIST.map((id) => ({ value: id, label: TRADITIONS[id].name }))}
           onChange={(tradition) => set({ tradition })}
         />
         <Segmented

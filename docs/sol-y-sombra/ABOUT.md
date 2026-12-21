@@ -10,6 +10,10 @@ Then it's you. Each pass, three cards: the veronica, the cape swept slowly acros
 
 If the horn catches you, you're thrown onto the sand, and your crew run in to draw the bull away. You can get up and carry on, which the crowd loves and which makes everything riskier from then on, or retire. When you're ready, the moment of truth: go in over the horns (the steadier way) or wait for the charge (rarer, and the crowd will rise for it). If it works, the bull goes down to rest on the sand, calm, and the stands come to their feet. One honest roll of the crowd's mood decides your reward, and a bull that rested always gets up afterwards and walks back to the pens.
 
+Two more traditions share the ring, both without harm to the bull. In the **Course Camarguaise** of Provence and Languedoc you are a raseteur in white with a little hook in your hand: your tourneur sets the bull square to your line, you run across its head, snatch the scarlet rosette (then the tassels, then the strings) from between its lyre-shaped horns, and sprint and vault the barrier with it held high while the bull drives into the boards behind you. The bull is the star; one that keeps its rosette goes home to the band. In the **Recortes** you meet the charge with nothing in your hands: a quiebro that breaks the waist away from the horns, a spin, a leap over the lowered horns, or the full vault, a dive the length of the whole bull, each scored out of ten by a jury.
+
+The **Career** strings afternoons into a season: fifteen events from a village square fenced with carts to the great plazas, each with its own named bull and goal, your crew getting better as your name grows, and a poster of your best moment at every event on your wall. The **Daily** is one afternoon a day, the same for everyone, with a line to share.
+
 ## What's new
 
 - **The ring itself**: the matador, his two men and the bull are rigged skeletons moving in real time, with planted feet, a cloth cape that billows and drags, dust kicked up by the hooves, and three and a half thousand people in the stands who stand, wave and throw flowers.
@@ -20,6 +24,8 @@ If the horn catches you, you're thrown onto the sand, and your crew run in to dr
 - **1970s mode**: the 1978 program, question for question, with every quirk it had.
 - **The Arena**: hold the cape out yourself and sweep it as the horns arrive; your timing changes the odds.
 - **Two looks**: the living poster, or a Stylized 3D ring where the sequins catch the sun and a film crew follows each pass.
+- **Two more traditions**: the Course Camarguaise (rasets, the hook, the rosette, the barrier vault, and now and then a bull that goes over the barrier after you) and the Recortes (dodges, spins and leaps, a jury's score), both bloodless and both researched; the rules as we found them are in [NOTES.md](NOTES.md).
+- **A Career and a Daily**: a season of fifteen events and a poster wall; one afternoon a day for everyone.
 
 The full list is in [CHANGES-FROM-ORIGINAL.md](CHANGES-FROM-ORIGINAL.md).
 

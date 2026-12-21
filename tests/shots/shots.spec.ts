@@ -509,6 +509,49 @@ const SCREENS: Screen[] = [
     },
   },
   { name: "sol-y-sombra-settings", path: "/sol-y-sombra", go: (page) => page.getByRole("button", { name: /^Game settings$/ }).click() },
+  {
+    name: "sol-y-sombra-course-cards",
+    path: "/sol-y-sombra?seed=shots-course",
+    go: async (page) => {
+      await solYSombraSettings(page, [/^Course Camarguaise/]);
+      await toTheTraditionCards(page, /^Choose the raset/);
+    },
+  },
+  {
+    name: "sol-y-sombra-raset",
+    path: "/sol-y-sombra?seed=shots-course",
+    go: async (page) => {
+      await solYSombraSettings(page, [/^Course Camarguaise/, /^Stylized 3D/]);
+      await toTheTraditionCards(page, /^Choose the raset/);
+      await page.keyboard.press("1");
+      await page.waitForTimeout(5200);
+    },
+  },
+  {
+    name: "sol-y-sombra-recortes-cards",
+    path: "/sol-y-sombra?seed=shots-recortes",
+    go: async (page) => {
+      await solYSombraSettings(page, [/^Recortes/]);
+      await toTheTraditionCards(page, /^Choose the move/);
+    },
+  },
+  { name: "sol-y-sombra-career", path: "/sol-y-sombra", go: (page) => page.getByRole("button", { name: /^Career/ }).click() },
+  {
+    name: "sol-y-sombra-event",
+    path: "/sol-y-sombra",
+    go: async (page) => {
+      await page.getByRole("button", { name: /^Career/ }).click();
+      await page.getByRole("button", { name: /^4 The village feria/ }).click();
+    },
+  },
+  {
+    name: "sol-y-sombra-posters",
+    path: "/sol-y-sombra",
+    go: async (page) => {
+      await page.getByRole("button", { name: /^Career/ }).click();
+      await page.getByRole("button", { name: /The poster wall/ }).click();
+    },
+  },
   { name: "dart-dare-menu", path: "/dart-dare", go: (page) => page.waitForTimeout(3000) },
   { name: "dart-dare-party-setup", path: "/dart-dare", go: (page) => page.getByRole("button", { name: /^Party/ }).click() },
   { name: "dart-dare-rivals", path: "/dart-dare", go: (page) => page.getByRole("button", { name: /^Vs CPU/ }).click() },
@@ -981,6 +1024,17 @@ async function solYSombraSettings(page: Page, choices: RegExp[]) {
 async function toTheCards(page: Page) {
   await page.getByRole("button", { name: /^Enter the ring/ }).click();
   while (!(await passCards(page).isVisible())) {
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(600);
+  }
+  await page.waitForTimeout(800);
+}
+
+/** Sol y Sombra: into a Course Camarguaise or a turn in the Recortes, skipping the salute and the bull's entrance, to the first cards. */
+async function toTheTraditionCards(page: Page, cards: RegExp) {
+  await page.getByRole("button", { name: /^Enter the ring/ }).click();
+  const tray = page.getByRole("group", { name: cards });
+  while (!(await tray.isVisible())) {
     await page.keyboard.press("Space");
     await page.waitForTimeout(600);
   }

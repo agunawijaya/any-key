@@ -16,6 +16,8 @@ export interface BullAct {
   cue(time: number): BullDrive;
   /** Where its run meets the boards, if it does, and the ring's tick it happens on. */
   readonly boards?: { tick: number; moment: BoardsMoment } | null;
+  /** The one scripted exception to the barrier rule (the Camargue bull's leap): whether it is going over or behind the barrier now. */
+  overTheBarrier?(time: number): boolean;
 }
 
 /** A turn on the hindquarters, standing: the withers swing round the hips until it faces the point (never through the boards). */

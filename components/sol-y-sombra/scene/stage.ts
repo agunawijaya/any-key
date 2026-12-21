@@ -1,14 +1,16 @@
 import { Crowd, type Mood } from "@/lib/sol-y-sombra/crowd";
 import { afternoonSun, around, PLAZA, standsLit, sunPatch, wallRadius } from "@/lib/sol-y-sombra/plaza";
 import { bullOutline } from "@/lib/sol-y-sombra/rig/barrier";
+import { attributePoints, hookTip } from "@/lib/sol-y-sombra/rig/camargue";
 import { TICK } from "@/lib/sol-y-sombra/rig/choreography";
 import { Procession } from "@/lib/sol-y-sombra/rig/procession";
 import { Ring, type BeatRequest, type RingOptions } from "@/lib/sol-y-sombra/rig/ring";
 import { addScaled, bump, clamp, flat, flatDistance, headingDir, headingRight, smootherstep, type Vec3 } from "@/lib/sol-y-sombra/rig/vec";
+import type { TraditionId } from "@/lib/sol-y-sombra/traditions";
 import { Camera } from "../render/camera";
 import { ArenaCamera, clothCentre } from "./arenaCamera";
 import { CinematicDirector } from "./cinematic";
-import { CREW_DRESS } from "../styles/poster/dress";
+import { CREW_DRESS, dressFor } from "../styles/poster/dress";
 import type { Figure, RingFrame, RingStyle } from "../styles/style";
 import { Director, type Framing } from "./director";
 
@@ -41,7 +43,9 @@ export type StageEvent =
   | { kind: "thud" }
   | { kind: "boards"; impact: number }
   | { kind: "gasp" }
-  | { kind: "door"; open: boolean };
+  | { kind: "door"; open: boolean }
+  /** A hand or feet on the barrier's boards: a raseteur going over. */
+  | { kind: "plank"; level: number };
 
 export type Lettering = {
   subtitle: string;
@@ -76,6 +80,12 @@ export class CorridaStage {
    * assist ring (if wanted) draws in on the crossing. Null outside the Arena.
    */
   arena: { assist: boolean; timeScale: number } | null = null;
+  /**
+   * The Arena's next press in a raset or a recorte: where on the sand the
+   * assist ring draws in, the ring time it is for, and the half-width of
+   * the good window. Null when nothing is waiting for a press.
+   */
+  pressCue: { at: Vec3; time: number; window: number } | null = null;
   private time = 0;
   private stamp: { text: string; at: number } | null = null;
   private risingSince: number | null = null;
@@ -105,8 +115,8 @@ export class CorridaStage {
   }
 
   /** A new afternoon: everyone at the great gate, the bull still in the pens; `lean` is the way this bull swings off the boards. */
-  toAfternoon(seed: string, density: number, lean = 1) {
-    this.reset({ seed: `${seed}/ring`, crew: true, opening: "paseo", program: [], loop: false, lean }, density);
+  toAfternoon(seed: string, density: number, lean = 1, tradition: TraditionId = "corrida") {
+    this.reset({ seed: `${seed}/ring`, crew: true, opening: "paseo", program: [], loop: false, lean, tradition }, density);
     this.excitement = 0.2;
   }
 
@@ -266,9 +276,9 @@ export class CorridaStage {
 
   private mood(): Mood {
     const ring = this.ring;
-    const pass = ring.passing;
-    // The olé: the stands lift as the horns go by.
-    const near = pass && pass.passer === ring.matador ? Math.max(0, 1 - (Math.abs(ring.tick - pass.closestTick) * TICK) / 1.5) : 0;
+    // The olé: the stands lift as the horns go by (or the rosette is taken, or a recortador goes over the horns).
+    const moment = ring.moment;
+    const near = moment === null ? 0 : Math.max(0, 1 - Math.abs(ring.time - moment) / 1.5);
     const rising = this.risingSince === null ? 0 : smootherstep(0.2, 1.8, this.time - this.risingSince);
     const since = this.risingSince === null ? 0 : this.time - this.risingSince;
     const warm = clamp(this.excitement, 0, 1);
@@ -347,6 +357,15 @@ export class CorridaStage {
       }
       if (pass.pass.outcome === "gored" && at(pass.pass.contactTick + Math.round(0.9 / TICK))) tell({ kind: "thud" });
     }
+    // A raseteur's hand on the cap as he goes over, his feet landing behind; a recortador coming down from a jump.
+    const crossed = (time: number) => from * TICK < time && time <= to * TICK;
+    const raset = ring.rasetting;
+    if (raset) {
+      if (crossed(raset.vault.start + (raset.vault.land - raset.vault.start) * 0.25)) tell({ kind: "plank", level: 0.5 });
+      if (crossed(raset.vault.land)) tell({ kind: "plank", level: 1 });
+    }
+    const jump = ring.recorting?.leap;
+    if (jump && crossed(jump.land)) tell({ kind: "thud" });
     // The matador's cape whipping through the air.
     const { pos, prev, count } = ring.matador.cape;
     let fastest = 0;
@@ -372,16 +391,18 @@ export class CorridaStage {
     else this.director.frame(ring, this.camera, this.framing);
     const figures: Figure[] = ring.people.map((person, i) => ({
       skeleton: person.skeleton,
-      strands: [...person.tassels.map((c) => c.points), ...person.fringes.map((c) => c.points)],
+      strands: person.kit === "cape" ? [...person.tassels.map((c) => c.points), ...person.fringes.map((c) => c.points)] : [],
       holds: { left: person.grip.leftHold, right: person.grip.rightHold },
-      dress: i === 0 ? undefined : CREW_DRESS[i - 1],
+      dress: dressFor(person.role, i - 1),
+      hat: person.kit === "cape" ? undefined : false,
+      hook: person.kit === "hook" ? person.hookHand : null,
     }));
     const pass = ring.passing;
     const near = pass && pass.passer === ring.matador && Math.abs(ring.tick - pass.closestTick) * TICK < 0.9;
     return {
       figures,
       bull: ring.bullPresent && !this.inThePens() ? ring.bullPose : null,
-      capes: ring.people.map((p) => p.cape),
+      capes: ring.people.filter((p) => p.kit === "cape").map((p) => p.cape),
       dust: ring.dust,
       crowd: this.crowd,
       thrown: this.crowd.thrown,
@@ -396,10 +417,46 @@ export class CorridaStage {
       breakout: !!near && this.framing === "ring",
       gateGlow: 0,
       toril: ring.toril,
+      rosette: this.rosette(),
+      attributes: this.ring.bull.breed === "camargue" ? { glands: this.ring.onHorns.glands, ficelles: this.ring.onHorns.ficelles } : null,
+      trophy: this.trophy(),
       boards: this.shakingBoards(),
       assist: this.assistRing(),
       time: this.time,
     };
+  }
+
+  /**
+   * The Camargue bull's rosette: on its forehead until it is taken, then
+   * on the hook it was taken with (whisked there in a tenth of a second, as
+   * the hook tears it free).
+   */
+  private rosette(): Vec3 | null {
+    const ring = this.ring;
+    if (ring.bull.breed !== "camargue") return null;
+    const onHead = attributePoints(ring.bullPose).cocarde;
+    if (ring.trophy?.kind === "cocarde") return this.onTheHook(onHead);
+    return ring.bullPresent && ring.onHorns.cocarde ? onHead : null;
+  }
+
+  /** A tassel or a string just taken, on its way from the horn to the hook and held up there. */
+  private trophy(): RingFrame["trophy"] {
+    const ring = this.ring;
+    const kind = ring.trophy?.kind;
+    if (!kind || kind === "cocarde") return null;
+    const points = attributePoints(ring.bullPose);
+    const from = kind === "gland" ? points.glands[0] : points.ficelles[0][1];
+    return { kind, at: this.onTheHook(from) };
+  }
+
+  /** Where something torn from the horns is: whisked onto the hook in a tenth of a second, then held there. */
+  private onTheHook(from: Vec3): Vec3 {
+    const ring = this.ring;
+    const trophy = ring.trophy!;
+    const holder = ring.people[trophy.heldBy];
+    const tip = hookTip(holder.skeleton, holder.hookHand);
+    const torn = smootherstep(trophy.since, trophy.since + 0.12, ring.time);
+    return { x: from.x + (tip.x - from.x) * torn, y: from.y + (tip.y - from.y) * torn, z: from.z + (tip.z - from.z) * torn };
   }
 
   /** The bull wholly back in the pens' passage, behind the wall: nothing of it shows. */
@@ -421,6 +478,12 @@ export class CorridaStage {
   /** The Arena's assist ring: where the horns will cross the cape, closing in as the moment to sweep comes. */
   private assistRing(): RingFrame["assist"] {
     const ring = this.ring;
+    const cue = this.pressCue;
+    if (this.arena?.assist && cue) {
+      const ahead = cue.time - ring.time;
+      if (ahead > 1.4 || ahead < -cue.window) return null;
+      return { x: cue.at.x, z: cue.at.z, closing: clamp(1 - ahead / 1.4, 0, 1), sweep: Math.abs(ahead) <= cue.window };
+    }
     const act = ring.passing;
     if (!this.arena?.assist || !act || act.passer !== ring.matador || act.pass.outcome === "gored") return null;
     const toClosest = (act.closestTick - ring.tick) * TICK;

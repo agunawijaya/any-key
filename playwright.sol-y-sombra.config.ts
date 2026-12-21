@@ -8,7 +8,7 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "tests/e2e",
-  testMatch: "sol-y-sombra.spec.ts",
+  testMatch: /sol-y-sombra.*\.spec\.ts$/,
   // Every test seeds its own storage, so they can run side by side.
   fullyParallel: true,
   timeout: 240_000,

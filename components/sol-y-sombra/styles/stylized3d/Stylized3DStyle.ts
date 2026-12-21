@@ -19,12 +19,14 @@ import { roofRim } from "@/lib/sol-y-sombra/plaza";
 import type { Cloth } from "@/lib/sol-y-sombra/rig/cloth";
 import type { StyleId } from "@/lib/sol-y-sombra/progress";
 import type { Camera } from "../../render/camera";
+import type { MatadorColours } from "../../render/matadorFigure";
 import { POSTER_LIGHT, type PosterPalette } from "../poster/palette";
 import type { RingFrame, RingStyle } from "../style";
 import { Bull3D, bullGeometries } from "./bull/Bull3D";
 import { Crowd3D } from "./crowd3d";
 import { aimSky, buildEnvironment, skyDome } from "./environment";
-import { Cape3D, Dust3D, Thrown3D } from "./props3d";
+import { Attributes3D, Cape3D, Dust3D, Hook3D, Thrown3D } from "./props3d";
+import { attributePoints, hookTip } from "@/lib/sol-y-sombra/rig/camargue";
 import { type Lighting, lightingFor, paletteFor } from "./palette";
 import { Person3D, personGeometries } from "./people/Person3D";
 import { buildPlaza, pensLamp, shakeBoards, swingToril } from "./plaza3d";
@@ -69,11 +71,15 @@ export class Stylized3DStyle implements RingStyle {
   private sand: Sand | null = null;
   private crowd: { source: Crowd; view: Crowd3D } | null = null;
   private people: Person3D[] = [];
+  /** The dress each figure was sculpted in. */
+  private dresses: (Partial<MatadorColours> | undefined)[] = [];
   private bull: Bull3D | null = null;
   private capes: { cloth: Cloth; view: Cape3D }[] = [];
   private dust: Dust3D | null = null;
   private thrown: Thrown3D | null = null;
   private assist: THREE.Mesh | null = null;
+  private hooks: Hook3D[] = [];
+  private attributes: Attributes3D | null = null;
   private environment: THREE.Texture | null = null;
   private shapes: { people: People; bull: BullShapes } | null = null;
   private width = 1;
@@ -133,8 +139,11 @@ export class Stylized3DStyle implements RingStyle {
     this.crowd?.view.dispose();
     this.crowd = null;
     this.people = [];
+    this.dresses = [];
     this.bull = null;
     this.capes = [];
+    this.hooks = [];
+    this.attributes = null;
     this.scene.fog = new THREE.Fog(l.fog.color, l.fog.near, l.fog.far);
     this.renderer.toneMappingExposure = l.exposure;
     this.sky = skyDome(l);
@@ -205,13 +214,20 @@ export class Stylized3DStyle implements RingStyle {
     this.crowd.view.update(frame.time);
 
     if (this.shapes) {
-      while (this.people.length < frame.figures.length) {
-        const i = this.people.length;
-        const person = new Person3D(this.shapes.people, this.palette.matador, frame.figures[i].dress);
+      // A figure is sculpted in its dress once; a new afternoon may put someone else in its place (a raseteur where the menu's matador stood).
+      frame.figures.forEach((figure, i) => {
+        if (i < this.people.length && this.dresses[i] === figure.dress) return;
+        const old = this.people[i];
+        if (old) {
+          this.world.remove(old.group);
+          old.dispose();
+        }
+        const person = new Person3D(this.shapes!.people, this.palette.matador, figure.dress);
         person.group.traverse((o) => o.layers.enable(AO_LAYER));
-        this.people.push(person);
+        this.people[i] = person;
+        this.dresses[i] = figure.dress;
         this.world.add(person.group);
-      }
+      });
       this.people.forEach((p, i) => {
         // The matador (the first figure) is always drawn; his crew are left out when they stand on the lens.
         p.group.visible = i < frame.figures.length && (i === 0 || !this.onTheLens(frame.figures[i].skeleton.pelvis));
@@ -248,6 +264,7 @@ export class Stylized3DStyle implements RingStyle {
     }
     this.dust?.update(frame.dust);
     this.thrown?.update(frame.thrown);
+    this.placeCamargue(frame);
     this.showAssist(frame.assist ?? null);
     this.drift(frame.time);
     const opening = this.plaza?.userData.gateOpening as THREE.Mesh | undefined;
@@ -260,6 +277,32 @@ export class Stylized3DStyle implements RingStyle {
       swingToril(this.plaza, frame.toril ?? 0, !!this.dark);
       shakeBoards(this.plaza, frame.boards ?? null);
     }
+  }
+
+  /** The raseteurs' hooks in their hands, and the Camargue bull's rosette, tassels and strings. */
+  private placeCamargue(frame: RingFrame) {
+    const holders = frame.figures.filter((f) => f.hook);
+    while (this.hooks.length < holders.length) {
+      const hook = new Hook3D();
+      this.hooks.push(hook);
+      this.world.add(hook.group);
+    }
+    this.hooks.forEach((hook, i) => {
+      const figure = holders[i];
+      hook.group.visible = !!figure;
+      if (figure?.hook) hook.update(figure.hook === "L" ? figure.skeleton.gripL : figure.skeleton.gripR, hookTip(figure.skeleton, figure.hook));
+    });
+    const camargue = frame.bull?.breed === "camargue";
+    if (!camargue && !frame.rosette && !frame.trophy) {
+      if (this.attributes) this.attributes.group.visible = false;
+      return;
+    }
+    if (!this.attributes) {
+      this.attributes = new Attributes3D();
+      this.world.add(this.attributes.group);
+    }
+    const facing = frame.bull ? new THREE.Vector3(Math.cos(frame.bull.heading), 0, -Math.sin(frame.bull.heading)) : new THREE.Vector3(1, 0, 0);
+    this.attributes.update(camargue && frame.bull ? attributePoints(frame.bull) : null, frame.rosette ?? null, facing, frame.attributes ?? null, frame.trophy ?? null);
   }
 
   /**

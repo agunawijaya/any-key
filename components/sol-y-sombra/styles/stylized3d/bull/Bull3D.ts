@@ -38,7 +38,7 @@ export function bullGeometries(): Promise<Geometries> {
   return geometries;
 }
 
-const SURFACE: Record<BullPartName, BullPart | "eyes"> = { hide: "hide", forelegs: "hide", hindlegs: "hide", head: "head", horns: "horns", tail: "hide", hooves: "hooves", eyes: "eyes" };
+const SURFACE: Record<BullPartName, BullPart | "eyes"> = { hide: "hide", forelegs: "hide", hindlegs: "hide", head: "head", horns: "horns", lyreHorns: "horns", tail: "hide", hooves: "hooves", eyes: "eyes" };
 
 /** How quickly sweat and dust come on with the bull's work, per metre run. */
 const SWEAT_PER_METRE = 0.004;
@@ -50,6 +50,8 @@ export class Bull3D {
   private readonly skeleton: THREE.Skeleton;
   private readonly state = newHideState();
   private readonly materials: THREE.Material[] = [];
+  /** The corrida's horns and the Camargue lyre: one shows, by the bull's breed. */
+  private readonly horns: { brave: THREE.Object3D; camargue: THREE.Object3D };
   private last: THREE.Vector3 | null = null;
 
   constructor(geometry: Geometries, palette: PosterPalette, evening = false) {
@@ -59,6 +61,7 @@ export class Bull3D {
     this.skeleton = new THREE.Skeleton(this.bones, inverses);
     this.group.add(...this.bones);
     const made = new Map<BullPart | "eyes", THREE.Material>();
+    const meshes = new Map<BullPartName, THREE.SkinnedMesh>();
     for (const name of BULL_PARTS) {
       const surface = SURFACE[name];
       let material = made.get(surface);
@@ -73,10 +76,14 @@ export class Bull3D {
       mesh.receiveShadow = true;
       mesh.frustumCulled = false;
       this.group.add(mesh);
+      meshes.set(name, mesh);
     }
+    this.horns = { brave: meshes.get("horns")!, camargue: meshes.get("lyreHorns")! };
   }
 
   update(pose: BullPose) {
+    this.horns.brave.visible = pose.breed === "brave";
+    this.horns.camargue.visible = pose.breed === "camargue";
     const bones = bullRig().aimer.pose(pose);
     bones.forEach((b, i) => {
       const bone = this.bones[i];

@@ -41,6 +41,8 @@ export class CinematicDirector {
 
   frame(ring: Ring, camera: Camera, framing: Framing = "ring") {
     const act = ring.passing;
+    if (!this.locked && framing === "ring" && ring.rasetting) return this.raset(ring, camera);
+    if (!this.locked && framing === "ring" && ring.recorting) return this.recorte(ring, camera);
     if (this.locked || framing !== "ring" || !act || act.passer !== ring.matador) {
       this.shot = "gameplay";
       this.gameplay.frame(ring, camera, framing);
@@ -87,6 +89,74 @@ export class CinematicDirector {
     // The crowd: from the sand behind the matador, up at the stands beyond him.
     const out = normalize(flat(m), toBull);
     this.shot = "crowd";
+    camera.look(inside(up(addScaled(m, out, -6), 0.8)), up(addScaled(m, out, 24), 6.5), 0.9);
+  }
+
+  /**
+   * A raset: tracking beside the raseteur as he runs in across the bull's
+   * line, close on the snatch, then low along the boards for the vault, the
+   * stands rising behind him and the bull driving in below.
+   */
+  private raset(ring: Ring, camera: Camera) {
+    const raset = ring.rasetting!;
+    const time = ring.time;
+    const man = flat(ring.skeleton.pelvis);
+    const at = raset.barrierPoint;
+    const out = normalize(flat(at));
+    const along = { x: -out.z, y: 0, z: out.x };
+    const bull = flat(ring.bull.front);
+    const side = Math.sign(along.x * (bull.x - at.x) + along.z * (bull.z - at.z)) || 1;
+    if (time < raset.snatchTime - 0.5) {
+      // Running in: from behind his shoulder, the bull ahead across his line.
+      const run = normalize(sub(bull, man));
+      this.shot = "tracking";
+      camera.look(inside(up(addScaled(addScaled(man, run, -3.6), headingRight(headingOf(run)), 1.6), 1.5)), up(lerp(man, bull, 0.55), 1.1), 0.72);
+      return;
+    }
+    if (time < raset.vault.start - 0.15) {
+      // The snatch: square on to the crossing, the hook going across the forehead.
+      const head = flat(ring.bullPose.poll);
+      const mid = lerp(man, head, 0.5);
+      const across = scale(headingRight(headingOf(sub(head, man))), side);
+      this.shot = "orbit";
+      camera.look(inside(up(addScaled(mid, across, 4.6), 1.5)), up(mid, 1.25), 0.62);
+      return;
+    }
+    if (time < raset.vault.land + 1.4) {
+      // Over the boards: low on the sand along them, looking up at the vault.
+      this.shot = "tracking";
+      camera.look(inside(up(addScaled(addScaled(at, out, -3), along, 3.3 * side), 1.9), 0.6), up(addScaled(addScaled(at, out, -0.2), along, -0.3 * side), 1.75), 0.74);
+      return;
+    }
+    this.shot = "crowd";
+    camera.look(inside(up(addScaled(at, out, -7), 1)), up(addScaled(at, out, 20), 6), 0.85);
+  }
+
+  /** A recorte: wide as the bull comes, then square to its run at the man's height for the dodge or the jump, slowly closing in. */
+  private recorte(ring: Ring, camera: Camera) {
+    const act = ring.recorting!;
+    const time = ring.time;
+    const m = ring.matador.feet.centre();
+    const bull = flat(ring.bull.front);
+    const toBull = normalize(sub(bull, m));
+    let across = { x: -toBull.z, y: 0, z: toBull.x };
+    if (Math.hypot(m.x + across.x * 6, m.z + across.z * 6) > PLAZA.ring - 2) across = scale(across, -1);
+    const height = act.leap ? 1.6 : 1.3;
+    const closest = act.leap ? (act.leap.start + act.leap.land) / 2 : act.closestTime;
+    if (time < closest - 1.4) {
+      const mid = lerp(m, bull, 0.5);
+      this.shot = "establishing";
+      camera.look(inside(up(addScaled(mid, across, 12), 4)), up(mid, 1.1), 0.62);
+      return;
+    }
+    if (time < closest + 1.3) {
+      const k = smoothstep(closest - 1.4, closest + 1.3, time);
+      this.shot = "orbit";
+      camera.look(inside(up(addScaled(addScaled(m, across, 6.5 - 1.2 * k), toBull, 0.6), height)), up(addScaled(m, toBull, 0.4), height + 0.15), 0.6);
+      return;
+    }
+    this.shot = "crowd";
+    const out = normalize(flat(m), toBull);
     camera.look(inside(up(addScaled(m, out, -6), 0.8)), up(addScaled(m, out, 24), 6.5), 0.9);
   }
 }

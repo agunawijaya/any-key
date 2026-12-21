@@ -5,7 +5,7 @@ This file is excluded from formatters (`.prettierignore`) so parallel sessions d
 
 | Game | id | Status | Docs | Achievements | Daily | Last prompt |
 |---|---|---|---|---|---|---|
-| Bop Box | `music` | Playable | 6 of 6 | 8 (4 common, 3 rare, 1 legendary) | None | Backlog BL-001 Live view (2026-10-10) |
+| Bop Box | `music` | Playable | 6 of 6 | 9 (5 common, 3 rare, 1 legendary) | None | 13 bopbox three tunes (2026-12-20) |
 | Stickler | `23mtch` | Playable | 6 of 6 | 14 (7 common, 4 rare, 3 legendary) | Daily puzzle, numbered from 2026-01-01 | 00 retrofit (2026-10-07) |
 | Outta Here | `escape` | Playable | 6 of 6 | 14 (7 common, 5 rare, 2 legendary) | Daily Escape, numbered from 2026-01-01 | Backlog BL-002 Copycat, BL-006 Mega bomb (2026-10-10) |
 | Don't Crater | `lander` | Playable | 6 of 6 | 15 (7 common, 5 rare, 3 legendary) | Daily Drop, numbered from 2026-01-01 | 00 retrofit (2026-10-07) |
@@ -13,7 +13,7 @@ This file is excluded from formatters (`.prettierignore`) so parallel sessions d
 | Same Trick Twice | `long-memory` | Playable | 6 of 6 | 11 (5 common, 4 rare, 2 legendary) | Daily Endgame, numbered from 2026-10-09 | 09a long-memory light preview (2026-12-12) |
 | Over / Short | `over-short` | Playable | 6 of 6 | 20 (5 common, 12 rare, 3 legendary) | Daily Barrage, numbered from 2026-10-10 | 07b over-short (2026-10-11) |
 | Ten Turns in the Pit | `ten-turns` | Playable | 6 of 6 | 24 (9 common, 11 rare, 4 legendary) | Daily Pit and Daily Arena, numbered from 2026-10-10 | 10c ten-turns styles (2026-12-19) |
-| Sol y Sombra | `sol-y-sombra` | Playable | 6 of 6 | 8 (3 common, 4 rare, 1 legendary; 1 secret) | None yet (the Daily in 11c) | 11e the barrier holds, the toril opens in 3D, 3D polish (2026-12-20) |
+| Sol y Sombra | `sol-y-sombra` | Playable | 6 of 6 | 19 (7 common, 10 rare, 2 legendary; 2 secret) | Daily, numbered from 2026-12-20 | 11c Career, the Course Camarguaise, the Recortes, the Daily (2026-12-20) |
 | Dart Dare | `dart-dare` | Playable | 6 of 6 | 13 (5 common, 6 rare, 2 legendary; 1 secret) | Daily Dare, numbered from 2026-12-07 | 04b dart-dare venues (2026-12-07) |
 | Flipwire | `flipwire` | Playable | 6 of 6 | 17 (6 common, 8 rare, 3 legendary; 1 secret) | Daily Wiring, numbered from 2026-12-07 | 08a–08c flipwire (2026-12-07) |
 | Mugwump & Co. | `mugwump-co` | Playable | 6 of 6 | 18 (5 common, 10 rare, 3 legendary; 2 secret) | Daily Hunt, numbered from 2026-12-07 | 06c mugwump-co worlds (2026-12-08) |
@@ -58,6 +58,11 @@ prompts. Items it did fix are not listed.
   chords show the fret of their lowest note.
 - Owner question: bring PC Speaker ’81 closer to the 1981 timing (Humoresque, Blue Danube, Sakura and the Mozart
   excerpt differ in length by 12–38 %).
+- William Tell's Original Score has Rossini's parts only for the call and the first galop (bars 226–259); the rest is
+  our setting for his orchestra.
+- The three new tunes (M, N, P) were built and checked in every style but not yet listened to style by style by ear.
+- The listings model GW-BASIC's arithmetic, not the PC's sound driver (fast timer steps, about 3 % slower); a recording
+  on real hardware would settle it. `WMTELL.BAS`'s screen keeps its brown on blue, below AA contrast.
 
 ### Stickler
 
@@ -177,9 +182,14 @@ prompts. Items it did fix are not listed.
 - The bull keeps off the boards, not off people: nothing steers it round a man standing between it and the boards
   (no run in 91 of the matador's passes was turned along the boards before passing him). The crew never slip behind
   the burladeros.
-- The 11e end-to-end suite ran against the shared dev server (port 3210), not a production build on 3221: other
-  sessions were working in the tree.
-- Career, the Course Camarguaise, the Recortes and the Daily are 11c.
+- The 11e end-to-end suite ran against the shared dev server (port 3210); 11c's ran on a production build on 3221
+  (23 of 23).
+- Career posters reuse one picture per kind of moment under each event's lettering; a pose per event would mean
+  playing each through (seconds apiece).
+- The bull's leap over the barrier always comes home through the bulls' door; near the door it goes the long way
+  round the passage (rare: the run is laid away from the door).
+- Three season goals moved from the plan to be winnable (event 6 to 28, event 14 to 35 with a full vault, Tormenta
+  follows the cloth); the numbers are in NOTES.
 - The Stylized 3D style on an integrated GPU: medium about 35 fps at 1080p (low about 50); the 60 fps target is for a
   mid-range laptop GPU, which has not been measured.
 - An Arena goring follows the bull's clean line; the hook implies the last centimetres (ADR 0036).

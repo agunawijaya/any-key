@@ -1,4 +1,4 @@
-import { BODY, flatFoot, pivotingFoot, plantAfterPivot, steppingFoot, type FootPose, type Plant } from "./human";
+import { BODY, flatFoot, pivotingFoot, plantAfterPivot, steppingFoot, STRIDE, type FootPose, type Plant } from "./human";
 import { add, angleDelta, headingDir, headingRight, scale, type Vec3 } from "./vec";
 
 /*
@@ -11,7 +11,8 @@ import { add, angleDelta, headingDir, headingRight, scale, type Vec3 } from "./v
  */
 
 export type Side = "L" | "R";
-export type StepKind = "step" | "pivot";
+/** A walking step, a turn on the ball of the foot, or a running stride (off the sand at once, down only at the end). */
+export type StepKind = "step" | "pivot" | "stride";
 
 type Booked = {
   side: Side;
@@ -82,7 +83,12 @@ export class Footwork {
       if (!step) return { foot: flatFoot(plant), progress: null, kind: null };
       step.from ??= plant;
       const s = (time - step.start) / step.duration;
-      const foot = step.kind === "pivot" ? pivotingFoot(step.from, step.to, s) : steppingFoot(step.from, step.to, s, step.lift);
+      const foot =
+        step.kind === "pivot"
+          ? pivotingFoot(step.from, step.to, s)
+          : step.kind === "stride"
+            ? steppingFoot(step.from, step.to, s, step.lift, STRIDE.peel, STRIDE.land)
+            : steppingFoot(step.from, step.to, s, step.lift);
       return { foot, progress: s, kind: step.kind };
     };
     const l = footFor("L");

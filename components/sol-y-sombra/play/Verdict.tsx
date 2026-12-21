@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Verdict } from "@/lib/sol-y-sombra/corrida";
-import { SWING, THRESHOLDS, TIERS, type Cap } from "@/lib/sol-y-sombra/verdict";
+import { TRADITIONS, type TraditionId } from "@/lib/sol-y-sombra/traditions";
+import { SWING, THRESHOLDS, type Cap } from "@/lib/sol-y-sombra/verdict";
 import panel from "../panel.module.css";
 import styles from "./play.module.css";
 
@@ -13,9 +14,21 @@ import styles from "./play.module.css";
  * it. The zone it stops in is the award.
  */
 
-const NAMES = ["Silence", "Applause", "Lap", "Shoulders"];
-
-export function VerdictDial({ verdict, cap, reduced, onLanded }: { verdict: Verdict; cap: Cap; reduced: boolean; onLanded: () => void }) {
+export function VerdictDial({
+  verdict,
+  cap,
+  reduced,
+  onLanded,
+  tradition = "corrida",
+}: {
+  verdict: Verdict;
+  cap: Cap;
+  reduced: boolean;
+  onLanded: () => void;
+  tradition?: TraditionId;
+}) {
+  const TIERS = TRADITIONS[tradition].tiers;
+  const names = TRADITIONS[tradition].short;
   const lo = verdict.total - SWING;
   const hi = verdict.total + SWING;
   const span = hi - lo;
@@ -78,7 +91,7 @@ export function VerdictDial({ verdict, cap, reduced, onLanded }: { verdict: Verd
             (z) =>
               z.to > z.from && (
                 <div key={z.tier} className={styles.zone} data-tier={z.tier} data-locked={z.locked} style={{ left: `${z.from}%`, width: `${z.to - z.from}%` }}>
-                  <span>{NAMES[z.tier]}</span>
+                  <span>{names[z.tier]}</span>
                 </div>
               ),
           )}
@@ -87,9 +100,9 @@ export function VerdictDial({ verdict, cap, reduced, onLanded }: { verdict: Verd
         <p className={styles.dialOdds}>
           {zones
             .filter((z) => z.odds > 0)
-            .map((z) => `${NAMES[z.tier]} ${Math.round(z.odds * 100)}%`)
+            .map((z) => `${names[z.tier]} ${Math.round(z.odds * 100)}%`)
             .join(" · ")}
-          {cap < 2 ? " · no lap or shoulders without a finish" : ""}
+          {cap < 2 ? (tradition === "corrida" ? " · no lap or shoulders without a finish" : " · no more than applause after a second catch") : ""}
         </p>
         <p className={panel.lede}>
           {landed ? TIERS[verdict.tier].line : `The crowd's mood stands at ${verdict.total.toFixed(1)}; it may swing ${SWING} either way.`}

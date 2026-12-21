@@ -191,6 +191,8 @@ export type BoardsContext = {
   torilOpen: boolean;
   /** Which way to swing off boards met head-on: +1 left, −1 right (the bull's hooking side, if it has one). */
   lean: number;
+  /** Chasing someone over the barrier, it reads the boards late every time. */
+  intoTheBoards?: boolean;
 };
 
 /** The left of a direction on the sand (headings grow to the left). */
@@ -235,7 +237,7 @@ export function keepOffTheBoards(run: PlannedRun, ctx: BoardsContext): { run: Pl
   const gaps = run.front.map((f, i) => bullClearance(f, rears[i], ctx.torilOpen));
   const hit = firstCloseCall(run, gaps, ctx.waitTicks);
   if (hit < 0) return { run, boards: null };
-  const from = readingTick(run, hit, ctx.waitTicks);
+  const from = readingTick(run, hit, ctx.waitTicks, ctx.intoTheBoards ?? false);
 
   const front = run.front.slice(0, from + 1);
   const speed = run.speed.slice(0, from + 1);
@@ -307,8 +309,8 @@ function firstCloseCall(run: PlannedRun, gaps: number[], waitTicks: number) {
 }
 
 /** The tick the bull reads the boards: a braking distance before it would be too near them, at the speed it has then; now and then, too late. */
-function readingTick(run: PlannedRun, hit: number, waitTicks: number) {
-  const reads = readsLate(run.front[hit]) ? LATE_READ : 1;
+function readingTick(run: PlannedRun, hit: number, waitTicks: number, intoTheBoards: boolean) {
+  const reads = intoTheBoards || readsLate(run.front[hit]) ? LATE_READ : 1;
   let from = hit;
   while (from > Math.max(1, waitTicks)) {
     const v = run.speed[from];

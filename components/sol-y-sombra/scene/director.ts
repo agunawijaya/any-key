@@ -44,7 +44,8 @@ export class Director {
 
   /** Points the camera for this frame. */
   frame(ring: Ring, camera: Camera, framing: Framing) {
-    const key = `${framing}/${ring.beatNumber}`;
+    // A raset begins with a jog to the start of the run: the run itself is a new poster.
+    const key = `${framing}/${ring.beatNumber}/${ring.rasetting ? "run" : ""}`;
     if (key !== this.key || !this.view) {
       this.view = onTheSand(this.choose(ring, framing) ?? this.view ?? wide(ring));
       this.key = key;
@@ -80,6 +81,10 @@ export class Director {
         return leavingView(ring);
       case "lap":
         return lapView(ring);
+      case "raset":
+        return ring.rasetting ? rasetView(ring) : wide(ring, 15, 5.5);
+      case "recorte":
+        return recorteView(ring);
       default:
         return wide(ring);
     }
@@ -102,6 +107,46 @@ function passView(ring: Ring): View {
     fov: 0.56,
   };
 }
+
+/**
+ * The raset from inside the ring, looking out at the boards he will go
+ * over: the run across the bull's head in the near half of the picture,
+ * the barrier and the stands beyond, the bull's chase into them.
+ */
+function rasetView(ring: Ring): View {
+  const raset = ring.rasetting!;
+  const at = raset.barrierPoint;
+  const out = normalize(flat(at));
+  const along = { x: -out.z, y: 0, z: out.x };
+  const bull = flat(ring.bull.front);
+  // The whole run in one picture: where he starts, where he crosses the bull's head, the boards he goes over.
+  const crossing = raset.run.at(raset.snatchTime);
+  const mid = lerp(crossing, at, 0.5);
+  // From the side the bull starts on, so it runs into the picture.
+  const side = Math.sign(dot2(along, sub(bull, at))) || 1;
+  return {
+    eye: up(addScaled(addScaled(mid, out, -16), along, 7 * side), 6),
+    at: up(addScaled(mid, out, 0.8), 1.1),
+    fov: 0.66,
+  };
+}
+
+/** A recorte from the side, square to the bull's run, wide enough for the charge coming in and a jump at its height. */
+function recorteView(ring: Ring): View {
+  const m = ring.matador.feet.centre();
+  const bull = flat(ring.bull.front);
+  const toBull = normalize(sub(bull, m));
+  let across = { x: -toBull.z, y: 0, z: toBull.x };
+  if (!onSand(addScaled(m, across, 9))) across = scale(across, -1);
+  const jump = ring.recorting?.leap ? 0.5 : 0;
+  return {
+    eye: up(addScaled(addScaled(m, across, 9.5), toBull, 1.8), 2.1 + jump),
+    at: up(addScaled(m, toBull, 1.6), 1.25 + jump),
+    fov: 0.62,
+  };
+}
+
+const dot2 = (a: Vec3, b: Vec3) => a.x * b.x + a.z * b.z;
 
 /** Matador and bull together, from the side, a little above. */
 function wide(ring: Ring, back = 13, height = 4.6): View {

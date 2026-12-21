@@ -14,7 +14,7 @@
  * muzzle with its nostrils.
  */
 
-import { LEGS, type LegName } from "@/lib/sol-y-sombra/rig/bull";
+import { hornsFor, LEGS, type BullBreed, type LegName } from "@/lib/sol-y-sombra/rig/bull";
 import { add, cross, local, normalize, rotate, scale, sub, type Vec3 } from "@/lib/sol-y-sombra/rig/vec";
 import { blend, carve, chain, ellipsoid, loft, roundCone, trim, type Leaf, type Shape } from "../sculpt/field";
 import { along, only } from "../sculpt/skin";
@@ -218,8 +218,8 @@ function headAxes(): [Vec3, Vec3, Vec3] {
 
 const headLeaf = (f: number, u: number, r: number, radii: Vec3) => ellipsoid(bullHeadPoint(f, u, r), radii, [[BB.head, 1]], headAxes());
 
-/** Where the nostrils open, in the head frame, for the sculpt and for the breathing shader. */
-export const NOSTRIL = { f: 0.43, u: -0.36, r: 0.045 };
+/** Where the nostrils open on the nose pad, in the head frame, for the sculpt and for the breathing shader. */
+export const NOSTRIL = { f: 0.365, u: -0.357, r: 0.05 };
 
 /** The face's own axes at rest: down its length from the poll to the muzzle, out of the forehead, and across. */
 function faceFrame() {
@@ -252,9 +252,12 @@ export { facePoint };
 /**
  * The head, built in planes as a sculptor blocks it: a flat forehead
  * between the horns, the bony ridge over each eye, the cheek's muscle
- * over the deep jaw, a long face narrowing and then widening into the wet
- * muzzle; the ears behind and below the horns; and the last of the neck, so
- * the neck runs into the head without a join.
+ * over the deep jaw, the face running down straight (a touch convex, as a
+ * fighting bull's is) into a broad, deep, squarish muzzle: a soft wet nose
+ * pad facing forward and down with the nostrils flared at its corners, and
+ * the lower jaw and chin carried right under it; the ears behind and below
+ * the horns; and the last of the neck, so the neck runs into the head
+ * without a join.
  */
 export function bullHeadShape(): Shape {
   const rest = bullRig().rest;
@@ -265,11 +268,11 @@ export function bullHeadShape(): Shape {
     path: [facePoint(-0.06, 0, 0), facePoint(L * 0.35, 0, 0), facePoint(L * 0.75, 0, 0), facePoint(L + 0.02, 0, 0)],
     axis: f.brow,
     sections: [
-      { s: 0, a: 0.06, a2: 0.15, b: 0.15, n: 3.4 },
-      { s: 0.32, a: 0.05, a2: 0.15, b: 0.14, n: 3.6 },
-      { s: 0.7, a: 0.045, a2: 0.1, b: 0.098, n: 3.2 },
-      { s: 0.9, a: 0.05, a2: 0.085, b: 0.105, n: 2.8 },
-      { s: 1, a: 0.04, a2: 0.06, b: 0.09, n: 2.4 },
+      { s: 0, a: 0.06, a2: 0.16, b: 0.15, n: 3.4 },
+      { s: 0.32, a: 0.056, a2: 0.165, b: 0.135, n: 3.6 },
+      { s: 0.7, a: 0.056, a2: 0.13, b: 0.112, n: 3.2 },
+      { s: 0.9, a: 0.055, a2: 0.13, b: 0.118, n: 3 },
+      { s: 1, a: 0.05, a2: 0.115, b: 0.11, n: 3.1 },
     ],
     bind: only(BB.head),
   });
@@ -277,7 +280,13 @@ export function bullHeadShape(): Shape {
   const ridges = [-1, 1].map((side) => faceLeaf(0.12, 0.012, 0.118 * side, v(0.045, 0.022, 0.028)));
   const cheeks = [-1, 1].map((side) => faceLeaf(0.2, -0.085, 0.105 * side, v(0.1, 0.07, 0.045)));
   const jaw = faceLeaf(0.2, -0.14, 0, v(0.15, 0.05, 0.085));
-  const muzzle = faceLeaf(L - 0.03, -0.035, 0, v(0.07, 0.075, 0.1));
+  // The lower jaw runs on under the face to a firm chin below the nose: no bill.
+  const mandible = faceLeaf(0.36, -0.148, 0, v(0.14, 0.056, 0.08));
+  const chin = faceLeaf(L - 0.055, -0.132, 0, v(0.065, 0.054, 0.076));
+  // Its front flush with the face's line, so the profile runs on straight to the nose rather than tipping up.
+  const muzzle = faceLeaf(L - 0.035, -0.052, 0, v(0.072, 0.098, 0.114));
+  // The wings of the nostrils, flared out at the nose pad's corners.
+  const flares = [-1, 1].map((side) => headLeaf(NOSTRIL.f - 0.006, NOSTRIL.u + 0.006, (NOSTRIL.r + 0.013) * side, { x: 0.021, y: 0.022, z: 0.016 }));
   const ears = [-1, 1].map((side) => {
     const out = normalize(rotate(rest.headQ, v(-0.35, -0.25, side)));
     const flat = normalize(cross(out, rotate(rest.headQ, X)));
@@ -285,21 +294,27 @@ export function bullHeadShape(): Shape {
   });
   // The neck's end, a hair proud of the hide's so the two never flicker where they overlap.
   const neck = sinkingNeck();
-  let head: Shape = blend(0.03, face, poll, jaw, muzzle, ...cheeks);
+  let head: Shape = blend(0.03, face, poll, jaw, mandible, chin, muzzle, ...cheeks);
   head = blend(0.012, head, ...ridges, ...ears);
+  head = blend(0.009, head, ...flares);
   head = blend(0.05, head, neck);
   for (const side of [-1, 1]) {
-    head = carve(head, headLeaf(NOSTRIL.f + 0.03, NOSTRIL.u, NOSTRIL.r * side, { x: 0.025, y: 0.016, z: 0.012 }), 0.008);
+    head = carve(head, headLeaf(NOSTRIL.f + 0.022, NOSTRIL.u - 0.012, NOSTRIL.r * side, { x: 0.024, y: 0.016, z: 0.012 }), 0.008);
     // A shallow socket round each eye, under the ridge.
     head = carve(head, faceLeaf(BULL_EYE.along, BULL_EYE.out, (BULL_EYE.across + 0.012) * side, v(0.039, 0.03, 0.017)), 0.01);
   }
   return head;
 }
 
-/** The horns: each one smooth tapering curve through the rig's horn points, from a thick base in the poll to a fine point. */
-export function hornShape(): Shape {
-  const horns = bullRig().rest.horns;
-  const radii = [0.048, 0.044, 0.036, 0.026, 0.006];
+/**
+ * The horns: each one smooth tapering curve through the rig's horn points,
+ * from a thick base in the poll to a fine point. The corrida's bull carries
+ * them forward; the Camargue bull high in a lyre, a little finer.
+ */
+export function hornShape(breed: BullBreed = "brave"): Shape {
+  const rest = bullRig().rest;
+  const horns = hornsFor(breed, rest.poll, rest.headQ);
+  const radii = breed === "camargue" ? [0.042, 0.038, 0.031, 0.022, 0.005] : [0.048, 0.044, 0.036, 0.026, 0.006];
   return blend(
     0.01,
     ...horns.flatMap((points) => {

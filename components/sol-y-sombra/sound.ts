@@ -10,6 +10,12 @@ import { effectsBus, isSoundOn } from "@/lib/kit/sound";
  * are a hollow knock and a rattle of planks, the bulls' door an iron hinge
  * that groans open and a leaf that bangs shut.
  *
+ * The Course Camarguaise has its own: three trumpet calls (the bull, the
+ * raseteurs, the end), a crowd that whistles and claps in time, hands and
+ * feet knocking on the boards as a raseteur goes over, and the band's tune
+ * when the president calls for it. Before a full vault, a held breath of
+ * strings rising to the jump.
+ *
  * Everything runs through the collection's effects bus, so the mute in the
  * top bar and the volume setting apply. Nothing starts until the player has
  * pressed something, as browsers require.
@@ -38,6 +44,16 @@ export type RingSound = {
   /** The bulls' door: the hinge groaning as it swings open, the leaf banging shut. */
   door(open: boolean): void;
   fanfare(kind: "paseo" | "honour"): void;
+  /** The Course Camarguaise's trumpet: the bull comes in, the raseteurs go out to it, the bull's quarter hour is over. */
+  trumpet(call: "bull" | "raseteurs" | "end"): void;
+  /** The band strikes up for a great raset, or for a bull going home honoured: a longer tune of our own. */
+  band(): void;
+  /** The Camargue crowd: a whistle or two and applause in time, `level` 0–1. */
+  whistles(level: number): void;
+  /** A hand or feet meeting the barrier's boards: a short wooden knock. */
+  plank(level: number): void;
+  /** The ring holding its breath before a full vault: a rising swell that breaks off at the jump. */
+  sting(): void;
 };
 
 /** Formants (Hz) of the two vowels the crowd sings, and how wide each band is. */
@@ -181,6 +197,26 @@ export function ringSound(): RingSound {
     }
   };
 
+  /** A whistle through the fingers: a sine that leaps up and slides down. */
+  const whistle = (at: number, level: number) => {
+    const audio = ready();
+    if (!audio) return;
+    const { ctx, out } = audio;
+    const osc = track(ctx.createOscillator());
+    const top = 2300 + Math.random() * 700;
+    osc.frequency.setValueAtTime(top * 0.7, at);
+    osc.frequency.exponentialRampToValueAtTime(top, at + 0.07);
+    osc.frequency.setValueAtTime(top, at + 0.18);
+    osc.frequency.exponentialRampToValueAtTime(top * 0.75, at + 0.42);
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, at);
+    env.gain.exponentialRampToValueAtTime(level, at + 0.05);
+    env.gain.exponentialRampToValueAtTime(0.0001, at + 0.45);
+    osc.connect(env).connect(out);
+    osc.start(at);
+    osc.stop(at + 0.5);
+  };
+
   return {
     setEnabled(on) {
       enabled = on;
@@ -311,6 +347,103 @@ export function ringSound(): RingSound {
         if (kind === "honour") brass(t, lengths[i] * 0.95, f * 0.75, 0.04);
         t += lengths[i];
       });
+    },
+    trumpet(call) {
+      const at = now();
+      // One instrument, three calls: long and level for the bull, quick and rising for the raseteurs, falling for the end.
+      const notes: [number, number][] =
+        call === "bull"
+          ? [
+              [523, 0.7],
+              [523, 0.25],
+              [784, 1.1],
+            ]
+          : call === "raseteurs"
+            ? [
+                [523, 0.16],
+                [659, 0.16],
+                [784, 0.16],
+                [1047, 0.7],
+              ]
+            : [
+                [784, 0.45],
+                [659, 0.45],
+                [523, 1.2],
+              ];
+      let t = at;
+      for (const [f, length] of notes) {
+        brass(t, length * 0.92, f, 0.075);
+        t += length;
+      }
+    },
+    band() {
+      const at = now();
+      // A swinging tune of our own in three-four: melody over an oom-pah of low brass.
+      const melody: [number, number][] = [
+        [659, 0.3],
+        [698, 0.15],
+        [784, 0.45],
+        [880, 0.3],
+        [784, 0.15],
+        [659, 0.45],
+        [587, 0.3],
+        [659, 0.15],
+        [698, 0.45],
+        [659, 0.3],
+        [587, 0.15],
+        [523, 0.9],
+      ];
+      let t = at;
+      for (const [f, length] of melody) {
+        brass(t, length * 0.9, f, 0.06);
+        t += length;
+      }
+      for (let beat = 0; beat < 12; beat++) {
+        const bar = Math.floor(beat / 3);
+        const root = [131, 147, 131, 98][bar];
+        brass(at + beat * 0.3, 0.2, beat % 3 === 0 ? root : root * 1.5, beat % 3 === 0 ? 0.05 : 0.025);
+      }
+    },
+    whistles(level) {
+      const at = now();
+      const n = 1 + Math.round(level * 3);
+      for (let k = 0; k < n; k++) whistle(at + Math.random() * 0.9, 0.025 + 0.03 * level);
+      // Applause in time: a few claps together, then the rest of the stands.
+      for (let k = 0; k < 6; k++) burst(at + 0.2 + k * 0.33, 0.004, 0.09, "bandpass", 1700, (0.04 + 0.05 * level) * (k < 3 ? 1 : 0.7), 0.8);
+    },
+    plank(level) {
+      const at = now();
+      burst(at, 0.003, 0.18, "bandpass", 260, 0.12 + 0.14 * level, 2.4);
+      burst(at, 0.002, 0.06, "bandpass", 900, 0.05 + 0.05 * level, 2);
+    },
+    sting() {
+      const audio = ready();
+      if (!audio) return;
+      const at = now();
+      const { ctx, out } = audio;
+      // Strings drawn tight: two close saws through a narrowing filter, swelling for a second and a half, then cut.
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.Q.value = 2.5;
+      filter.frequency.setValueAtTime(500, at);
+      filter.frequency.exponentialRampToValueAtTime(1900, at + 1.5);
+      const env = ctx.createGain();
+      env.gain.setValueAtTime(0.0001, at);
+      env.gain.exponentialRampToValueAtTime(0.06, at + 1.4);
+      env.gain.exponentialRampToValueAtTime(0.0001, at + 1.6);
+      filter.connect(env).connect(out);
+      for (const [f, rise] of [
+        [196, 1.06],
+        [207.6, 1.05],
+      ]) {
+        const osc = track(ctx.createOscillator());
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(f, at);
+        osc.frequency.exponentialRampToValueAtTime(f * rise, at + 1.5);
+        osc.connect(filter);
+        osc.start(at);
+        osc.stop(at + 1.65);
+      }
     },
   };
 }

@@ -12,13 +12,23 @@ Three layers, each ignorant of the one above it. **The engine** (`lib/sol-y-somb
 | `lib/sol-y-sombra/bots.ts` | Five strategies that play the Classic corrida for the balance checks |
 | `lib/sol-y-sombra/original.ts`, `originalSim.ts` | The 1978 program as a state machine, every random draw in its order, and its simulations |
 | `lib/sol-y-sombra/traditions.ts`, `playStyles.ts` | The tradition and play-style registries (see below) |
-| `lib/sol-y-sombra/progress.ts`, `awards.ts` | Settings, records per play style, the terminal's tally; keycaps from a finished afternoon |
+| `lib/sol-y-sombra/course.ts` | One Course Camarguaise: five attributes and their prizes, three raset lines, the bull's run (coup, leap), the snatch, the catch, the meter; a raset in one call or in its three moments for the Arena |
+| `lib/sol-y-sombra/contest.ts` | One turn in the Recortes: four moves, the jury's score out of ten, variety, the vault's rising risk, the meter |
+| `lib/sol-y-sombra/bulls.ts` | The bulls' bills: quality, two tells, an extra habit for the races and the dodges, what each habit does per tradition, the free draw |
+| `lib/sol-y-sombra/season.ts`, `career.ts` | The season's fifteen events, tiers, goals, crews and rivals; the Career's state and what an event's outcome does to it (pure) |
+| `lib/sol-y-sombra/daily.ts` | The Daily: the day's tradition, bull and seed; its line and share text |
+| `lib/sol-y-sombra/arenaTimings.ts` | The Arena's windows and judgements for the sweep, the vault and each recorte |
+| `lib/sol-y-sombra/seasonBots.ts` | Bots for the Course and the Recortes, and a runner that plays any afternoon of the season, Classic or Arena, for the checks |
+| `lib/sol-y-sombra/progress.ts`, `awards.ts` | Settings, records per play style (each tradition's within them), the Career, the Dailies, the terminal's tally; keycaps and the Career's and the Daily's bookkeeping from a finished afternoon |
 | `lib/sol-y-sombra/plaza.ts` | The bullring as a place: sand, barrier, burladeros, gates, rows, gallery, roof, and the sun's patch on the sand |
 | `lib/sol-y-sombra/crowd.ts` | About 3,700 spectators as numbers (rise, arms, wave), and thrown flowers and hats |
 | `lib/sol-y-sombra/arena.ts`, `arenaBot.ts` | The Arena's pass in its own frame (pace by pass number, the sweep's judgement, `timingFor`), the two-press finish, and a bot with a person's reaction time for the balance check |
 | `lib/sol-y-sombra/rig/` | The rig (next section) |
 | `components/sol-y-sombra/SolYSombra.tsx` | The game in its `GameShell`: one canvas, the menu, an afternoon, the terminal, records, settings |
-| `components/sol-y-sombra/play/afternoon.ts` | An afternoon's sequence: asks the engine, plays the beats, says what the HUD shows |
+| `components/sol-y-sombra/play/afternoon.ts` | A corrida's sequence: asks the engine, plays the beats, says what the HUD shows |
+| `components/sol-y-sombra/play/sequence.ts`, `courseAfternoon.ts`, `recortesAfternoon.ts` | The Course Camarguaise's and the Recortes' sequences on a shared base (beats as promises, the Arena's presses judged on the ring's clock) |
+| `components/sol-y-sombra/play/TraditionScreen.tsx`, `TraditionHud.tsx`, `traditionIcons.tsx`, `ContextResults.tsx`, `useRingSound.ts` | Their HUD: the bill, what's on the horns, the jury, the crowd, the cards, the press pad, the results with a Career event's report or the Daily's line |
+| `components/sol-y-sombra/career/` | The season board and an event's card, your crew, the poster wall and its printing (`posterArt.ts`) |
 | `components/sol-y-sombra/play/CorridaScreen.tsx` and `Hud`, `Choices`, `Verdict`, `icons` | The HUD: the bull's bill, the crowd's meter, the cards, the dial, keys, results |
 | `components/sol-y-sombra/scene/stage.ts` | `CorridaStage`: a ring, the crowd, the director and a style; beats as promises; sound events |
 | `components/sol-y-sombra/scene/director.ts` | Where the camera stands for each beat (the poster) |
@@ -42,6 +52,15 @@ The game's screens:
 stateDiagram-v2
     [*] --> Menu
     Menu --> Afternoon: Enter the ring
+    Menu --> Career
+    Career --> EventCard: an event
+    EventCard --> Afternoon: Enter the ring
+    EventCard --> Career: Esc
+    Career --> Posters: the poster wall
+    Posters --> Career: Esc
+    Career --> Menu: Esc
+    Menu --> Afternoon: Daily
+    Afternoon --> Career: Back to the season (a Career event)
     Menu --> Terminal: 1970s mode
     Menu --> Records
     Menu --> Settings
@@ -81,6 +100,24 @@ stateDiagram-v2
     After --> Results: the bull goes home; silence, a bow, a lap or the shoulders
 ```
 
+A Course Camarguaise (`play/courseAfternoon.ts`); the Recortes (`play/recortesAfternoon.ts`) is the same shape with a site walk before each move and one press in the Arena:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Intro: the salute, the trumpet, the bull
+    Intro --> Choose
+    Choose --> Running: 1, 2 or 3 (Classic): the engine rolls the whole raset
+    Choose --> Jog: 1, 2 or 3 (Arena): the bull's run rolled first
+    Jog --> Sweep: the run begins
+    Sweep --> Vault: Space (or the last moment): the snatch rolled
+    Vault --> Running: Space (or the last moment): the boards rolled
+    Running --> BackIn: rasets left
+    BackIn --> Choose
+    Running --> Verdict: the quarter hour up, the horns bare, or a second catch
+    Verdict --> After: the needle lands
+    After --> Results: the bull trots home (to the band, if honoured); a bow
+```
+
 ## The engine
 
 `Corrida` (`corrida.ts`) is seeded with the kit's RNG; the same seed and the same choices give the same afternoon. Each method checks the phase it may be called in and throws otherwise.
@@ -89,6 +126,9 @@ stateDiagram-v2
 - **The meter** (`verdict.ts`) adds bravery, artistry, the bull's credit, the risk taken, the finish and courage. The crowd's one roll lands within 3.5 of the meter's total; thresholds 8, 15, 22 separate silence, applause, a lap and the shoulders. Without a finish that worked the award is capped at applause.
 - **Balance** is tuned in `rules.ts` and held by `scripts/check-sol-y-sombra.ts` against the bots in `bots.ts`: careful play is seldom hurt and earns applause; bravery fills the meter; every draw of bull and crews can reach the shoulders (the best bot does so at least 45% of the time in every draw). The numbers are in [NOTES.md](NOTES.md).
 - **The 1970s program** (`original.ts`) is a separate module: `OriginalBull.start()` and `answer(typed)` return events the terminal words. `Mends` (comparison only) switches off each quirk to measure what it changed.
+- **The Course Camarguaise** (`course.ts`) follows the same rules: `rasetOdds` is what `raset` rolls. A raset rolls in the order things happen: the bull's run first (does it follow him to the boards, and if so does it go over them after him: its own nature, so the ring can lay the run out), then the snatch, then the catch, which can only happen at the boards (the card's chance is the whole of it, so the roll is made against the chase). `beginRaset`, `sweepHook` and `finishRaset` are those moments one by one, for the Arena; `raset` calls all three.
+- **The Recortes** (`contest.ts`): `moveOdds` and `moveScore` are what `makeMove` rolls and pays. Both new engines feed the same crowd's roll (`verdict.ts`) with their own meters and award names (`TRADITIONS[id].tiers`).
+- **The Career** (`season.ts`, `career.ts`) is bookkeeping round the engines: an `Outcome` from any tradition, `goalMet` against the event's goal (and the rivals' results drawn from the attempt's seed), `afterEvent` for the reputation (each event's best, once), the tiers it opens, the crews it brings and the poster it keeps. The Corrida plays a Career event through `Corrida`'s existing setup (the event's bull, your crews); nothing in its rules changed.
 
 ## The rig
 
@@ -101,6 +141,12 @@ Everything in `lib/sol-y-sombra/rig/` is plain TypeScript, unit tested, and draw
 - **The bull** (`bull.ts`) is steered like a carriage and trailer: the withers go where the cue says, the hips follow at the body's length. A gait clock (walk, trot, gallop, blended by speed) times the legs; hooves land where the shoulder or hip will be and stay put. Moods (head carriage, braking, arousal, rest) ease through springs. `bullActs.ts` holds what it does between passes: watch, run a route, lie down, get up.
 - **The cape** (`cloth.ts`) is a 17 × 12 Verlet cloth: stretch, shear and bend links, air drag on each face, wind, pinned to the fists with weights (a hand taking hold gathers the cloth rather than yanking it), colliding with the bodies and the horns.
 - **A late goring** (`Pass.amendToGoring`, `Ring.amendPass`): the Arena decides a pass's outcome only when the cape is swept. A pass planned clean can become a goring while the horns are still coming: the bull keeps its line and hooks, the footwork still to come is dropped and the matador is thrown as in a planned goring. The decision is in [ADR 0036](../adr/0036-sol-y-sombra-stylized-3d-and-arena.md).
+- **The athletes** (`athletics.ts`): a run books running strides (off the sand at once, a flight phase, a foot down for no more than a leg's reach of travel) and carries the body by momentum (`Intent.carried`); a leap books both feet at once and carries the body on a parabola.
+- **The Course Camarguaise** (`camargue.ts`): the `Raset` act (person and bull together: the bull's lunge and chase planned first, the run timed to cross its head as it lunges, the hook's sweep, the sprint, the vault over the barrier; the rosette and the strings from the bull's pose), `BackIn` (walking along the passage clear of the bull first if it stands near, then over), and `rasetLine` (the run laid from the raseteur's own side, and well away from the bulls' door when the bull will go over after him).
+- **The Recortes** (`recortes.ts`): the `Recorte` act (quiebro, spin, leap, full vault), its bull's line passing at the move's distance and its jumps timed from the bull's head.
+- **Caught** (`acts.ts`, `Tumble`): down on the sand, a moment shaken, up again; behind the barrier for a raseteur caught going over.
+- **The bull's leap** (`bullLeap.ts`, `BullLeap`): scripted whole, the one declared exception to the bull's barrier rule (`BullAct.overTheBarrier`): a gather at the boards, the jump at a slant with each end lifted and its legs tucked as it crosses (`BullDrive.leap`), a canter along the passage, and back in through the opened door on one straight slant.
+- **People over the barrier** are an act's say-so too (`Act.overTheBarrier`): the raseteur's vault, the way back in, a catch in the passage.
 - **The ring** (`ring.ts`) holds the matador, two crew, the bull and the dust, and plays **beats**: a pass (by anyone), a fall, getting up, being helped off, siting the bull, the paseo, the bull's entrance and exit, the crews' work, a salute, a bow, a lap. A beat hands acts to people and the bull, and says when it is over. The ring also chooses where the crew wait (away from the action) and sends them to the matador when he's down. It swings the bulls' door (`toril`, 0 shut to 1 open, while the bull coming in or going out is within 6 m of it), tells the bull which barrier holds it (none in the pens, the boards with the door's gap during the entrance and the exit, the boards otherwise), and notes each meeting with the boards (`boardsHit`, `knocks`), throwing sand up off them. `cloth: false` leaves the capes, tassels and fringes out, for checks that play many whole afternoons.
 
 ### The barrier
@@ -115,8 +161,8 @@ Everything in `lib/sol-y-sombra/rig/` is plain TypeScript, unit tested, and draw
 
 ## Play styles, traditions and styles: how to add one
 
-- **A play style** (`lib/sol-y-sombra/playStyles.ts`) decides how the player acts: Classic picks cards; the Arena hands the engine a timing quality and a nerve, `makePass(move, timing, nerve)` and `tryFinish(finish, timing)`, the timing a multiplier on the goring chance Classic rolls. The Arena's flow lives in `play/afternoon.ts` (`arenaPass`, `truthPressed`), judged on the ring's own clock: the best sweep is 0.35 s before the horns pass closest, the window is `paceFor(pass)` scaled by the move. To add one: an entry in `PLAY_STYLES` with `available: true`, its branch in the afternoon and its controls on the screen. Records are kept per play style.
-- **A tradition** (`lib/sol-y-sombra/traditions.ts`) decides what the afternoon is for: the moves offered and the finale. The Course Camarguaise and Recortes (11c) plug in with their own moves and a time finale; the verdict and the ring stay the same. To add one: its moves and finale in `TRADITIONS`, the ring beats its moves need (a new `PassKind` in `choreography.ts`, planned like the others), and the cards read from the tradition.
+- **A play style** (`lib/sol-y-sombra/playStyles.ts`) decides how the player acts: Classic picks cards; the Arena hands the engine a timing quality, a multiplier on the odds Classic rolls (`makePass(move, timing, nerve)`, `sweepHook(sweep)`, `finishRaset(escape)`, `makeMove(move, timing, flair)`), judged on the ring's own clock (`arenaTimings.ts` for the new traditions: the sweep at the crossing, the vault at the takeoff, each recorte's own moment). A free afternoon, a Career event and the Daily are all played in the style the settings name. To add one: an entry in `PLAY_STYLES`, its branch in each sequence and its controls on the screens. Records are kept per play style.
+- **A tradition** (`lib/sol-y-sombra/traditions.ts`) decides what the afternoon is for. Each has its engine (`corrida.ts`, `course.ts`, `contest.ts`), its sequence and screen, its award names, and the ring beats its moves need (`raset`, `back-in`, `recorte`, planned like a pass); the crowd's roll, the ring and both styles are shared. To add one: its engine with odds the cards can show, its entry in `TRADITIONS`, its beats in the rig, its sequence on `play/sequence.ts`, and a goal kind in `season.ts` if the Career should use it.
 - **A style** (`components/sol-y-sombra/styles/style.ts`) draws a `RingFrame`: the people's skeletons and costumes, the bull's pose, the capes' cloth, dust, the crowd, the light and the lettering. It implements `RingStyle` (`resize`, `paint`, `dispose`); `createStyle(id, canvas, quality)` makes it, asynchronously (the 3D style loads three.js and sculpts first), and `CorridaStage.setStyle` swaps it without touching the ring. Each style draws on its own canvas element, since a canvas that has drawn 2D can't draw WebGL. The Vintage Poster is a `PosterPainter` on Canvas 2D; the Stylized 3D style is a WebGL `Stylized3DStyle` drawing the same frame. Nothing in the engine or the rig changes, and `check:sol-y-sombra` proves the results identical in both.
 
 ## Drawing
@@ -140,13 +186,13 @@ Everything in `lib/sol-y-sombra/rig/` is plain TypeScript, unit tested, and draw
 
 ## Sound
 
-`components/sol-y-sombra/sound.ts` synthesises everything on the kit's effects bus, so the top bar's mute and volume apply: the crowd's bed (noise that brightens as it swells), cheers, the wordless "olé" (noise and a low buzz through vowel formants gliding from o to e), the stands' gasp at a hard knock, hoofbeats (low thumps, louder at speed), the bull's snort before a charge, the cape's swish, a soft thud for a fall, the boards (hooves scraping, the planks' hollow knock and rattle), the bulls' door (the hinge's groan, the bang as it shuts), and a short brass figure of our own for the paseo and the honours. The stage reports the moments (`StageEvent`: a hoof down, the closest moment of a pass, the cape whipping past a speed, the bull meeting the boards, a gasp, the door); the screen turns them into sound. The game's own switch is in the settings.
+`components/sol-y-sombra/sound.ts` synthesises everything on the kit's effects bus (and for the Course Camarguaise three trumpet calls, the band's tune, the crowd's whistles and clapping in time, a wooden knock for hands and feet on the boards; before a full vault, a held breath of strings rising to the jump), so the top bar's mute and volume apply: the crowd's bed (noise that brightens as it swells), cheers, the wordless "olé" (noise and a low buzz through vowel formants gliding from o to e), the stands' gasp at a hard knock, hoofbeats (low thumps, louder at speed), the bull's snort before a charge, the cape's swish, a soft thud for a fall, the boards (hooves scraping, the planks' hollow knock and rattle), the bulls' door (the hinge's groan, the bang as it shuts), and a short brass figure of our own for the paseo and the honours. The stage reports the moments (`StageEvent`: a hoof down, the closest moment of a pass, the cape whipping past a speed, the bull meeting the boards, a gasp, the door); the screen turns them into sound. The game's own switch is in the settings.
 
 ## Kit integration
 
-- **Manifest**: `lib/sol-y-sombra/manifest.ts` (id `sol-y-sombra`, eight keycaps, one secret).
+- **Manifest**: `lib/sol-y-sombra/manifest.ts` (id `sol-y-sombra`, nineteen keycaps, two secret; `daily` with its epoch, so the Hall's Today strip lists it).
 - **Shell**: the afternoon reports itself with `usePlayScreen` (pause item "Start a new afternoon"; leaving asks first once a pass has been made); results through the kit's `Results` (R another afternoon, H the Hall).
-- **Progress**: `progress.ts` keeps `anykey.sol-y-sombra.save` (version 1): settings, records per play style, the terminal's tally. Keycaps are added by `awards.ts` inside `updateProgress` and reach the Keyring through the kit's progress bridge; a finished afternoon counts as played, and a lap or the shoulders as won.
+- **Progress**: `progress.ts` keeps `anykey.sol-y-sombra.save` (version 1, older saves filled in by `normalise`): settings, records per play style (the Course's and the Recortes' inside them), the Career, the Dailies by date (the kit's progress bridge counts them towards the streak), the terminal's tally. Keycaps are added by `awards.ts` inside `updateProgress` and reach the Keyring through the kit's progress bridge; a finished afternoon counts as played, and a lap or the shoulders as won.
 
 ## Tests
 
@@ -156,8 +202,10 @@ Everything in `lib/sol-y-sombra/rig/` is plain TypeScript, unit tested, and draw
 | `tests/unit/sol-y-sombra-rig.test.ts` | No foot or hoof slides; no joint jolts; horns clear of the body; cloth stable; IK exact | `npx vitest run tests/unit/sol-y-sombra-rig.test.ts` |
 | `tests/unit/sol-y-sombra-barrier.test.ts` (with `sol-y-sombra-afternoons.ts`, whole afternoons on the rig) | A bull run at the boards at a walk, a trot and a gallop, at a burladero, at the toril open and shut never crosses and runs along them; seeded afternoons in both play styles never put the bull off the sand but through the open door; nobody stands in the boards | `npx vitest run tests/unit/sol-y-sombra-barrier.test.ts` |
 | `tests/unit/sol-y-sombra-sculpt.test.ts` | Every sculpted mesh closed, facing outward, fully skinned; every bone's tip on its joint within 1 mm through a programme; the Arena's late goring throws him in time and refuses after | `npx vitest run tests/unit/sol-y-sombra-sculpt.test.ts` |
-| `scripts/check-sol-y-sombra.ts` | The 1978 numbers, the cards against the engine, the bots' bands, every draw winnable, the Arena bot's band at both paces, and one afternoon's passes identical in both styles | `npm run check:sol-y-sombra` |
+| `scripts/check-sol-y-sombra.ts` | The 1978 numbers, the cards against the engine, the bots' bands, every draw winnable, the Arena bot's band at both paces, one afternoon's passes identical in both styles; every Career event met by the bots in Classic and the Arena, each of the next ninety Dailies winnable, and a course and a turn identical in both styles | `npm run check:sol-y-sombra` |
 | `tests/e2e/sol-y-sombra.spec.ts` | Afternoons by mouse and keyboard, a goring and getting up, retiring, the infirmary, the early truth, pausing and leaving, the terminal, settings; an Arena afternoon by keyboard and its ways out; the Arena's cape luring the bull into the boards by mouse in both styles (the canvas's `data-knocks`); the bulls' door opening in 3D for the entrance (`data-toril`); switching to the 3D style mid-afternoon and back; changing the 3D quality | `npx next build`, then `npx playwright test --config playwright.sol-y-sombra.config.ts` (port 3221) |
+| `tests/unit/sol-y-sombra-traditions.test.ts` | The Course's attributes in order and their prizes, the sponsors, the odds as rolled, catches only at the boards and one leap a course; the jury's scores, the vault's rising risk, a turn's end; goals of every kind, reputation counted once, tiers and crews and posters; the Daily's rotation and share text; a raset after a jog run upright; the bull's leap over the cap and home through the door with no slide | `npx vitest run tests/unit/sol-y-sombra-traditions.test.ts` |
+| `tests/e2e/sol-y-sombra-traditions.spec.ts` | A course by mouse and a turn by keyboard to their results; a course in the Arena by Space; a Career event saved and found after a reload, its poster on the wall; the Daily played, shared and marked done; the ways out of a course | as above (the config runs both specs) |
 | `tests/shots/shots.spec.ts` (Sol y Sombra block) | Screenshots of every screen in both appearances at 1280 × 720 and 1920 × 1080 | `npm run shots` |
 
 `?seed=` in the address replays an afternoon (the e2e tests use it); `/sol-y-sombra/lab?scene=gored|help|retire|finish|miss|paseo` plays the beats between passes on their own; `/sol-y-sombra/lab?shot=veronica|crowd|arena-close|portrait|barrier|toril&style=3d&quality=…` shows a hero frame in 3D; `/sol-y-sombra/lab?characters=1` is the character lab (the matador and the bull on a turntable of sand); `/sol-y-sombra/lab?arena=1` is the Arena's 2D feel prototype.
@@ -171,4 +219,7 @@ Everything in `lib/sol-y-sombra/rig/` is plain TypeScript, unit tested, and draw
 - The bull keeps off the boards but not off the people: a run turned along the boards before it has passed the matador is rare (see NOTES), and nothing steers it round a man standing between it and the boards.
 - The crew never slip behind the burladeros; they wait at their posts.
 - One matador, one bull per afternoon; a real corrida has six bulls and three matadors.
+- A Career poster prints the moment's one woodcut (the hero shot) under each event's lettering, as old printers did; two posters of the same moment show the same picture.
+- The bull's leap always ends through the bulls' door; a leap near the door goes the long way round the passage (the run is laid away from the door, so this is rare).
+- A recortador's turn is one man; the contests' other recortadores appear only as names and scores on the table.
 - 3D: an Arena goring follows the bull's clean line, so the horn's last centimetres are implied by the hook; the 3D crowd cannot be thinned by the camera, only by the stands setting; on an integrated GPU medium runs at about 35–40 fps at 1080p (see NOTES).

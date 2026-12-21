@@ -89,3 +89,11 @@
     grid-template-columns: 1fr 1fr;
   }
 }
+
+.section {
+  margin: 6px 0 -4px;
+  font:
+    400 22px/1.2 var(--sys-banner),
+    Georgia,
+    serif;
+}

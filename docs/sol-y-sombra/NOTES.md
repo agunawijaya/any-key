@@ -338,6 +338,215 @@ One leaf of the barrier's own planks, iron-strapped, with its cap and rail, hung
 | Frames 3 | Portrait, close crops of the face and the eye | The eye a pale marble with a minus sign for a pupil; the coat like carved wood, then like television snow; at the still, the bull's face hidden in the cape | Nearly black eye, soft pupil, a sliver of white; locks softened and half as deep; the still a fifth of a second earlier |
 | Frames 4 | Every frame, evening | The catchlight blooming into a lamp at night; polka dots speckling the far rows | A glint at night; dots only near the sand |
 
+## Career, the Course Camarguaise, the Recortes and the Daily (prompt 11c), stage 1
+
+Stage 1 is the season plan, the two new traditions in motion in both styles, and their hero frames; then the owner's checkpoint. First, the owner's small fix to the 3D bull.
+
+### The bull's muzzle
+
+In profile the 11e bull's face ran out into a flat, narrow, upturned bill: the face's loft thinned to 10 cm deep at the nose and nothing carried the lower jaw forward under it. Now the face keeps its depth all the way down (17 cm at the cheek, 16 at the nose), the profile from the forehead to the nose runs straight, and the muzzle is a broad, deep nose pad (23 cm across) facing forward and down, with the nostrils flared at its corners (they moved onto the pad, and the breathing shader with them) and the lower jaw and a firm chin carried right under it. From the side, three-quarters and the front (character lab, left before, right after):
+
+![](media/hero/stylized3d-muzzle-before-after.jpg)
+
+The `stylized3d-barrier` and `stylized3d-portrait` frames are re-shot with it.
+
+### The two traditions, verified
+
+Our own summary of what the sources agree on, and where they differ. The game takes its shape from these; none of their words are ours to copy.
+
+**The Course Camarguaise.** Sources: the Nîmes Métropole guides to bull traditions (_Le petit guide taurin_, 2022 and 2024), the Gard and Provence tourist boards' pages, the Mauguio-Carnon lexicon and leaflets, the French federation's statutes and rules (FFCC, 2026), regional reporting (Objectif Gard on the Cocarde d'Or), and the Hérault and INA archive pieces on Marsillargues.
+
+- The men work in white, in pairs: the **raseteur**, who makes the run with the **crochet**, a small metal hook held in the hand, and the **tourneur**, who draws the bull's attention and places it so his raseteur can reach its head.
+- The bull carries **attributes**: a red **cocarde** tied between the horns, two **glands** (white tassels) at their roots, and **ficelles** (string) wound round them. They come off in that order: the rosette first, then the tassels, then the strings.
+- Each attribute has a **prize**, announced by the president of the course as the bull comes in, and raised during the course by sponsors' contributions read out over the loudspeaker; the raseteurs earn points for the season's trophies. The points differ between sources (one gives 1 for cutting the cocarde, 2 for taking it, 4 for each string), so we use our own scale.
+- The **raset**: a curving run across the bull's face, the hook swept across its forehead, then the sprint to the barrier and over it. A great bull chases him into the boards (the **coup de barrière**, the mark of a fine cocardier, and famous bulls are known for theirs) and now and then jumps the barrier into the passage behind it.
+- A trumpet announces the bull, a second sends the raseteurs in, and the bull stays at most **fifteen minutes**; a third sounding sends it back to the pens, after the quarter-hour or as soon as it has lost every attribute.
+- The bull is the star: it has a name, a herd and a following. The president has the band greet great moments (with a famous opera tune, which we will not use: our fanfare is our own). The bull is never harmed: if it is hurt, the course stops.
+- Camargue bulls (the _raço di biòu_) are smaller than fighting bulls, with horns raised high in a lyre.
+
+**The Recortes.** Sources: Wikipedia's article on the recortes, contest reports (Huesca, Castellón, Valencia's Fallas 2025, El Diario de Huesca), the _festejospopulares.net_ rules and commentary, and a Tauroarte guide.
+
+- The **recortador** meets the charge with no cape and nothing in his hands and gets out of its way with his body: the **corte** (cutting across the bull's line at the last instant, the bull passing behind him), the **quiebro** (showing it one side, then breaking the waist the other way as it commits), and the **salto** (a jump over the bull, over the horns or the whole of it, sometimes with a somersault; in some places with a pole, the garrocha). The bull is not harmed.
+- In a **contest** a jury scores each recortador. The criteria differ between contests: purity, difficulty, execution and cleanness in one guide (cortes and quiebros out of 10, saltos out of 8); cleanness, risk, originality and connection with the public in the professional league; some contests ask for at least one corte to reach the final. Another format, the **anillas**, has pairs placing rings on the horns, judged by the pairs themselves.
+
+### What the game takes from them
+
+- **Course Camarguaise**: you are the raseteur; your tourneur (your crew) places the bull. Each raset you choose the line and, in the Arena, time the sweep of the hook; you take the rosette, then the tassels, then the strings, each worth more than the last, the prizes rising through the course as sponsors add to them. A run that fails leaves you to sprint for the barrier with the bull on your heels. The course lasts fifteen game minutes, about eight rasets; the bull's honour rises with every attribute it keeps and every coup de barrière, and a bull that ends with its rosette goes home to the band.
+- **Recortes**: no cape. Each charge you choose the move (a quiebro, a spin, a leap, a full vault; the corte too), judged for closeness, cleanness, difficulty and variety, a jury's score out of 10 like the contests'. Being caught is a tumble shown without wounds, as a goring is now.
+- Both use the corrida's verdict and the crowd's meter, and both keep the barrier rule (below).
+
+### The season plan
+
+**A season of fifteen events in four tiers**, from village rings to the great plazas. Each event has its own ring (size, stands, the crowd), its own bull with a name and a temperament, its tradition (or a choice of two), and a goal; meeting the goal earns reputation, and enough reputation brings the invitations of the next tier. Your best moment at each event becomes a poster for your wall, drawn in the Vintage Poster look whatever style is on.
+
+| Tier | Event | Tradition | Bull | Goal |
+|---|---|---|---|---|
+| **1 · Village rings** (a square fenced with carts, a portable ring) | 1. The square at fiesta | Recortes | _Jaranero_, a young bull, quick but straight | A jury's 18 over three moves |
+| | 2. The harvest course | Course Camarguaise | _Fanal_, a young cocardier, quick to turn | The rosette |
+| | 3. Sunday novillada | Corrida | _Lucero_, noble, follows the cloth | Applause |
+| | 4. The village feria | Your choice of the three | _Barquero_, steady, tires early | Applause, or two attributes, or a jury's 24 |
+| **2 · Town ferias** (wooden stands, a band) | 5. The patron saint's course | Course Camarguaise | _Mistral_, a barrier-hunter that always follows to the boards | The rosette and both tassels |
+| | 6. Recortes in the bullring | Recortes | _Vendaval_, fast, hooks right | A jury's 30 over four moves, one of them a leap |
+| | 7. The feria corrida | Corrida | _Centella_, charges late | A lap of honour |
+| | 8. The fair's last day | Your choice of two | _Sansouire_, guards its head (rasets are harder) | A lap, or four attributes |
+| **3 · Provincial plazas** (stone stands; your crew matters) | 9. The provincial course | Course Camarguaise | _Brasier_, slow to start, fierce at the boards | Every attribute but a string |
+| | 10. The recortes contest | Recortes | _Relámpago_, the fastest yet, two habits | Win against the contest's two other recortadores |
+| | 11. The great corrida of the province | Corrida | _Tormenta_, magnificent, hooks left, keeps its strength | A lap, with no goring |
+| | 12. The cup | Your choice of the three | _Brujo_, cunning, stops short | The top of a three-man table |
+| **4 · The great plazas** | 13. The Golden Rosette | Course Camarguaise | _Marinier_, the season's most famous cocardier | All five attributes, or the bull goes home honoured |
+| | 14. The recortes final | Recortes | _Vendaval_ again, a year older | A jury's 45 over five moves, with a full vault |
+| | 15. The season's great afternoon | Your best tradition | _Gran Señor_, the bull of the year | The shoulders, the Golden Rosette's whole crown, or the final's top score |
+
+- **Bulls** (names our own) carry a quality (the corrida's 1–5) and two habits: the corrida's (hooks left or right, charges late, tires early, follows the cloth, keeps its strength) and, for the new traditions, a barrier-hunter (always follows to the boards: harder and louder knocks, more honour), guards its head (a raset's snatch harder), quick to turn, stops short (dangerous for a quiebro), straight charger (good for a vault). The bill shows them, as it shows the corrida's.
+- **Your crew is your own.** You hire picadores and banderilleros (the corrida) and a tourneur (the Camargue) with your reputation, their quality on their card and acting straight on the odds; a better tourneur puts the bull squarer to your line. This ends the 1970s inversion for good: in the 1978 program the crews' rating was drawn from the bull's (a superb bull brought superb crews), here a fine bull is simply harder.
+- **Choosing**: an event with a choice offers its traditions at the gate; specialising in one earns a little reputation for loyalty, playing all three the "Three Traditions" keycap.
+- **Winnable**: every event's goal is set so the check script's good bot (the Classic bots and the Arena bot, and new ones for the two traditions) meets it at least three times in five; stage 2 proves it in `check:sol-y-sombra`.
+- **The Daily**: one event a day for everyone, the tradition turning day by day (Course Camarguaise, Recortes, Corrida) and the bull drawn from the roster by the kit's daily seed; shared as `Sol y Sombra · Daily #5 · Recortes · 3 vaults · crowd 92 · lap of honour`.
+- **Keycaps** (about ten): First Cocarde, Over the Barrier (the rosette over the boards with the bull at your heels), Coup de Barrière, A Hand's Breadth (a quiebro under 25 cm), Full Vault, Three Traditions, The Bull Goes Home Honoured, Season Champion, Poster Wall (ten posters), Daily Aficionado (seven Dailies).
+
+### The motion pass
+
+New, all in the shared rig, all planned whole as a pass is (the bull's run first, then the person's move set to it) and kept clear of the bull by the rig's own geometry:
+
+- `rig/athletics.ts`: **running** (long strides, short contact, a flight phase at every stride, the body carried by its momentum, `Intent.carried`, the arms pumping) and **leaping** (both feet off together after a crouch, a parabola, the legs folding under the body because the feet ride up with it; the knees take the landing).
+- `rig/camargue.ts`, the **raset**: the tourneur places himself off the bull's shoulder and calls it; the raseteur jogs to the start of his line, runs it at seven metres a second, crosses in front of the bull's head at the instant it lunges, sweeps the hook across its forehead and takes the rosette (it is whisked onto the hook in a tenth of a second), sprints on and vaults the barrier: the free hand on the cap, side-on, the body held back over the sand while the legs swing out over the boards, the rosette held up high. He lands in the passage, turns to the stands with it. The bull chases him into the boards: the rig's barrier rule, with the chase always reading the boards late, so it is a hard knock with a hook at the planks (3.2 m/s). `BackIn` takes him back over into the ring.
+- `rig/recortes.ts`: the **quiebro** (the feint, the waist broken away until the haunches have passed; the horns go by 21 cm from his hip), the **spin** (right round in two halves, arms up and away from the bull; its barrel 5 cm from his elbow), the **leap** (up over the lowered horns and away to the side; 28 cm over the horn tips), the **full vault** (three strides out to meet it, off the last while its head is three metres away, a dive lengthwise over the whole bull, arms spread like wings, legs straight behind; the pelvis 2.37 m up at the top, the trailing ankle 8 cm over the rump), each with its landing and recovery.
+- **The bull**: the Camargue breed (`BullBreed`), its horns raised in a lyre in the rig (so the poster draws them) and in a second sculpted horn mesh (the 3D style shows the one for the breed); the rosette, the tassels and the strings in both styles, from the bull's pose.
+- **People over the barrier**: the barrier is still the bull's rule. A person may be over it only inside an act that says so (`Act.overTheBarrier`): the raseteur's vault and the climb back in.
+- **In both styles**: the raseteur and the tourneur in white, the recortador in a white shirt and dark trousers, bareheaded, no cape; the hook in the raseteur's hand (steel handle, four tines); the lab plays it all, `/sol-y-sombra/lab?scene=raset` and `?scene=recortes`, with `&style=3d` for the 3D style.
+
+| | Stylized 3D | Vintage Poster |
+|---|---|---|
+| The raset: the run, the snatch, the sprint, the vault, the rosette shown | ![](media/motion/raset-3d.jpg) | ![](media/motion/raset-poster.jpg) |
+| The recortes: quiebro, spin, leap, full vault | ![](media/motion/recortes-3d.jpg) | ![](media/motion/recortes-poster.jpg) |
+
+### The hero frames
+
+| | Afternoon | Evening |
+|---|---|---|
+| The rosette taken, over the barrier a hair ahead of the horns (3D) | ![](media/hero/stylized3d-cocarde-light.jpg) | ![](media/hero/stylized3d-cocarde-dark.jpg) |
+| The same, on the poster | ![](media/hero/cocarde-light.jpg) | ![](media/hero/cocarde-dark.jpg) |
+| The full vault, the stands caught mid-gasp (3D) | ![](media/hero/stylized3d-vault-light.jpg) | ![](media/hero/stylized3d-vault-dark.jpg) |
+| The same, on the poster | ![](media/hero/vault-light.jpg) | ![](media/hero/vault-dark.jpg) |
+
+`/sol-y-sombra/lab?shot=cocarde` and `?shot=vault` (with `&style=3d`, `&t=still`).
+
+| Round | Looked at | Found | Changed |
+|---|---|---|---|
+| 1 | Both frames, both styles | The raseteur floating high in a cannonball tuck, the hook hanging, the rosette lost at his feet; the diver's arms folded, his legs bent up behind | Hands follow the body as it rises (they were set at heights above the sand); the dive's arms spread wide and forward from where the shoulders are, legs straight behind |
+| 2 | The 3D frames | Both framed too wide; the diver a metre above the bull | Tighter, higher cameras; a lower dive tried and dropped (the trailing ankles struck the rump: the feet rise more slowly than the body early in a leap) |
+| 3 | The 3D frames | The diver right; the raseteur small at the top of the frame, below the camera's eye | Camera raised to his height, closer |
+| 4 | Both appearances | The rosette too small to read on the hook; the raseteur seated cross-legged in the air, not vaulting | The rosette larger than life; a speed vault: the free hand on the cap, side-on, held back over the sand while the legs swing over |
+| 5 | Both frames, both styles, evening | A horn tip touching his hip as he leans back on the cap; on the poster both frames read | The lean back and the chase eased: the closest is now 3 cm, at the snatch |
+
+### For the owner at the checkpoint
+
+1. The season plan above: the tiers, the events, the bulls and the goals.
+2. The full vault is a dive lengthwise over the whole bull, the most spectacular of the saltos; real recortes jumps are more often over the horns and head (our leap). Keep it as the signature?
+3. A Camargue bull jumping the barrier into the passage after a raseteur is real and famous; stage 2 can script it as a rare, animated moment (never by loosening the rule). Include it?
+4. In Career events, the passes and rasets are played by cards or by timing, as the player sets it (Classic or Arena)?
+
+## Career, the Course Camarguaise, the Recortes and the Daily (prompt 11c), stage 2
+
+The owner approved stage 1 and answered the checkpoint: the season plan as written; the full vault stays the signature, the leap over the horns the common salto; the Camargue bull's leap over the barrier scripted as a rare moment with the crowd's reaction, on the barrier rule; Career passes and rasets follow the player's play style, changeable at any time, records per style. And: no Next.js badge in the frames.
+
+### What was built
+
+- **Two engines**, pure and seeded like the corrida's: `course.ts` (a raset rolled in the order things happen: the bull's run, the snatch, the catch at the boards; five attributes with prizes the sponsors raise; the coup de barrière; the leap once a course at most) and `contest.ts` (four moves scored out of ten by a jury, variety rewarded, repeats marked down, every vault riskier than the last). Both cards show exactly what is rolled; both feed the corrida's crowd roll with their own meters and award names.
+- **The season** (`season.ts`, `career.ts`): the fifteen events of the plan, named bulls (`bulls.ts`: quality, two tells, an extra habit for the races and the dodges, each habit's effect per tradition), goals of five kinds, reputation (each event's best, once), tiers at 25, 70 and 130, crews that come with the name and are chosen on the season board, two tables of rivals, a poster per event.
+- **The Daily** (`daily.ts`): Daily #1 on 2026-12-20, the tradition turning by the day, the bull from the day's seed, fair crews; the first afternoon of the day counts towards the kit's streak; a line to share.
+- **Screens**: the Course and the Recortes on one screen with their own cards (the bill, what's on the horns and the prizes, the jury, the crowd), the season board, an event's card, your crew, the poster wall (printed in the Vintage Poster look from the hero shots, under each event's lettering), the menu's Career and Daily, records per tradition, settings with every play style and tradition open.
+- **The Arena** for both: two presses in a raset (the sweep at the crossing, the vault at the takeoff), one in a recorte (the move's own moment), judged on the ring's clock (`arenaTimings.ts`), with the assist ring on the sand.
+- **The rig**: the bull's leap (`bullLeap.ts`), a catch for either tradition (`Tumble`), the run laid out from the raseteur's own side, running strides, the attributes taken one by one, a raseteur back in the ring by the passage clear of the bull, the bull off the boards after a coup, the cast and the bull's breed in the paseo, the cameras for both traditions in both styles.
+- **Sound**: three trumpet calls, the band's tune, the Camargue crowd's whistles and clapping, the knock of hands and feet on the boards, the sting before a full vault.
+- **Keycaps**: eleven, one secret.
+
+### The bull over the barrier
+
+The rare moment the owner asked for, scripted whole and declared (`BullAct.overTheBarrier`): the bull's barrier rule stands aside only inside it.
+
+- **Rolled as the bull's nature**, with the coup, at the start of the raset; the ring then lays the run out to boards at least 0.45 rad (9 m) from the bulls' door, so the passage leads it home the short way.
+- **The jump**: a gather at the boards, a slant over the cap, each end lifted as it crosses (the forehand a shade before the withers reach the boards, the hindquarters after), its legs folded under it, the head thrown up and back. Every part of the bull crosses the barrier's line at least 7 cm over the cap (the hind hooves are the lowest).
+- **The passage**: a canter along its middle (the widest point of the body 21.5 m out; the wall at 22.1), keeping to its outer side near the door, then in through the opened door on one straight slant, the hindquarters following the forehand through the gap (24 cm inside the jamb at the closest).
+- **The people**: the raseteur climbs straight back into the ring as the bull gathers; he is on the sand before it lands. The stands rise.
+- Six to sixteen seconds, skippable. `tests/unit/sol-y-sombra-traditions.test.ts` holds it: over the cap, home through the door, no last-resort slide.
+
+| Stylized 3D | Vintage Poster |
+|---|---|
+| ![](media/hero/stylized3d-bull-leap-light.jpg) | ![](media/hero/bull-leap-dark.jpg) |
+
+### The run, mended
+
+Stage 1's sprint looked right in the lab's frames but not in the game. Two causes, both in the rig:
+
+1. While the raseteur jogged out to his line, the bull turned to watch him, and the run was laid again from the bull's other side: a hairpin. `rasetLine` now lays it from the side he is on, and a lead-in point he has already passed is dropped.
+2. A walking step keeps the foot on the sand through its peel and its landing, 40% of the step. At a sprint that left a foot down for two metres of travel; the body, capped by the legs' reach, sank to 16 cm. Running now books **strides** (`StepKind` "stride": off the sand at once, down only at the very end), timed from the speed at landing, a foot down for no more than 0.75 m of travel. The pelvis now rides at 0.66–0.87 m through the whole run (it was 0.16).
+
+### The goals, tuned to the bots
+
+The season plan's goals, measured with the bots playing well (the best way by the cards; in the Arena a person's error on every press) with the weakest crews each tier allows. Where a goal was out of reach it moved; the plan's wording otherwise stands.
+
+| Event | Plan | Built | Why |
+|---|---|---|---|
+| 6. Recortes in the bullring | A jury's 30 over four moves, one a leap | 28 | 66% at 28 in Classic; 30 was under half |
+| 11. The great corrida of the province | Tormenta: hooks left, keeps his strength | hooks left, **follows the cloth** | A lap with no goring against a magnificent bull: 57% even played side-aware; 65% with the cloth |
+| 14. The recortes final | A jury's 45 over five, with a full vault | 35, with a full vault | 45 is nine points a move: the best bot averaged 36 |
+
+`check:sol-y-sombra` holds every event: its best tradition met at least three times in five, in Classic and in the Arena, and every tradition it offers at least two in five. The numbers are in the check's output below.
+
+### The numbers
+
+Every Career event, played by the bots 400 times in each play style with the weakest crews its tier allows (`check:sol-y-sombra`):
+
+| Event | Classic | Arena |
+|---|---|---|
+| 1. The square at fiesta | recortes 75% | recortes 86% |
+| 2. The harvest course | course 98% | course 99% |
+| 3. Sunday novillada | corrida 97% | corrida 98% |
+| 4. The village feria | corrida 98%, course 94%, recortes 87% | corrida 98%, course 96%, recortes 94% |
+| 5. The patron saint's course | course 78% | course 89% |
+| 6. Recortes in the bullring | recortes 68% | recortes 71% |
+| 7. The feria corrida | corrida 73% | corrida 79% |
+| 8. The fair's last day | corrida 80%, course 60% | corrida 85%, course 66% |
+| 9. The provincial course | course 62% | course 75% |
+| 10. The recortes contest | recortes 67% | recortes 79% |
+| 11. The great corrida of the province | corrida 65% | corrida 76% |
+| 12. The cup | corrida 90%, course 82%, recortes 72% | corrida 97%, course 84%, recortes 82% |
+| 13. The Golden Rosette | course 81% | course 89% |
+| 14. The recortes final | recortes 64% | recortes 84% |
+| 15. The season's great afternoon | corrida 56%, course 90%, recortes 68% | corrida 69%, course 95%, recortes 82% |
+
+- **The Daily**: before the change above, 7 of the next 90 days could not be won by any of the bots' ways of playing (a meek bull, or the day's fixed dice against every choice); with never a meek bull and the first winnable of twelve seeds, none (the good bot in Classic wins all 90, as it must by the choice of seed; it won 77% before).
+- **The styles**: a course's rasets and a turn's moves, seeded, through the stage with each painter: the same to the micrometre, as the corrida's.
+- **The leap**: lowest part of the bull over the barrier's line 7 cm above the cap; 24 cm inside the door's jamb at the closest; the body 21.5 m out at most in the passage (the wall at 22.1); 6–16 s; no last-resort slide.
+- **Frame rate**, 1920 × 1080, during a raset and a full vault: the Vintage Poster 59–60 fps; the Stylized 3D style 59–60 fps (one run of the vault measured 42 fps on average with a single stall and a 95th-percentile frame of 16.8 ms; two more runs 60 fps with no frame over 50 ms).
+
+### Critique rounds
+
+| Round | Looked at | Found | Changed |
+|---|---|---|---|
+| 1 | A Course in Classic (poster, light), the menu | The card of what's on the horns told the raset's outcome before it played; the held shot for the raset looked at the boards with the run out of frame; the crowd meter's marks read "You" and "Feet" | The right-hand cards show only between runs; the raset's shot takes in the run, the crossing and the boards; each tradition's awards have their own short names |
+| 2 | The Course in 3D (dark), the Recortes (poster), the Course in the Arena | The raseteur in the matador's suit of lights; at the crossing he sat in the sand; the Arena's line stayed up after the last press | A 3D figure is sculpted again when its dress changes (the menu's matador had stood in its place); the run mended (above); the line shows only while a press is awaited |
+| 3 | The season board, an event, the poster wall, the bull's leap | The leap read as a bull flying flat, hind legs trailing, then as a legless blob; "over the barrier" printed the cocarde's picture; the stamp across posters was a long award | Hind legs folded under the belly, the tuck loosened so the legs show; a shot of its own for the bull's leap; the posters stamp the poster name |
+
+### The frames
+
+The stage-1 frames and the new ones are re-shot with the Next.js development badge removed before each shot (the shooting scripts take it out of the page).
+
+| | Afternoon | Evening |
+|---|---|---|
+| The cocarde (3D) | ![](media/hero/stylized3d-cocarde-light.jpg) | ![](media/hero/stylized3d-cocarde-dark.jpg) |
+| The full vault (3D) | ![](media/hero/stylized3d-vault-light.jpg) | ![](media/hero/stylized3d-vault-dark.jpg) |
+
+### Deviations
+
+- **The leap is rolled with the coup**, at the start of a raset, not at the boards: it is the bull's nature, and the run must be laid out for it (boards away from the door). The catch is rolled against the boards it can happen at, so the card's chance stays the whole of it.
+- **The Daily's share text** is the kit's: the title and number on the first line, the day's line on the second (`Sol y Sombra · Daily #5` / `Recortes · 2 vaults · crowd 92 · a standing ovation`).
+- **The full vault** may be tried more than once a turn, each riskier than the last (×1.5): rarer by its odds, not by a rule.
+- **Career events in the Corrida** use the corrida's engine untouched, with the event's bull and your crews passed in; a hook on the end of its afternoon adds the Career's and the Daily's bookkeeping.
+- **The poster wall** prints one picture per kind of moment under each event's lettering (one woodcut, new names); a pose per event would mean playing each one through, seconds apiece.
+- **End-to-end tests** ran on a production build served on 3221 (`playwright.sol-y-sombra.config.ts`, now running both specs): Next 16 builds to its own folder, so the build didn't disturb the shared dev server. 23 of 23 passed, none on a retry. While building the screens, the suite also ran against the dev server through a temporary config.
+
 ## Regression checks
 
 `npm run check:sol-y-sombra` (`scripts/check-sol-y-sombra.ts`): the 1970s formulas against hand-worked values; the crews' draw shares (±2 points); the inversion in both formulas; the two kills identical in 2,000 paired games; more than one roll per verdict; every fatal goring still awarded; YES/NO and numbers read as BASIC reads them; waiting for pass seven kills 19.8% and dies 70.1% (±2 points); the cards' odds against the engine (within four standard errors); the verdict's odds against its roll (±1.5 points); each bot's serious-goring and shoulders rates inside their bands; every draw winnable (best bot ≥ 25% shoulders) and careful play seriously gored ≤ 15% in every draw; a seeded corrida repeatable.

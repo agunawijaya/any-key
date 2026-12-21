@@ -105,6 +105,12 @@ export type Intent = {
   elbowR: Vec3 | null;
   /** A hanging arm's swing, −1 back to 1 forward (the right arm swings opposite). */
   armSwing: number;
+  /**
+   * Where the pelvis travels over the sand when momentum carries the body
+   * (running flat out, in the air) rather than its feet: left out, it rides
+   * over the feet as a standing or walking body does.
+   */
+  carried?: Vec3 | null;
 };
 
 export type Skeleton = {
@@ -163,8 +169,10 @@ function footPivoting(pivot: Vec3, pivotForward: number, heading: number, pitch:
   return footFromAnkle(add(pivot, offset), q, contact);
 }
 
-const PEEL = 0.22;
-const LAND = 0.82;
+const WALK_PEEL = 0.22;
+const WALK_LAND = 0.82;
+/** A running stride leaves the sand almost at once and is down only at the very end: a sprinter's foot spends little time on the ground. */
+export const STRIDE = { peel: 0.06, land: 0.93 };
 const PEEL_PITCH = -0.45;
 const LAND_PITCH = 0.22;
 
@@ -194,26 +202,26 @@ function hermite(p0: Vec3, v0: Vec3, p1: Vec3, v1: Vec3, t: number): Vec3 {
  * meets the landing at their own speeds, so the foot never jerks between
  * phases.
  */
-export function steppingFoot(from: Plant, to: Plant, s: number, lift: number): FootPose {
+export function steppingFoot(from: Plant, to: Plant, s: number, lift: number, peel = WALK_PEEL, land = WALK_LAND): FootPose {
   const toeFrom = local({ x: from.at.x, y: SOLE, z: from.at.z }, bodyQuat(from.heading), BODY.toe, 0, 0);
   const heelTo = local({ x: to.at.x, y: SOLE, z: to.at.z }, bodyQuat(to.heading), -BODY.heel, 0, 0);
-  if (s <= PEEL) return peeling(toeFrom, from.heading, s / PEEL);
-  if (s >= LAND) return landing(heelTo, to.heading, (s - LAND) / (1 - LAND));
+  if (s <= peel) return peeling(toeFrom, from.heading, s / peel);
+  if (s >= land) return landing(heelTo, to.heading, (s - land) / (1 - land));
 
-  const span = LAND - PEEL;
+  const span = land - peel;
   const eps = 1e-3;
   const start = peeling(toeFrom, from.heading, 1);
   const end = landing(heelTo, to.heading, 0);
   // End speeds of the neighbouring phases, rescaled to the swing's own clock.
-  const v0 = scale(sub(start.ankle, peeling(toeFrom, from.heading, 1 - eps).ankle), span / PEEL / eps);
-  const v1 = scale(sub(landing(heelTo, to.heading, eps).ankle, end.ankle), span / (1 - LAND) / eps);
-  const u = (s - PEEL) / span;
+  const v0 = scale(sub(start.ankle, peeling(toeFrom, from.heading, 1 - eps).ankle), span / peel / eps);
+  const v1 = scale(sub(landing(heelTo, to.heading, eps).ankle, end.ankle), span / (1 - land) / eps);
+  const u = (s - peel) / span;
   const ankle = hermite(start.ankle, v0, end.ankle, v1, u);
   ankle.y += lift * Math.sin(Math.PI * u) ** 2;
   const e = u * u * (3 - 2 * u);
   const heading = from.heading + angleDelta(from.heading, to.heading) * e;
   // Pitch follows the same rule: leave the peel turning, arrive at the landing turning.
-  const pitch = hermiteScalar(PEEL_PITCH, ((2 * PEEL_PITCH) / PEEL) * span, LAND_PITCH, ((-2 * LAND_PITCH) / (1 - LAND)) * span, u);
+  const pitch = hermiteScalar(PEEL_PITCH, ((2 * PEEL_PITCH) / peel) * span, LAND_PITCH, ((-2 * LAND_PITCH) / (1 - land)) * span, u);
   return footFromAnkle(ankle, bodyQuat(heading, -pitch), 0);
 }
 
@@ -271,7 +279,8 @@ export function solveBody(intent: Intent, footL: FootPose, footR: FootPose): Ske
   const over = lerp(middle, support, 0.72);
   const hipOffsetL = rotate(pelvisQ, { x: 0, y: 0, z: -BODY.hipWidth });
   const hipOffsetR = rotate(pelvisQ, { x: 0, y: 0, z: BODY.hipWidth });
-  const pelvisXZ = addScaled({ x: over.x, y: 0, z: over.z }, forward, intent.hipsForward + intent.arch * 0.025);
+  const base = intent.carried ?? over;
+  const pelvisXZ = addScaled({ x: base.x, y: 0, z: base.z }, forward, intent.hipsForward + intent.arch * 0.025);
 
   // As high as asked, but never higher than both legs reach.
   const reach = comfortableReach(BODY.thigh, BODY.shin);
