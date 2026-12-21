@@ -64,6 +64,7 @@ Every game works the same way (`docs/NAVIGATION.md`):
 | **Flipwire** (`/flipwire`) | `FLIPFLOP.BAS` (Flipflop), Michael Cass / Creative Computing, 1978 | Playable |
 | **The Great Remainder** (`/great-remainder`) | `NICOMA.BAS` (Nicoma) and `CHIEF.BAS` (Act 3's arithmetic), Creative Computing, 1978 | Playable |
 | **Mugwump & Co.** (`/mugwump-co`) | `MUGWUMP.BAS` (Mugwump), Bob Albrecht / People's Computer Company, 1973, with Hurkle and Snark | Playable |
+| **Hold the Hill** (`/hold-the-hill`) | `ARTILL.BAS` (Artillery), Joe Lipska / Portland IBM PC Club, 1982 | Playable |
 
 ### Bop Box
 
@@ -220,6 +221,17 @@ away as if erased. Every find peeks out and is sketched into a naturalist's Fiel
 find more. The 1970s rules, distances rounded honestly, on 10×10, 15×15 or 20×20, with a shy variant; by morning
 and by night. Snark's lantern and two new creatures are next. The docs are in `docs/mugwump-co/`.
 
+### Hold the Hill
+
+Two field guns face each other across a hill, and before every shot a man picks up his pack and walks out of each
+camp. The hill is a painted diorama, cut away at the front to show its turf, topsoil, clay and rock; craters bite
+into the layers and go on smoking, by golden hour or under the moon. Lay the gun by angle and speed (typed, on the
+arrows, with a slingshot drag or a gamepad) and the camera follows the shell over the hill to where it lands. Play
+the 1982 duel against a cautious, an aggressive or a methodical commander or a friend, one battle or a series; fight
+the Long War through three seasons with every loss carried; take the Daily Hill; or sit at the 1982 screen itself,
+whose arithmetic matches a PC-BASIC run of the program on all 1,579 recorded shots. The docs are in
+`docs/hold-the-hill/`.
+
 ## Project layout
 
 ```
@@ -252,6 +264,8 @@ lib/sol-y-sombra/rig/ Sol y Sombra's rig: IK skeletons, booked footsteps, the bu
 components/sol-y-sombra/ Sol y Sombra menu, the afternoon and its HUD, the stage and director, the Vintage Poster style, sound, 1970s terminal
 lib/dart-dare/       Dart Dare: the 1978 odds, the meter's timing model, rules, rivals and Clutch's table, Sprint, Daily Dare, the 1978 program, progress
 components/dart-dare/ Dart Dare menu, setup, the throw screen and its director, the 3D booth scene, the venues, sound, 1978 terminal
+lib/hold-the-hill/   Hold the Hill: the 1982 arithmetic, field, flight and battle, the commanders, series, Long War, Daily Hill, awards, progress
+components/hold-the-hill/ Hold the Hill menu and modes, the battle screen, camera and director, the cut-away diorama and its companies, sound, the 1982 screen
 docs/ARCHITECTURE.md How the app is built, and the folder map of every game
 docs/NAVIGATION.md   The navigation standard
 docs/adr/            Architecture decisions
@@ -294,6 +308,7 @@ npm run check:over-short # Over / Short's models against the 1973 formula and th
 npm run check:ten-turns  # Ten Turns' 1970s module against the program, the survival tables, every pit and Daily Pit survivable, Lifeline's proofs and targets, the Arena's difficulty
 npm run check:sol-y-sombra # Sol y Sombra's 1970s formulas and quirks, the cards' odds against the engine, every bull and crew winnable
 npm run check:dart-dare  # Dart Dare's meter against the 1978 chances at every skill, Clutch against pure strategies, the 1978 program's quirks
+npm run check:hold-the-hill # Hold the Hill's flights worked by hand, every 1982 field, the PC-BASIC replay, the commanders' shots and win rates
 npm run build:soundfont -- path/to/MuseScore_General.sf3   # rebuild public/soundfont/bopbox.sf3
 ```
 

@@ -1,0 +1,301 @@
+.screen {
+  position: absolute;
+  inset: 0;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.canvas[data-sling="ready"] {
+  cursor: crosshair;
+}
+
+/* The panels float over the hill; only they take the pointer. */
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.hud > * {
+  pointer-events: auto;
+}
+
+.bar {
+  position: absolute;
+  top: clamp(10px, 1.6vh, 18px);
+  left: clamp(10px, 1.6vw, 24px);
+  right: clamp(10px, 1.6vw, 24px);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  gap: 12px;
+  pointer-events: none;
+}
+
+.middle {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+
+.label {
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--hh-glass);
+  border: 1px solid var(--hh-line);
+  color: var(--hh-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.strength,
+.wind {
+  margin: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--hh-glass);
+  border: 1px solid var(--hh-line);
+  box-shadow: var(--hh-shadow);
+  backdrop-filter: blur(8px);
+  color: var(--hh-ink);
+  font-size: 14px;
+}
+
+.strength[data-side="1"] {
+  justify-self: end;
+  flex-direction: row-reverse;
+}
+
+.strength[data-active="true"] {
+  border-color: var(--hh-line-strong);
+  outline: 2px solid color-mix(in srgb, var(--side) 60%, transparent);
+  outline-offset: 2px;
+}
+
+.strength[data-side="0"] {
+  --side: var(--hh-blue);
+  justify-self: start;
+}
+
+.strength[data-side="1"] {
+  --side: var(--hh-red);
+}
+
+.flag {
+  align-self: center;
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--side);
+}
+
+.name {
+  font-weight: 600;
+}
+
+.men {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 22px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  min-width: 2.2ch;
+  text-align: right;
+}
+
+.unit {
+  color: var(--hh-ink-2);
+}
+
+.wind strong {
+  font-family: var(--font-display), system-ui, sans-serif;
+  font-size: 20px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.windArrow {
+  align-self: center;
+  display: inline-flex;
+}
+
+.windArrow svg {
+  width: 26px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.windArrow[data-dir="left"] svg {
+  transform: scaleX(-1);
+}
+
+/* The aim panel hangs in the sky on the firing gun's side, under its company's strength, clear of the camp below. */
+.aim {
+  position: absolute;
+  top: calc(clamp(10px, 1.6vh, 18px) + 56px);
+  display: grid;
+  grid-template-columns: auto auto auto;
+  align-items: end;
+  gap: 10px 12px;
+  padding: 14px 16px 12px;
+  border-radius: 18px;
+  background: var(--hh-glass-strong);
+  border: 1px solid var(--hh-line);
+  box-shadow: var(--hh-shadow);
+  color: var(--hh-ink);
+}
+
+.aim[data-side="0"] {
+  left: clamp(10px, 1.6vw, 24px);
+}
+
+.aim[data-side="1"] {
+  right: clamp(10px, 1.6vw, 24px);
+}
+
+.who {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hh-ink-2);
+  font-weight: 600;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 2px 4px;
+  font-size: 12px;
+  color: var(--hh-ink-2);
+}
+
+.field > span {
+  grid-column: 1 / -1;
+}
+
+.field input {
+  width: 4.2ch;
+  padding: 4px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--hh-line-strong);
+  background: transparent;
+  color: var(--hh-ink);
+  font: 600 26px/1.1 var(--font-display), system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.field input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.field small {
+  font-size: 18px;
+  color: var(--hh-ink-2);
+}
+
+.fire {
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--hh-accent);
+  color: var(--hh-on-accent);
+  font: 700 16px/1 var(--font-sans), system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.fire:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.fire:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.fire kbd,
+.keys kbd {
+  font: 500 11px/1 var(--font-mono), monospace;
+  padding: 3px 5px;
+  border-radius: 5px;
+  border: 1px solid currentColor;
+  opacity: 0.8;
+}
+
+.keys {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 12px;
+  color: var(--hh-ink-3);
+}
+
+.keys kbd + kbd {
+  margin-left: 2px;
+}
+
+.thinking {
+  position: absolute;
+  bottom: clamp(12px, 2.4vh, 28px);
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: var(--hh-glass);
+  border: 1px solid var(--hh-line);
+  color: var(--hh-ink-2);
+  font-size: 14px;
+}
+
+.verdict {
+  margin: 0;
+  color: inherit;
+}
+
+@media (max-width: 720px) {
+  .bar {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .wind {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+
+  .aim {
+    left: 8px;
+    right: 8px;
+  }
+
+  .aim[data-side="0"],
+  .aim[data-side="1"] {
+    left: 8px;
+    right: 8px;
+  }
+}

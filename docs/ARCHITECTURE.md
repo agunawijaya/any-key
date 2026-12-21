@@ -38,6 +38,7 @@ Decisions behind these choices are in `docs/adr/`.
 | `/ten-turns` | `app/ten-turns/page.tsx` | Ten Turns in the Pit |
 | `/dart-dare` | `app/dart-dare/page.tsx` | Dart Dare |
 | `/flipwire` | `app/flipwire/page.tsx` | Flipwire |
+| `/hold-the-hill` | `app/hold-the-hill/page.tsx` | Hold the Hill |
 
 Inside a game the hash says where you are: no hash is the game menu, `#play` is a round, `#story` is the Story
 tab. `docs/NAVIGATION.md` is the standard every game follows.
@@ -232,6 +233,7 @@ All saved data goes through `lib/kit/save.ts`.
 | Ten Turns in the Pit | `anykey.ten-turns.save` | 1 | None yet: born on the kit |
 | Dart Dare | `anykey.dart-dare.save` | 1 | None yet: born on the kit |
 | Flipwire | `anykey.flipwire.save` | 1 | None yet: born on the kit |
+| Hold the Hill | `anykey.hold-the-hill.save` | 1 | None yet: born on the kit |
 
 `tests/unit/migration.test.ts` runs real version-1 saves (`tests/fixtures/*.v1.json`) through every migration.
 
@@ -265,7 +267,7 @@ new code and offers `float`, `int`, `pick`, `shuffle` and `fork`.
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run test` | Vitest: the kit (RNG, dailies, storage, migrations, Keyring, manifests) |
 | `npm run check:guardrails` | `scripts/guardrails.ts`: no raster art outside `docs/` and the sound bank, no emoji in `app/` or `components/`, no network URLs in shipped code |
-| `npm run check:music`, `check:audio`, `check:stickler`, `check:outta`, `check:lander`, `check:two-humps`, `check:long-memory`, `check:over-short`, `check:ten-turns`, `check:dart-dare`, `check:flipwire` | Each game's own simulations and fixtures |
+| `npm run check:music`, `check:audio`, `check:stickler`, `check:outta`, `check:lander`, `check:two-humps`, `check:long-memory`, `check:over-short`, `check:ten-turns`, `check:dart-dare`, `check:flipwire`, `check:hold-the-hill` | Each game's own simulations and fixtures |
 | `npm run e2e` | `next build`, then Playwright on port 3211 (`tests/e2e/`) |
 | `npm run shots` | `next build`, then screenshots of every key screen into `docs/media/shots/` |
 
@@ -289,6 +291,7 @@ The first four games predate that rule and keep their folders.
 | `ten-turns` | `/ten-turns` | `lib/ten-turns` | `components/ten-turns` | `docs/ten-turns` | `components/previews/TenTurnsPreview.tsx` |
 | `dart-dare` | `/dart-dare` | `lib/dart-dare` | `components/dart-dare` | `docs/dart-dare` | `components/previews/DartDarePreview.tsx` |
 | `flipwire` | `/flipwire` | `lib/flipwire` | `components/flipwire` | `docs/flipwire` | `components/previews/FlipwirePreview.tsx` |
+| `hold-the-hill` | `/hold-the-hill` | `lib/hold-the-hill` | `components/hold-the-hill` | `docs/hold-the-hill` | `components/previews/HoldTheHillPreview.tsx` |
 
 The rest of the tree:
 

@@ -1,0 +1,56 @@
+/*
+ * Hold the Hill's paper and ink. By day the panels are warm parchment in
+ * the low sun; by night they are smoked glass with the brass of the guns.
+ */
+
+.app {
+  --hh-bg: #e8c9a0;
+  --hh-glass: rgb(255 246 230 / 0.84);
+  --hh-glass-strong: rgb(255 248 236 / 0.95);
+  --hh-ink: #2b1e16;
+  --hh-ink-2: #5a4232;
+  --hh-ink-3: #6f5544;
+  --hh-line: rgb(70 44 26 / 0.18);
+  --hh-line-strong: rgb(70 44 26 / 0.34);
+  --hh-accent: #5f7a1f;
+  --hh-on-accent: #fbfff0;
+  --hh-blue: #26457a;
+  --hh-red: #a3302a;
+  --hh-shadow: 0 20px 50px -28px rgb(60 30 10 / 0.6), 0 1px 0 rgb(255 255 255 / 0.6) inset;
+  --accent: #86a13a;
+  min-height: 100dvh;
+  background: var(--hh-bg);
+  color: var(--hh-ink);
+}
+
+:root[data-theme="dark"] .app {
+  --hh-bg: #070a18;
+  --hh-glass: rgb(14 17 32 / 0.8);
+  --hh-glass-strong: rgb(18 22 40 / 0.94);
+  --hh-ink: #ece8dc;
+  --hh-ink-2: #c4bda9;
+  --hh-ink-3: #a39c8a;
+  --hh-line: rgb(236 226 200 / 0.14);
+  --hh-line-strong: rgb(236 226 200 / 0.3);
+  --hh-accent: #b9d45a;
+  --hh-on-accent: #141a06;
+  --hh-blue: #6f93d8;
+  --hh-red: #e0675c;
+  --hh-shadow: 0 24px 60px -30px rgb(0 0 0 / 0.9), 0 1px 0 rgb(255 255 255 / 0.05) inset;
+}
+
+.main {
+  position: relative;
+  height: calc(100dvh - var(--shell-bar-h, 72px));
+  min-height: 520px;
+  overflow: hidden;
+  background: var(--hh-bg);
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}

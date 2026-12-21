@@ -30,7 +30,7 @@ const SIZES = [
 ];
 const THEMES = ["light", "dark"] as const;
 
-type Screen = { name: string; path: string; hall?: "wall" | "orbit" | "device"; go?: (page: Page) => Promise<void>; /** For screens reached by playing a whole game. */ timeout?: number };
+type Screen = { name: string; path: string; hall?: "wall" | "orbit" | "device"; go?: (page: Page) => Promise<void>; /** Saved games and settings the screen starts from, by storage key. */ storage?: Record<string, unknown>; /** For screens reached by playing a whole game. */ timeout?: number };
 
 const SCREENS: Screen[] = [
   { name: "hall-wall", path: "/", hall: "wall" },
@@ -253,6 +253,33 @@ const SCREENS: Screen[] = [
       await playClassicByFormula(page, "keys");
     },
   },
+  // The three other eras (prompt 07c): each at the gun, and as the report comes in on the slip.
+  ...["age-of-sail", "seventies", "toy-tabletop"].flatMap((era): Screen[] => {
+    const storage = { "anykey.over-short.save": { version: 1, data: { settings: { era } } } };
+    return [
+      {
+        name: `over-short-${era}-firing`,
+        path: "/over-short",
+        storage,
+        go: async (page) => {
+          await page.getByRole("button", { name: /^Classic/ }).click();
+          await page.getByRole("button", { name: /Take the gun/ }).click();
+          await page.waitForTimeout(1500);
+        },
+      },
+      {
+        name: `over-short-${era}-fall`,
+        path: "/over-short",
+        storage,
+        go: async (page) => {
+          await page.getByRole("button", { name: /^Classic/ }).click();
+          await page.getByRole("button", { name: /Take the gun/ }).click();
+          await fireAt(page, String(Number(await formulaElevation(page)) + 3), "keys");
+          await page.waitForTimeout(400);
+        },
+      },
+    ];
+  }),
   { name: "over-short-field", path: "/over-short", go: (page) => page.getByRole("button", { name: /^Field Artillery/ }).click() },
   {
     // Counter-Battery at the gun: charge, line and elevation, and the battery already ranging on it.
@@ -1088,7 +1115,7 @@ for (const screen of SCREENS) {
       test(`${screen.name} · ${theme} · ${size.name}`, async ({ page }) => {
         if (screen.timeout) test.setTimeout(screen.timeout);
         await page.setViewportSize({ width: size.width, height: size.height });
-        await seed(page, { ...keyringSeed, "anykey.hall": screen.hall ?? "wall" }, theme);
+        await seed(page, { ...keyringSeed, "anykey.hall": screen.hall ?? "wall", ...screen.storage }, theme);
         await page.goto(screen.path, { waitUntil: "networkidle" });
         await page.waitForTimeout(700);
         await screen.go?.(page);

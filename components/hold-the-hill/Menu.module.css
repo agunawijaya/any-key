@@ -1,0 +1,80 @@
+.menu {
+  position: absolute;
+  top: clamp(16px, 4vh, 48px);
+  left: clamp(16px, 3vw, 56px);
+  width: min(440px, calc(100% - 32px));
+  padding: 28px 28px 24px;
+  border-radius: 24px;
+  background: var(--hh-glass-strong);
+  border: 1px solid var(--hh-line);
+  box-shadow: var(--hh-shadow);
+  color: var(--hh-ink);
+}
+
+.kicker {
+  margin: 0 0 6px;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--hh-ink-2);
+  font-weight: 600;
+}
+
+.wordmark {
+  margin: 0;
+  font: 700 clamp(40px, 5vw, 60px) / 0.95 var(--font-display), system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.lede {
+  margin: 12px 0 20px;
+  color: var(--hh-ink-2);
+  line-height: 1.45;
+}
+
+.modes {
+  display: grid;
+  gap: 10px;
+}
+
+.mode {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1px solid var(--hh-line-strong);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mode strong {
+  font-size: 17px;
+}
+
+.mode span {
+  font-size: 13px;
+  color: var(--hh-ink-2);
+}
+
+.mode[data-primary="true"] {
+  background: var(--hh-accent);
+  border-color: transparent;
+  color: var(--hh-on-accent);
+}
+
+.mode[data-primary="true"] span {
+  color: inherit;
+  opacity: 0.85;
+}
+
+.mode:hover {
+  border-color: var(--hh-ink-2);
+}
+
+.mode:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}

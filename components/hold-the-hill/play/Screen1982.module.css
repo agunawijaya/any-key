@@ -1,0 +1,82 @@
+/*
+ * The PC on the desk: a colour monitor's bezel round the 320 by 200
+ * picture, stretched to the 4:3 tube it was drawn for, with faint scan
+ * lines. By day the room is lit and the plastic is putty; by night the
+ * screen is the only light.
+ */
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  padding: 16px;
+  background: radial-gradient(120% 90% at 50% 40%, #d8cbb2, #a8977a);
+}
+
+:root[data-theme="dark"] .screen {
+  background: radial-gradient(90% 80% at 50% 45%, #1a1d26, #05060a);
+}
+
+.monitor {
+  position: relative;
+  width: min(92vw, calc((100dvh - var(--shell-bar-h, 72px) - 110px) * 4 / 3), 1200px);
+  aspect-ratio: 4 / 3;
+  padding: 3.2%;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #e9e1cf, #c9bea6);
+  box-shadow:
+    0 30px 60px -30px rgb(40 30 10 / 0.6),
+    inset 0 2px 0 rgb(255 255 255 / 0.7),
+    inset 0 -3px 0 rgb(0 0 0 / 0.12);
+}
+
+:root[data-theme="dark"] .monitor {
+  background: linear-gradient(160deg, #3a3a3e, #232326);
+  box-shadow:
+    0 0 80px -10px rgb(85 255 255 / 0.18),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+.tube {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.cga {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px / 18px;
+  image-rendering: pixelated;
+  background: #000;
+  box-shadow: inset 0 0 40px rgb(0 0 0 / 0.6);
+}
+
+/* Scan lines and the tube's soft vignette, over the picture. */
+.tube::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 14px / 18px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.18) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 120% at 50% 50%, transparent 60%, rgb(0 0 0 / 0.45));
+}
+
+.help {
+  margin: 0;
+  max-width: 60ch;
+  text-align: center;
+  font-size: 14px;
+  color: #3b2f22;
+}
+
+:root[data-theme="dark"] .help {
+  color: #c9c4b4;
+}
+

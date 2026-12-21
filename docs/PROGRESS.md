@@ -11,13 +11,14 @@ This file is excluded from formatters (`.prettierignore`) so parallel sessions d
 | Don't Crater | `lander` | Playable | 6 of 6 | 15 (7 common, 5 rare, 3 legendary) | Daily Drop, numbered from 2026-01-01 | 00 retrofit (2026-10-07) |
 | Two Humps | `two-humps` | Playable | 6 of 6 | 15 (5 common, 7 rare, 3 legendary) | Daily Crossing, numbered from 2026-10-09 | 03 two-humps (2026-10-09) |
 | Same Trick Twice | `long-memory` | Playable | 6 of 6 | 11 (5 common, 4 rare, 2 legendary) | Daily Endgame, numbered from 2026-10-09 | 09a long-memory light preview (2026-12-12) |
-| Over / Short | `over-short` | Playable | 6 of 6 | 20 (5 common, 12 rare, 3 legendary) | Daily Barrage, numbered from 2026-10-10 | 07b over-short (2026-10-11) |
+| Over / Short | `over-short` | Playable | 6 of 6 | 20 (5 common, 12 rare, 3 legendary) | Daily Barrage, numbered from 2026-10-10 | 07c over-short eras (2026-12-21) |
 | Ten Turns in the Pit | `ten-turns` | Playable | 6 of 6 | 24 (9 common, 11 rare, 4 legendary) | Daily Pit and Daily Arena, numbered from 2026-10-10 | 10c ten-turns styles (2026-12-19) |
 | Sol y Sombra | `sol-y-sombra` | Playable | 6 of 6 | 19 (7 common, 10 rare, 2 legendary; 2 secret) | Daily, numbered from 2026-12-20 | 11c Career, the Course Camarguaise, the Recortes, the Daily (2026-12-20) |
 | Dart Dare | `dart-dare` | Playable | 6 of 6 | 13 (5 common, 6 rare, 2 legendary; 1 secret) | Daily Dare, numbered from 2026-12-07 | 04b dart-dare venues (2026-12-07) |
 | Flipwire | `flipwire` | Playable | 6 of 6 | 17 (6 common, 8 rare, 3 legendary; 1 secret) | Daily Wiring, numbered from 2026-12-07 | 08a–08c flipwire (2026-12-07) |
 | Mugwump & Co. | `mugwump-co` | Playable | 6 of 6 | 18 (5 common, 10 rare, 3 legendary; 2 secret) | Daily Hunt, numbered from 2026-12-07 | 06c mugwump-co worlds (2026-12-08) |
 | The Great Remainder | `great-remainder` | Playable | 6 of 6 | 19 (9 common, 9 rare, 1 legendary; 3 secret) | Daily Riddle, numbered from 2026-12-07 | 05c great-remainder acts (2026-12-08) |
+| Hold the Hill | `hold-the-hill` | Playable | 6 of 6 | 12 (5 common, 6 rare, 1 legendary; 2 secret) | Daily Hill, numbered from 2026-12-21 | 14 hold-the-hill (2026-12-21) |
 
 ## Polish candidates
 
@@ -145,7 +146,12 @@ prompts. Items it did fix are not listed.
 - The duel shows no observer's glasses; both observers' reports are on slips over the ridge.
 - Owner question: the methodical commander is the hardest for a player at the screen in simulation (38% against
   53–57% for the other two). Is that the right order, or should the cautious one be the hardest?
-- Three more eras are prompt 07c.
+- Eras (07c): The Great War, Age of Sail, The 1970s and Toy Tabletop, chosen in the settings or from the pause
+  menu mid-game. Frame rates were compared era against era in software rendering only; 60 fps at 1920×1080 on a
+  graphics card is not yet measured.
+- The briefings, the target card and the results screen still speak of destroying a target in the Toy Tabletop;
+  only the slips have the era's own words.
+- The Toy Tabletop's blocks bounce off the edge of the storybook the fort stands on, not the table's rim.
 
 ### Ten Turns in the Pit
 
@@ -227,6 +233,20 @@ prompts. Items it did fix are not listed.
   watercolour), the candidate-set solver pattern, `typing.ts` (typing a grid square by its numbers), a 1970s
   terminal state machine with Microsoft BASIC's `RND` and `INPUT` (`msbasic.ts`; Over / Short has its own copy),
   and a medal note for par-based results.
+
+### Hold the Hill
+
+- The e2e spec ran against the shared dev server (`HTH_E2E_URL`); its own port, 3222, needs a production build.
+- The computer commanders hit within 15 shots on 85–91% of fields in a steady wind (77–86% in a varying one): on a
+  steep ridge in a strong wind a lob's landing jumps chaotically between neighbouring speeds. The next knob is the
+  strong-wind handling in `lib/hold-the-hill/commander.ts`.
+- In the Long War a company broken by a near miss in mid-season (under 10 men, below the 12-man floor) ends the war
+  at once; only a season's recruits can save it. Deliberate, but harsh.
+- The hero staging route `/hold-the-hill/hero` stays until the owner approves the re-shot frames.
+- The modern modes' bugle calls and the PC speaker's have not been heard by the owner yet.
+- Kit candidates: the camera (`components/hold-the-hill/play/camera.ts`, framings eased in zoom and pan), the
+  supersampled cut-away ground with strip repaints, and the duel loop that runs a game's live preview and menu
+  backdrop at a capped frame rate.
 
 ### The Great Remainder
 

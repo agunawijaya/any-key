@@ -3,6 +3,7 @@ import { ComingSoonPreview } from "./ComingSoonPreview";
 import { DartDarePreview } from "./DartDarePreview";
 import { FlipwirePreview } from "./FlipwirePreview";
 import { GreatRemainderPreview } from "./GreatRemainderPreview";
+import { HoldTheHillPreview } from "./HoldTheHillPreview";
 import { DontCraterPreview } from "./DontCraterPreview";
 import { LongMemoryPreview } from "./LongMemoryPreview";
 import { MugwumpCoPreview } from "./MugwumpCoPreview";
@@ -43,6 +44,8 @@ export function ProgramPreview({ id }: { id: string }) {
       return <GreatRemainderPreview />;
     case "mugwump-co":
       return <MugwumpCoPreview />;
+    case "hold-the-hill":
+      return <HoldTheHillPreview />;
     default: {
       const game = gameById(id);
       return game ? <ComingSoonPreview game={game} /> : null;
