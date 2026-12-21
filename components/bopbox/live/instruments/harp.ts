@@ -1,6 +1,6 @@
 import { strike, type Lane, type TrackCues } from "@/lib/music/perform/cues";
 import { splitMallets } from "@/lib/music/perform/hands";
-import { Figure, type Look } from "../figure";
+import { Figure, type Look, type Pose } from "../figure";
 import { drew, held, HOLDS } from "../inspect";
 import { add, blob, clamp, curve, ellipse, lerp, poly, pt, type Painter, type Pt } from "../paint";
 import { blinking, type Box, type Player, type Seat } from "../players";
@@ -20,15 +20,16 @@ const GOLD_LIT = "#ffe6a0";
 const WOOD = "#8a4f26";
 
 const STRINGS = 36;
-const BOARD_FOOT = pt(40, 26);
-const BOARD_TOP = pt(4, -44);
-const COLUMN = pt(46, -96);
+// The harp stands a hand's width out from the shoulder, so the treble strings by it are still in reach.
+const BOARD_FOOT = pt(46, 26);
+const BOARD_TOP = pt(10, -44);
+const COLUMN = pt(52, -96);
 
 export class Harpist implements Player {
   readonly ids: string[];
   readonly label: string;
   readonly seat: Seat;
-  readonly box: Box = { x0: -26, y0: -100, x1: 52, y1: SEATED_FLOOR };
+  readonly box: Box = { x0: -26, y0: -100, x1: 58, y1: SEATED_FLOOR };
   readonly floor = SEATED_FLOOR;
   private fig?: Figure;
   private hands: { left: Lane; right: Lane };
@@ -71,20 +72,25 @@ export class Harpist implements Player {
       const b = s.next ?? s.prev ? this.stringFor((s.next ?? s.prev)!.pitch) : a;
       const [foot, top] = this.string(Math.round(a + (b - a) * s.travel));
       // Fingers close on the string, then the hand opens away from it.
-      const onString = lerp(foot, top, 0.55);
-      return { onString, lift: s.lift, hand: add(onString, pt(-2 - s.lift * 5, s.lift * 2)) };
+      // Plucked a little above the middle; on the long bass strings lower down, where the arm reaches.
+      const onString = lerp(foot, top, 0.55 - (Math.round(a + (b - a) * s.travel) / (STRINGS - 1)) * 0.15);
+      return { onString, lift: s.lift, hand: add(onString, pt(-s.lift * 7, s.lift * 2)), far: Math.round(a + (b - a) * s.travel) / (STRINGS - 1) };
     };
     const left = pluckAt(this.hands.left, 24);
     const right = pluckAt(this.hands.right, 8);
-    fig.set({
-      lean: 0.12,
+    // Leaning in towards the column for the long bass strings, back for the treble by the shoulder, as far as both hands need.
+    const lean = 0.12 + ((left.far + right.far) / 2) * 0.25;
+    const pose = (more: number): Pose => ({
+      lean: lean + more,
       face: 0.35,
       pelvis: pt(-14, 0),
       head: { tilt: 0.1, nod: 0.2, eyes: blinking(wall, this.seat.phase) ? "closed" : "half", mouth: 0 },
-      arms: { left: { hand: left.hand, elbow: "down", grip: "open" }, right: { hand: right.hand, elbow: "down", grip: "open" } },
+      arms: { left: { hand: left.hand, reachWith: "tips", elbow: "down", grip: "open" }, right: { hand: right.hand, reachWith: "tips", elbow: "down", grip: "open" } },
       legs: { left: { knee: pt(-2, 2), foot: pt(0, 31), toe: 0.4 }, right: { knee: pt(-20, 3), foot: pt(-18, 31), toe: 0.2 } },
       breath: (Math.sin(wall * 1.2) + 1) / 2,
     });
+    const plucking = [left.lift < 0.05 && { side: "left" as const, at: left.onString, out: 6 }, right.lift < 0.05 && { side: "right" as const, at: right.onString, out: 6 }].filter((spot) => !!spot);
+    fig.setReaching([0, 0.1, -0.1, 0.2, -0.2, 0.3, 0.4].map(pose), plucking);
     held(fig, HOLDS.harp);
     if (left.lift < 0.05) fig.touch("left", "strings", left.onString, { out: 6 });
     if (right.lift < 0.05) fig.touch("right", "strings", right.onString, { out: 6 });
@@ -92,10 +98,11 @@ export class Harpist implements Player {
     fig.legs();
     fig.torso();
     fig.head();
-    fig.arm("right");
+    // Turned towards the harp, the left hand plays the far side of the strings and the right hand the near side.
+    fig.arm("left");
     drew(fig, "instrument");
     this.harp(p, t, playing);
-    fig.arm("left");
+    fig.arm("right");
   }
 
   private harp(p: Painter, t: number, playing: boolean) {

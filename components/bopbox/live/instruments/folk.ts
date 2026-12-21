@@ -1,5 +1,5 @@
 import { pulse, strike, type Hit, type Lane, type TrackCues } from "@/lib/music/perform/cues";
-import { Figure, type Look, STANDING_FLOOR } from "../figure";
+import { Figure, type ArmPose, type Look, STANDING_FLOOR, type Pose } from "../figure";
 import { drew, held, HOLDS } from "../inspect";
 import { add, blob, capsule, clamp, curve, ellipse, lerp, poly, pt, roundRect, type Painter } from "../paint";
 import { blinking, type Box, type Player, type Seat } from "../players";
@@ -62,24 +62,27 @@ export class Accordionist implements Player {
     const open = playing ? (phrase.number % 2 === 0 ? 0.25 + u * 0.6 : 0.85 - u * 0.6) : 0.3;
     const sounding = playing ? this.lane.sounding(t).sort((a, b) => b.pitch - a.pitch)[0] : undefined;
     // The treble keyboard runs down the right side, low notes at the top.
-    const keyY = (pitch: number) => -38 + clamp((pitch - this.lo) / Math.max(1, this.hi - this.lo)) * 22;
+    const keyY = (pitch: number) => -36 + clamp((pitch - this.lo) / Math.max(1, this.hi - this.lo)) * 20;
     const s = playing ? strike(this.lane, t, { rebound: 0.06, prep: 0.08, fullGap: 0.3, rest: 0.4 }) : { lift: 0.5 };
     const keyPitch = sounding?.pitch ?? this.lane.around(t).next?.pitch ?? this.lo;
-    const keyHand = pt(-13 - s.lift * 2, keyY(keyPitch) + 2);
+    const keyHand = pt(-14.5 - s.lift * 3, keyY(keyPitch));
     const bellowsX = 4 + open * 14;
     const groove = playing ? Math.abs(Math.sin(beat * Math.PI)) : 0;
-    fig.set({
-      lean: -0.04 + (open - 0.5) * 0.06,
+    const pose = (more: number): Pose => ({
+      lean: -0.04 + (open - 0.5) * 0.06 + more,
       face: this.seat.face,
       pelvis: pt(0, -groove * 0.8),
       head: { tilt: 0.12 + Math.sin(beat * Math.PI * 0.5) * 0.04, nod: 0.3, eyes: blinking(wall, this.seat.phase) ? "closed" : "half", mouth: 0 },
-      arms: { right: { hand: keyHand, elbow: "out", grip: "point" }, left: { hand: pt(bellowsX + 7, -26), elbow: "out", grip: "flat" } },
+      arms: { right: { hand: keyHand, reachWith: "tips", elbow: "out", grip: "point", angle: Math.PI }, left: { hand: pt(bellowsX + 4.5, -26), reachWith: "palm", elbow: "out", grip: "flat" } },
       legs: { left: { foot: pt(9, 37) }, right: { foot: pt(-9, 37) } },
       breath: (Math.sin(wall * 1.3) + 1) / 2,
     });
+    // Leaning a touch over the keyboard when the hand can't reach the end of it otherwise.
+    const pressing = playing && s.lift < 0.05 ? [{ side: "right" as const, at: pt(-14.5, keyY(keyPitch)), out: 6 }] : [];
+    fig.setReaching([0, -0.05, 0.05, -0.1].map(pose), pressing);
     held(fig, HOLDS.accordion);
     if (playing && s.lift < 0.05) fig.touch("right", "key", pt(-14.5, keyY(keyPitch)), { out: 6 });
-    if (playing) fig.touch("left", "keys", pt(bellowsX + 4.5, -26), { out: 6, tolerance: 4 });
+    if (playing) fig.touch("left", "keys", pt(bellowsX + 4.5, -26), { out: 3.4, tolerance: 4 });
     fig.legs();
     fig.torso();
     fig.head();
@@ -131,7 +134,7 @@ export class KotoPlayer implements Player {
 
   /** String n (0 farthest, low; 12 nearest, high) across the koto's face. */
   private stringY(n: number) {
-    return 12 + n * 0.75;
+    return n * 0.75;
   }
 
   private stringFor(pitch: number) {
@@ -146,16 +149,18 @@ export class KotoPlayer implements Player {
     const from = s.prev ? this.stringFor(s.prev.pitch) : 6;
     const to = s.next ?? s.prev ? this.stringFor((s.next ?? s.prev)!.pitch) : from;
     const string = from + (to - from) * s.travel;
-    const pluck = pt(-34 + s.lift * 2, this.stringY(string) - 1 - s.lift * 6);
+    const pluck = pt(-34 + s.lift * 2, this.stringY(string) - s.lift * 6);
     const ringing = playing ? this.lane.sounding(t).map((h) => this.stringFor(h.pitch)) : [];
     fig.set({
       lean: 0.18,
+      // Sitting back on the heels and bent over the strings, so both hands reach the instrument on the floor in front.
+      spine: 0.84,
       face: this.seat.face * 0.4,
-      pelvis: pt(-30, 4),
+      pelvis: pt(-30, 10),
       head: { tilt: 0.05, nod: 0.5, eyes: blinking(wall, this.seat.phase) ? "closed" : "half", mouth: 0 },
-      arms: { right: { hand: pluck, elbow: "out", grip: "pinch" }, left: { hand: pt(6, this.stringY(Math.min(12, string + 1)) - 2), elbow: "out", grip: "flat" } },
+      arms: { right: { hand: pluck, reachWith: "tips", elbow: "out", grip: "pinch" }, left: { hand: pt(6, this.stringY(Math.min(12, string + 1))), reachWith: "tips", elbow: "out", grip: "flat" } },
       // Kneeling: knees on the floor in front, feet tucked under.
-      legs: { left: { knee: pt(-22, 22), foot: pt(-34, 27), toe: -1 }, right: { knee: pt(-38, 22), foot: pt(-44, 27), toe: -1 } },
+      legs: { left: { knee: pt(-22, 24), foot: pt(-34, 23), toe: -1 }, right: { knee: pt(-38, 24), foot: pt(-44, 23), toe: -1 } },
       breath: (Math.sin(wall * 1.2) + 1) / 2,
     });
     held(fig, HOLDS.koto);
@@ -166,8 +171,8 @@ export class KotoPlayer implements Player {
     fig.head();
     drew(fig, "instrument");
     // The koto: a long paulownia body across the stage, thirteen strings and their bridges.
-    p.part(blob([pt(-58, 10), pt(58, 9), pt(60, 13), pt(58, 22), pt(-58, 23), pt(-60, 16)], 0.5), "#c9955a");
-    p.part(roundRect(-58, 20, 116, 3, 1), "#8a5a30", { rim: false });
+    p.part(blob([pt(-58, -2), pt(58, -3), pt(60, 1), pt(58, 10), pt(-58, 11), pt(-60, 4)], 0.5), "#c9955a");
+    p.part(roundRect(-58, 8, 116, 3, 1), "#8a5a30", { rim: false });
     for (let n = 0; n < 13; n++) {
       const y = this.stringY(n);
       const shake = ringing.includes(n) ? Math.sin(wall * 80 + n) * 0.25 : 0;
@@ -217,18 +222,21 @@ export class KalimbaPlayer implements Player {
     const s = playing ? strike(this.lane, t, { rebound: 0.07, prep: 0.09, fullGap: 0.35, rest: 0.6 }) : { lift: 0.6, next: undefined, prev: undefined };
     const target = (s.next ?? s.prev) as Hit | undefined;
     const tine = target ? this.tine(target.pitch) : { x: 0, length: 10, side: 1 };
-    const box = pt(0, -30);
-    const thumb = (side: number) => (tine.side === side ? add(box, pt(tine.x, -tine.length + 3 - s.lift * 3)) : add(box, pt(side * 8, -4)));
+    const box = pt(0, -24);
+    // The playing thumb's tip comes down on its tine; the other hand just holds the box.
+    const tineTip = add(box, pt(tine.x, -2 - tine.length));
+    const hand = (side: 1 | -1): ArmPose =>
+      tine.side === side ? { hand: add(tineTip, pt(0, -s.lift * 3)), reachWith: "tips", elbow: "out", grip: "hold" } : { hand: add(box, pt(side * 8, -4)), reachWith: "palm", elbow: "out", grip: "hold" };
     fig.set({
       lean: 0.1,
       face: this.seat.face * 0.4,
       head: { tilt: 0.06, nod: 0.6, eyes: blinking(wall, this.seat.phase) ? "closed" : "half", mouth: 0 },
-      arms: { left: { hand: add(thumb(1), pt(3, 6)), elbow: "out", grip: "hold" }, right: { hand: add(thumb(-1), pt(-3, 6)), elbow: "out", grip: "hold" } },
+      arms: { left: hand(1), right: hand(-1) },
       legs: seatedLegs(this.seat.face * 0.5),
       breath: (Math.sin(wall * 1.2) + 1) / 2,
     });
     held(fig, HOLDS.kalimba);
-    if (playing && target && s.lift < 0.05) fig.touch(tine.side === 1 ? "left" : "right", "tines", add(box, pt(tine.x, -2 - tine.length)), { out: 6 });
+    if (playing && target && s.lift < 0.05) fig.touch(tine.side === 1 ? "left" : "right", "tines", tineTip, { out: 6 });
     p.part(roundRect(-14, 1, 28, 4, 1.4), "#3a2a24");
     fig.legs();
     fig.torso();
@@ -287,7 +295,7 @@ export class MusicBoxPlayer implements Player {
       lean: 0.16,
       face: 0.45,
       head: { tilt: 0.1, nod: 0.6, eyes: blinking(wall, this.seat.phase) ? "closed" : "half", mouth: 0 },
-      arms: { right: { hand: add(box, pt(-6, -3)), elbow: "down", grip: "flat" }, left: { hand: crank, elbow: "down", grip: "fist" } },
+      arms: { right: { hand: add(box, pt(-6, -2.4)), reachWith: "tips", elbow: "down", grip: "flat" }, left: { hand: crank, reachWith: "palm", elbow: "down", grip: "fist" } },
       legs: seatedLegs(0.45),
       breath: (Math.sin(wall * 1.2) + 1) / 2,
     });
@@ -295,7 +303,6 @@ export class MusicBoxPlayer implements Player {
     fig.touch("left", "crank", crank);
     fig.touch("right", "comb", add(box, pt(-6, -2.4)), { out: 6 });
     p.part(roundRect(-14, 1, 28, 4, 1.4), "#3a2a24");
-    fig.arm("right");
     fig.legs();
     fig.torso();
     fig.head();
@@ -312,6 +319,8 @@ export class MusicBoxPlayer implements Player {
       p.line(poly([add(box, pt(-7 + k * 1.05, -2.4)), add(box, pt(-7 + k * 1.05, -0.4))]), lit ? "#ffffff" : "#c9ced8", 0.4);
     }
     p.line(poly([add(box, pt(10, -1)), crank]), "#c9ced8", 0.7);
+    // The right hand rests on the comb, the left turns the crank: both over the box.
+    fig.arm("right");
     fig.arm("left");
   }
 }

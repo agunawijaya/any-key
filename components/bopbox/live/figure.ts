@@ -269,8 +269,8 @@ export function skeleton(look: Look, pose: Pose): Skeleton {
     if (Math.abs(face) < 0.5 && across(best.elbow) > LIMITS.shoulderAcross) {
       // Neither bend keeps the upper arm from crossing the chest too far: hold it at the shoulder's limit and let the forearm reach on from there.
       const elbow = keepSwing(shoulder, best.elbow, up, axis, outward, -LIMITS.shoulderAcross, Math.PI);
-      const forearm = sub(p.hand, elbow);
-      const wrist = add(elbow, scale(norm(forearm), Math.min(len(forearm), FOREARM * h)));
+      const forearm = foldNoMoreThan(norm(sub(elbow, shoulder)), norm(sub(p.hand, elbow)), LIMITS.elbowBend);
+      const wrist = add(elbow, scale(forearm, Math.min(dist(p.hand, elbow), FOREARM * h)));
       return { shoulder, elbow, wrist, direction: handDirection(p, elbow, wrist) };
     }
     return { shoulder, elbow: best.elbow, wrist: best.wrist, direction: best.direction };
@@ -986,6 +986,20 @@ export class Figure {
   grip(side: "left" | "right", out = 3.6): Pt {
     const { sk } = this;
     return add(sk.wrist[side], scale(sk.handDir[side], out));
+  }
+
+  /**
+   * Sets the first of a few poses, each with the body leaning or stepping a
+   * little further, in which every hand lands within `tolerance` of its spot:
+   * a player reaching for the far end of an instrument moves towards it. The
+   * last pose is kept when none of them reaches.
+   */
+  setReaching(poses: Pose[], spots: { side: Side; at: Pt; out?: number }[], reduced = false, tolerance = TOUCH) {
+    for (const pose of poses) {
+      this.set(pose, reduced);
+      if (spots.every(({ side, at, out = 3.4 }) => dist(this.grip(side, out), at) <= tolerance)) return this;
+    }
+    return this;
   }
 
   /** Reports where a hand should be this frame, for the checker; `out` is how far along the hand the contact is (3.4 the palm). */

@@ -240,7 +240,9 @@ export class Timpanist implements Player {
       const s = playing ? strike(lane, t, { rebound: 0.12, prep: 0.14, fullGap: 0.6, rest: 0.5 }) : { lift: 0.5, travel: 0, prev: undefined, next: undefined };
       const from = this.drumFor(s.prev).at;
       const to = this.drumFor(s.next ?? s.prev).at;
-      return { tip: add(lerp(from, to, s.travel), pt(side * 4, -1 - s.lift * 14)), lift: s.lift, at: s.travel < 0.5 ? from : to };
+      // Each mallet plays its own spot on the head, off the centre towards the player's side.
+      const spot = pt(side * 4, -1);
+      return { tip: add(lerp(from, to, s.travel), add(spot, pt(0, -s.lift * 14))), lift: s.lift, at: add(s.travel < 0.5 ? from : to, spot) };
     };
     const left = mallet(this.hands.left, 1);
     const right = mallet(this.hands.right, -1);
@@ -437,32 +439,34 @@ export class SmallPercussion implements Player {
     const s = playing ? strike(this.lane, t, { rebound: 0.08, prep: 0.1, fullGap: 0.4, rest: 0.5 }) : { lift: 0.6, next: undefined, prev: undefined };
     const target = s.next ?? s.prev;
     const piece = target ? kitPiece(target.pitch) : "triangle";
-    const triangle = pt(14, -38);
+    // Held out to the side, far enough from the shoulder for the arm to reach up to its loop.
+    const triangle = pt(24, -34);
     const block = pt(-8, -22);
     const aim = piece === "wood" || piece === "claves" ? block : add(triangle, pt(0, 3));
-    const beater = add(aim, pt(-3, -2 - s.lift * 8));
+    const beater = add(aim, pt(-3 * s.lift, -s.lift * 10));
     fig.set({
       lean: 0.02,
       face: this.seat.face * 0.5,
       head: { tilt: 0, nod: 0.25, eyes: blinking(wall, this.seat.phase) ? "closed" : "open", mouth: 0 },
-      arms: { left: { hand: add(triangle, pt(1, -9)), elbow: "out", grip: "pinch" }, right: { hand: add(beater, pt(-4, 2)), elbow: "down", grip: "fist" } },
+      arms: { left: { hand: add(triangle, pt(1, -8)), reachWith: "tips", elbow: "out", grip: "pinch", angle: -1.2 }, right: { hand: add(beater, pt(-4, 2)), elbow: "down", grip: "fist" } },
       legs: { left: { foot: pt(9, 37) }, right: { foot: pt(-9, 37) } },
       breath: (Math.sin(wall * 1.3) + 1) / 2,
     });
     held(fig, HOLDS.handDrum);
-    fig.touch("left", "head", add(triangle, pt(1, -8)), { out: 5 });
+    fig.touch("left", "head", add(triangle, pt(1, -8)), { out: 6 });
     if (playing && s.lift < 0.05) touched(fig, { by: "right", what: "head", at: aim, actual: beater, tolerance: TOUCH });
     fig.legs();
     fig.torso();
     fig.head();
-    fig.arm("left", { hand: true });
     drew(fig, "instrument");
     // The triangle hangs from the left hand on a loop of string; the block sits on a little stand.
     const ring = playing ? pulse(this.lane, t, 0.5) : 0;
     p.line(poly([add(triangle, pt(1, -8)), add(triangle, pt(0, -5))]), "#e8e2d4", 0.3);
     p.line(poly([add(triangle, pt(-5, 4)), add(triangle, pt(0, -5)), add(triangle, pt(5, 4)), add(triangle, pt(-3, 4))]), mix(CHROME, "#ffffff", ring), 0.8);
     p.part(roundRect(block.x - 5, block.y, 10, 3.6, 1), "#8a4a22");
-    p.line(poly([pt(block.x, block.y + 3.6), pt(block.x, 37)]), "#2a2a30", 0.7);
+    p.line(poly([pt(block.x, block.y + 3.6), pt(block.x, STANDING_FLOOR)]), "#2a2a30", 0.7);
+    // The left fingers pinch the triangle's loop, so the hand comes over it.
+    fig.arm("left");
     fig.arm("right");
     drew(fig, "sticks");
     p.line(poly([fig.grip("right", 2), beater]), "#cfd3dc", 0.5);

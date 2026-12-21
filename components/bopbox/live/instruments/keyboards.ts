@@ -2,7 +2,7 @@ import { Lane, type TrackCues } from "@/lib/music/perform/cues";
 import { handAt, planHand, type HandNow, type HandPlan } from "@/lib/music/perform/fingering";
 import { splitKeys } from "@/lib/music/perform/hands";
 import { mix } from "@/lib/kit/color";
-import { Figure, type Look, STANDING_FLOOR } from "../figure";
+import { Figure, type Look, STANDING_FLOOR, type Pose } from "../figure";
 import { drew, held, HOLDS } from "../inspect";
 import { add, blob, clamp, ellipse, lerp, poly, pt, roundRect, type Painter, type Pt } from "../paint";
 import { blinking, type Box, type Player, type Seat } from "../players";
@@ -234,21 +234,32 @@ export class Keyboardist implements Player {
     const reach = (hand: HandNow, rest: Pt) => (!muted && playingNow(hand, t) ? pt(this.keyX(hand.centre), -5 - hand.lift * 4) : rest);
     const fingertips = (hand: HandNow) => (!muted && playingNow(hand, t) ? "tips" : "wrist");
     const groove = muted ? 0 : Math.abs(Math.sin(beat * Math.PI));
-    fig.set(
-      {
+    // The player steps along the keyboard after the hands, as a keyboardist does for the far ends of it.
+    const leftAt = reach(left, pt(-14, -3));
+    const rightAt = reach(right, pt(14, -3));
+    const follow = clamp((leftAt.x + rightAt.x) * 0.3, -10, 10);
+    const pose = (step: number): Pose => ({
         lean: 0.06 + Math.sin(beat * Math.PI * 0.5) * (muted ? 0 : 0.03),
+        // Bent a little over the keys, which sit at hip height on the stand.
+        spine: 0.86,
         face: this.seat.face * 0.5,
-        pelvis: pt(0, -groove),
+        pelvis: pt(follow + step, -groove),
         head: { tilt: Math.sin(beat * Math.PI * 0.5) * 0.05, nod: 0.3 + groove * 0.3, eyes: blinking(wall, this.seat.phase) ? "closed" : "open", mouth: 0 },
         arms: {
-          left: { hand: reach(left, pt(-14, -3)), reachWith: fingertips(left), elbow: "out", grip: "flat", depth: 0.4 },
-          right: { hand: reach(right, pt(14, -3)), reachWith: fingertips(right), elbow: "out", grip: "flat", depth: 0.4 },
+          left: { hand: leftAt, reachWith: fingertips(left), elbow: "out", grip: "flat", depth: 0.4 },
+          right: { hand: rightAt, reachWith: fingertips(right), elbow: "out", grip: "flat", depth: 0.4 },
         },
-        legs: { left: { foot: pt(9, 37) }, right: { foot: pt(-9, 37) } },
+        legs: { left: { foot: pt(9 + step, 37) }, right: { foot: pt(-9 + step, 37) } },
         breath: (Math.sin(wall * 1.4) + 1) / 2,
-      },
-      frame.reduced,
-    );
+      });
+    const pressing = (["left", "right"] as const).filter((side) => {
+      const hand = side === "left" ? left : right;
+      return !muted && playingNow(hand, t) && hand.lift < 0.05;
+    });
+    const spots = pressing.map((side) => ({ side, at: pt(this.keyX((side === "left" ? left : right).centre), -5), out: 6 }));
+    // A step further along the keyboard when a hand can't reach its key from where the player stands.
+    const towards = Math.sign(leftAt.x + rightAt.x) || 1;
+    fig.setReaching([0, 3, 6, 9, -3, -6].map((step) => pose(step * towards)), spots, frame.reduced);
     held(fig, HOLDS.keyboard);
     if (!muted) {
       if (playingNow(left, t) && left.lift < 0.05) fig.touch("left", "key", pt(this.keyX(left.centre), -5), { out: 6 });

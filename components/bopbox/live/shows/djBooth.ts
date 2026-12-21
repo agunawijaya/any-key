@@ -30,10 +30,10 @@ import { Scene, type FrameInfo, type Region, type Theme, type World } from "../s
 const PAD_FOR: Record<string, number> = { dhut: 0, congaLow: 1, congaOpen: 2, congaMute: 3, bongoHigh: 4, bongoLow: 5, tambourine: 6, splash: 7 };
 
 const TABLE = 100;
-const DJ_Z = 84;
+const DJ_Z = 92;
 /** How far back towards the DJ the decks and mixer sit on the table, so the hands reach them. */
 const BENT_OVER = 0.8;
-const GEAR_BACK = 14;
+const GEAR_BACK = 22;
 const DECK_X = 44;
 /** One model unit of a figure is this many centimetres. */
 const CM_PER_UNIT = 1.5;
@@ -123,7 +123,7 @@ export class DjBooth extends Scene {
   protected world(): World {
     const a = this.p3(-140, TABLE, 0);
     const b = this.p3(140, TABLE, 0);
-    const top = this.p3(0, 92, DJ_Z);
+    const top = this.p3(0, 246, DJ_Z);
     const bottom = this.p3(0, 50, 0);
     return { x0: a.x, x1: b.x, y0: top.y, y1: bottom.y };
   }
@@ -258,10 +258,9 @@ export class DjBooth extends Scene {
 
   // ---------- The DJ, the decks and the booth ----------
 
-
-
   private dj(p: Painter, frame: FrameInfo, pal: Palette, muted: boolean) {
     const fig = (this.fig ??= new Figure(p, this.look));
+    // Hips a little under the table top: with the body bent over, the hands come down onto the gear.
     const pelvisW = this.p3(0, 92, DJ_Z);
     const s = CM_PER_UNIT * pelvisW.k;
     const toModel = (q: Pt) => pt((q.x - pelvisW.x) / s, (q.y - pelvisW.y) / s);
@@ -376,7 +375,7 @@ export class DjBooth extends Scene {
     const { ctx } = p;
     // Table top.
     ctx.fillStyle = pal.boothLit;
-    ctx.fill(this.quad([v3(-120, TABLE, 0), v3(120, TABLE, 0), v3(120, TABLE, 80), v3(-120, TABLE, 80)]));
+    ctx.fill(this.quad([v3(-120, TABLE, 0), v3(120, TABLE, 0), v3(120, TABLE, 88), v3(-120, TABLE, 88)]));
     // Two turntables.
     for (const side of [-1, 1]) {
       const cx = side * DECK_X;
