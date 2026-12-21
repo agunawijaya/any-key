@@ -1,6 +1,7 @@
 import { strike, type Lane, type TrackCues } from "@/lib/music/perform/cues";
 import { splitMallets } from "@/lib/music/perform/hands";
 import { Figure, type Look } from "../figure";
+import { drew, held, HOLDS } from "../inspect";
 import { add, blob, clamp, curve, ellipse, lerp, poly, pt, type Painter, type Pt } from "../paint";
 import { blinking, type Box, type Player, type Seat } from "../players";
 import type { FrameInfo } from "../stage";
@@ -70,7 +71,8 @@ export class Harpist implements Player {
       const b = s.next ?? s.prev ? this.stringFor((s.next ?? s.prev)!.pitch) : a;
       const [foot, top] = this.string(Math.round(a + (b - a) * s.travel));
       // Fingers close on the string, then the hand opens away from it.
-      return add(lerp(foot, top, 0.55), pt(-2 - s.lift * 5, s.lift * 2));
+      const onString = lerp(foot, top, 0.55);
+      return { onString, lift: s.lift, hand: add(onString, pt(-2 - s.lift * 5, s.lift * 2)) };
     };
     const left = pluckAt(this.hands.left, 24);
     const right = pluckAt(this.hands.right, 8);
@@ -79,15 +81,19 @@ export class Harpist implements Player {
       face: 0.35,
       pelvis: pt(-14, 0),
       head: { tilt: 0.1, nod: 0.2, eyes: blinking(wall, this.seat.phase) ? "closed" : "half", mouth: 0 },
-      arms: { left: { hand: left, elbow: "down", grip: "open" }, right: { hand: right, elbow: "down", grip: "open" } },
+      arms: { left: { hand: left.hand, elbow: "down", grip: "open" }, right: { hand: right.hand, elbow: "down", grip: "open" } },
       legs: { left: { knee: pt(-2, 2), foot: pt(0, 31), toe: 0.4 }, right: { knee: pt(-20, 3), foot: pt(-18, 31), toe: 0.2 } },
       breath: (Math.sin(wall * 1.2) + 1) / 2,
     });
+    held(fig, HOLDS.harp);
+    if (left.lift < 0.05) fig.touch("left", "strings", left.onString, { out: 6 });
+    if (right.lift < 0.05) fig.touch("right", "strings", right.onString, { out: 6 });
     p.part(blob([pt(-28, 1), pt(-2, 1), pt(-1, 5), pt(-29, 5)], 0.5), "#141018");
     fig.legs();
     fig.torso();
     fig.head();
     fig.arm("right");
+    drew(fig, "instrument");
     this.harp(p, t, playing);
     fig.arm("left");
   }

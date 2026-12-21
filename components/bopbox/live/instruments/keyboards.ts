@@ -2,7 +2,8 @@ import { Lane, type TrackCues } from "@/lib/music/perform/cues";
 import { handAt, planHand, type HandNow, type HandPlan } from "@/lib/music/perform/fingering";
 import { splitKeys } from "@/lib/music/perform/hands";
 import { mix } from "@/lib/kit/color";
-import { Figure, type Look } from "../figure";
+import { Figure, type Look, STANDING_FLOOR } from "../figure";
+import { drew, held, HOLDS } from "../inspect";
 import { add, blob, clamp, ellipse, lerp, poly, pt, roundRect, type Painter, type Pt } from "../paint";
 import { blinking, type Box, type Player, type Seat } from "../players";
 import type { FrameInfo } from "../stage";
@@ -88,7 +89,7 @@ export class GrandPianist implements Player {
     const shape = { rebound: 0.08, prep: 0.1, fullGap: 0.5, rest: 0.5 };
     const right = handAt(this.hands.right, t, shape);
     const left = handAt(this.hands.left, t, shape);
-    const reach = (hand: HandNow, rest: Pt) => (!muted && playingNow(hand, t) ? add(this.key(hand.centre), pt(-2, -2 - hand.lift * 4)) : rest);
+    const reach = (hand: HandNow, rest: Pt) => (!muted && playingNow(hand, t) ? add(this.key(hand.centre), pt(0, -hand.lift * 4)) : rest);
     const r = reach(right, pt(4, -8));
     const l = reach(left, pt(6, -10));
     // A harpsichordist sits tall: the touch is in the fingers, not the weight of the arms.
@@ -97,19 +98,26 @@ export class GrandPianist implements Player {
       lean: lean + (muted ? 0 : Math.sin(wall * 0.8 + this.seat.phase) * 0.02),
       face: 0.62,
       head: { tilt: 0.05, nod: 0.35, eyes: blinking(wall, this.seat.phase) ? "closed" : "half", mouth: 0 },
-      arms: { left: { hand: l, elbow: "down", grip: "relaxed" }, right: { hand: r, elbow: "down", grip: "relaxed" } },
+      arms: { left: { hand: l, reachWith: "tips", elbow: "down", grip: "relaxed" }, right: { hand: r, reachWith: "tips", elbow: "down", grip: "relaxed" } },
       legs: seatedLegs(0.62),
       breath: (Math.sin(wall * 1.3) + 1) / 2,
     });
-    // Bench, the far arm, the body, then the piano, then the near arm over the keys.
+    held(fig, HOLDS.piano);
+    if (!muted) {
+      if (playingNow(left, t) && left.lift < 0.05) fig.touch("left", "key", this.key(left.centre), { out: 6 });
+      if (playingNow(right, t) && right.lift < 0.05) fig.touch("right", "key", this.key(right.centre), { out: 6 });
+    }
+    // Bench, the far arm, the body, then the piano, then both hands on its keys, the near arm last.
     p.part(roundRect(-14, 1, 28, 4, 1.4), LACQUER);
-    fig.arm("left");
+    fig.arm("left", { hand: false });
     fig.legs();
     fig.torso();
     fig.head();
     const pressed = muted ? [] : [...right.down, ...left.down].map((d) => d.x);
+    drew(fig, "instrument");
     if (this.model === "harpsichord") this.harpsichord(p, pressed);
     else this.piano(p, pressed);
+    fig.hand("left");
     fig.arm("right");
   }
 
@@ -189,8 +197,8 @@ export class Keyboardist implements Player {
   readonly ids: string[];
   readonly label: string;
   readonly seat: Seat;
-  readonly box: Box = { x0: -36, y0: -84, x1: 36, y1: 37.5 };
-  readonly floor = 37.5;
+  readonly box: Box = { x0: -36, y0: -84, x1: 36, y1: STANDING_FLOOR };
+  readonly floor = STANDING_FLOOR;
   private fig?: Figure;
   private hands: Hands;
   private lo: number;
@@ -224,6 +232,7 @@ export class Keyboardist implements Player {
     const right = handAt(this.hands.right, t, shape);
     const left = handAt(this.hands.left, t, shape);
     const reach = (hand: HandNow, rest: Pt) => (!muted && playingNow(hand, t) ? pt(this.keyX(hand.centre), -5 - hand.lift * 4) : rest);
+    const fingertips = (hand: HandNow) => (!muted && playingNow(hand, t) ? "tips" : "wrist");
     const groove = muted ? 0 : Math.abs(Math.sin(beat * Math.PI));
     fig.set(
       {
@@ -231,12 +240,20 @@ export class Keyboardist implements Player {
         face: this.seat.face * 0.5,
         pelvis: pt(0, -groove),
         head: { tilt: Math.sin(beat * Math.PI * 0.5) * 0.05, nod: 0.3 + groove * 0.3, eyes: blinking(wall, this.seat.phase) ? "closed" : "open", mouth: 0 },
-        arms: { left: { hand: reach(left, pt(-14, -3)), elbow: "out", grip: "flat", depth: 0.4 }, right: { hand: reach(right, pt(14, -3)), elbow: "out", grip: "flat", depth: 0.4 } },
+        arms: {
+          left: { hand: reach(left, pt(-14, -3)), reachWith: fingertips(left), elbow: "out", grip: "flat", depth: 0.4 },
+          right: { hand: reach(right, pt(14, -3)), reachWith: fingertips(right), elbow: "out", grip: "flat", depth: 0.4 },
+        },
         legs: { left: { foot: pt(9, 37) }, right: { foot: pt(-9, 37) } },
         breath: (Math.sin(wall * 1.4) + 1) / 2,
       },
       frame.reduced,
     );
+    held(fig, HOLDS.keyboard);
+    if (!muted) {
+      if (playingNow(left, t) && left.lift < 0.05) fig.touch("left", "key", pt(this.keyX(left.centre), -5), { out: 6 });
+      if (playingNow(right, t) && right.lift < 0.05) fig.touch("right", "key", pt(this.keyX(right.centre), -5), { out: 6 });
+    }
     fig.legs();
     fig.torso();
     fig.head();
@@ -244,6 +261,7 @@ export class Keyboardist implements Player {
     fig.arm("right", { hand: false });
     fig.hand("left");
     fig.hand("right");
+    drew(fig, "instrument");
     this.keyboard(p, frame, muted);
   }
 

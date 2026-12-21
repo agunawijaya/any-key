@@ -17,8 +17,8 @@ export const FULL_PIECES = songs.filter((s) => hasFull(s.id)).map((s) => s.id);
  */
 export const JUKEBOX_TUNES = ["march", "stars", "forty", "hat", "humor", "bug", "pop", "dandy", "sakura", "blue", "scales", "sirihKuning"];
 
-/** The three tunes the GW-BASIC listings brought in, none of them by Bach whatever two listings say. */
-export const LISTING_TUNES = ["tell", "minuetG", "musette"];
+/** The three tunes the GW-BASIC programs brought in, none of them by Bach whatever two programs say. */
+export const GW_BASIC_TUNES = ["tell", "minuetG", "musette"];
 
 const add = (list: string[], item: string) => (list.includes(item) ? list : [...list, item]);
 
@@ -28,7 +28,7 @@ export function listened<T extends Listening>(record: T, songId: string, styleId
   const badges = ["first-note"];
   if (styleId === "pc81") badges.push("beep-beep");
   if (JUKEBOX_TUNES.every((id) => next.tunesPlayed.includes(id))) badges.push("whole-jukebox");
-  if (LISTING_TUNES.every((id) => next.tunesPlayed.includes(id))) badges.push("not-actually-bach");
+  if (GW_BASIC_TUNES.every((id) => next.tunesPlayed.includes(id))) badges.push("not-actually-bach");
   if (STYLES.every((s) => next.stylesTried.includes(s.id))) badges.push("style-hopper");
   return { record: next, badges };
 }

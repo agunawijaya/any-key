@@ -46,3 +46,22 @@ test("Esc in the Live view still goes back to the Hall", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page).toHaveURL(/\/$/);
 });
+
+test("no panel scrolls sideways with the busiest band and a style card hovered", async ({ page }) => {
+  await open(page, "/music");
+  await page.locator("body").click({ position: { x: 5, y: 400 } });
+  // William Tell in its Original Score: the longest band, so the Styles panel also has a vertical scrollbar.
+  await page.keyboard.press("m");
+  await page.keyboard.press("-");
+  await expect(page.getByRole("button", { name: /Triangle, cymbals/ })).toBeVisible();
+  // A hovered style card tilts; its corner used to push the panel one pixel wider than itself.
+  await page.locator("aside[aria-label='Styles'] [data-card='pop']").hover();
+  await page.waitForTimeout(300);
+  const widths = await page.evaluate(() =>
+    ["html", "aside[aria-label='Tunes']", "section[aria-label='Now playing']", "aside[aria-label='Styles']"].map((selector) => {
+      const element = document.querySelector(selector)!;
+      return { selector, scroll: element.scrollWidth, client: element.clientWidth };
+    }),
+  );
+  for (const { selector, scroll, client } of widths) expect(scroll - client, selector).toBe(0);
+});

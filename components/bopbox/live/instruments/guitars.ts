@@ -1,11 +1,12 @@
 import { strike, type Hit, type Lane, type TrackCues } from "@/lib/music/perform/cues";
 import type { Track } from "@/lib/music/arrange/types";
 import { mix } from "@/lib/kit/color";
-import { Figure, type Look } from "../figure";
+import { Figure, type Look, STANDING_FLOOR } from "../figure";
+import { drew, held, HOLDS } from "../inspect";
 import { add, blob, clamp, curve, ellipse, poly, pt, type Painter } from "../paint";
 import { blinking, type Box, type Player, type Seat } from "../players";
 import type { FrameInfo } from "../stage";
-import { along, axisFrom, profile, type Axis } from "./frame";
+import { along, axisFrom, profile, wrapAngle, type Axis } from "./frame";
 import { seatedLegs, SEATED_FLOOR } from "./strings";
 
 /*
@@ -47,6 +48,12 @@ const SPECS: Record<GuitarKind, Spec> = {
   koto: { strings: [50, 55, 57, 62, 67], body: 40, neck: 0, color: "#c9a060", scale: 1, shape: "big" },
 };
 
+/** Where the left shoulder sits in a standing figure's model space, before the first pose is solved. */
+const REST_SHOULDER = pt(13, -41);
+
+/** How far along the instrument fret `k` sits, counted from the nut at `nut`. */
+const fretPosition = (nut: number, neck: number, k: number) => nut - neck * 1.55 * (1 - Math.pow(2, -k / 12));
+
 /** The fret for a note: the highest open string at or below it, so the hand stays low on the neck. */
 function fretFor(pitch: number, strings: number[]) {
   const open = [...strings].sort((a, b) => a - b);
@@ -80,7 +87,7 @@ export class Guitarist implements Player {
     this.lane = cues.lane;
     this.kind = kind ?? guitarKind(cues.track);
     this.spec = SPECS[this.kind];
-    this.floor = seated ? SEATED_FLOOR : 37.5;
+    this.floor = seated ? SEATED_FLOOR : STANDING_FLOOR;
     this.box = { x0: -36, y0: -84, x1: 40, y1: this.floor };
     // Notes repeated faster than a tenth of a second are a mandolin's tremolo, not separate strokes.
     const fast = cues.lane.hits.filter((h, i, all) => i > 0 && h.pitch === all[i - 1].pitch && h.t - all[i - 1].t < 0.1).length;
@@ -101,12 +108,15 @@ export class Guitarist implements Player {
     const flutter = sounding && this.tremolo ? Math.sin(wall * 70) * 0.5 + 0.5 : 0;
     // Down on the beat, up on the offbeat, the way a strummer's arm swings.
     const downstroke = Math.floor(beat * 2) % 2 === 0;
-    const sweep = this.tremolo ? flutter * 2 : (downstroke ? 1 - s.lift : s.lift) * 6 - 3;
+    // The hand crosses the strings on the stroke and lifts off on the side it came from.
+    const sweep = this.tremolo ? flutter * 2 - 1 : (downstroke ? -1 : 1) * s.lift * 3;
     const standing = !this.seated;
     const f = this.frame(standing);
-    const fretU = this.spec.body + this.spec.neck * (1 - Math.pow(2, -fret / 12)) * 1.55;
-    const leftHand = along(f, Math.min(this.spec.body + this.spec.neck - 2, fretU + 1), 3.4);
-    const rightHand = along(f, this.spec.body * 0.45, -2 + sweep);
+    // Frets count down from the nut at the head end; the fingers press just behind the fret.
+    const nut = this.spec.body + this.spec.neck;
+    const fretting = fret === 0 ? nut - 2.5 : Math.min(nut - 1, fretPosition(nut, this.spec.neck, fret) + 1.2);
+    const leftHand = along(f, fretting, 0);
+    const rightHand = along(f, this.spec.body * 0.45, sweep);
     const groove = playing && standing ? Math.abs(Math.sin(beat * Math.PI)) : 0;
     fig.set(
       {
@@ -114,19 +124,24 @@ export class Guitarist implements Player {
         face: this.seat.face,
         pelvis: pt(0, -groove * 0.8),
         head: { tilt: 0.1, nod: 0.35 + groove * 0.3, eyes: blinking(wall, this.seat.phase) ? "closed" : "open", mouth: 0, brows: 0.15 },
-        arms: { left: { hand: leftHand, elbow: "down", grip: "hold" }, right: { hand: add(rightHand, pt(-1, 1)), elbow: "out", grip: this.kind === "bass" ? "point" : "pinch" } },
+        // The fretting palm under the neck, its fingers over it; the picking fingers on the strings.
+        arms: { left: { hand: leftHand, reachWith: "tips", elbow: "out", grip: "fret", angle: wrapAngle(f, -1, fig.sk?.shoulder.left ?? REST_SHOULDER, leftHand) }, right: { hand: rightHand, reachWith: "tips", elbow: "out", grip: this.kind === "bass" ? "point" : "pinch" } },
         legs: this.seated ? seatedLegs(this.seat.face) : { left: { foot: pt(10, 37), toe: 0.3 }, right: { foot: pt(-10, 37), toe: -0.3 } },
         breath: (Math.sin(wall * 1.3) + 1) / 2,
       },
       frame.reduced,
     );
+    held(fig, HOLDS.guitar);
+    fig.touch("left", "fret", along(f, fretting, 0), { out: 6 });
+    if (s.lift < 0.05) fig.touch("right", "strings", along(f, this.spec.body * 0.45, 0), { out: 6 });
     if (this.seated) p.part(blob([pt(-15, 1), pt(15, 1), pt(16, 5), pt(-16, 5)], 0.5), "#1a1620");
     fig.legs();
     fig.torso();
     fig.head();
-    fig.arm("left", { hand: false });
+    fig.arm("left");
+    drew(fig, "instrument");
     this.instrument(p, f, now.length && sounding ? now.length : 0, t);
-    fig.hand("left");
+    fig.fingers("left");
     fig.arm("right");
   }
 
@@ -175,8 +190,8 @@ export class Guitarist implements Player {
     // Neck, frets and headstock.
     p.part(poly([along(f, b * 0.85, -1.3), along(f, b * 0.85, 1.3), along(f, top, 1.05), along(f, top, -1.05)]), "#4a2e1a", { inkScale: 0.6 });
     for (let k = 1; k <= 12; k++) {
-      const u = b + spec.neck * (1 - Math.pow(2, -k / 12)) * 1.55;
-      if (u > top - 1) break;
+      const u = fretPosition(top, spec.neck, k);
+      if (u < b * 0.9) break;
       p.line(poly([along(f, u, -1.2), along(f, u, 1.2)]), "#c9c4b8", 0.25, 0.8);
     }
     p.part(poly([along(f, top, -1.3), along(f, top, 1.3), along(f, top + 6, 1.6), along(f, top + 6, -1.6)]), mix(wood, "#000000", 0.3), { inkScale: 0.6 });

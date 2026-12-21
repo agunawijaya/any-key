@@ -6,7 +6,6 @@ This page is for programmers who will change the game. For what a player sees, s
 
 ## Provenance and licences
 
-- **The three GW-BASIC listings are the one exception.** `lib/music/listings/programs.ts` carries `WMTELL.BAS`, `MAGDALEN.BAS` and `MENUET.BAS`'s own `PLAY` strings and title text, word for word, so *The listings* can play them as they ran. The owner approved this on 20 December 2026 for these three only; they are public-domain music and nothing else. Their tunes (M, N, P) are transcribed from the scores like every other tune.
 - **No IBM code or data is used.** The melodies are public-domain compositions, transcribed for this project in our own notation (see *The score format* below). We chose excerpts that match what the 1981 program played, so the tunes are recognisably "the same eleven", but the notes, rhythms, chord charts and arrangements are ours.
 - **The full versions** come from public-domain editions of each piece, listed in *Where the full versions come from* below. Every composer here died long ago (Sousa, the most recent, in 1932), and the folk tunes are traditional. One source asks for credit: Gaylon Babcock's engraving of Mozart's score is shared under Creative Commons Attribution 4.0, and is credited wherever the tune is shown. The Original Score also plays every part of three scores: Mozart's (Babcock, CC BY 4.0), Gounod's (Lopez, dedicated to the public domain) and Sousa's (the United States Marine Band's edition, a work of the US government and in the public domain). The parts in `lib/music/original/data/` are our reading of those editions, not copies of their files.
 - **Instruments** come from *MuseScore General* (MIT licence; FluidR3 by Frank Wen and later work by Michael Cowgill, S. Christian Collins and others). The full licence ships next to the sound bank in `public/soundfont/`. This sound bank is the collection's one approved audio exception to the drawn-in-code rule.
@@ -34,8 +33,6 @@ flowchart LR
     ARR --> PC81["PC speaker model: square waves and ticks"]
     SEQ --> OUT(("Speakers"))
     PC81 --> OUT
-    LIST["listings: three GW-BASIC programs"] --> PLAY["play.ts: GW-BASIC PLAY"]
-    PLAY --> PC81
     SEQ -. clock .-> VIEWS
     PC81 -. clock .-> VIEWS
     subgraph VIEWS["Visuals, one clock"]
@@ -58,7 +55,7 @@ Everything musical happens *before* audio. A style never touches sound directly:
 | `lib/music/prefs.ts` | The save: the length switch and the listening lists, in the kit store `anykey.music.save` |
 | `lib/music/theory.ts` | Pitches, chord parsing, voicings with smooth voice-leading, a seeded random generator |
 | `lib/music/score.ts` | The text notation, its parser and bar checks |
-| `lib/music/songs.ts` | The eleven tunes as the 1981 program played them, Sirih Kuning (L), and the three tunes from GW-BASIC listings (M William Tell, N Minuet in G, P Musette in D, at the lengths their listings chose): melody, chords, meter, tempo, key, colour, 1981 tick speed. Also the map between a 1981 beat and a full-version beat |
+| `lib/music/songs.ts` | The eleven tunes as the 1981 program played them, Sirih Kuning (L), and the three tunes from GW-BASIC music programs (M William Tell, N Minuet in G, P Musette in D): melody, chords, meter, tempo, key, colour, 1981 tick speed. Also the map between a 1981 beat and a full-version beat |
 | `lib/music/full/` | The full-length versions, one file per tune, written as sections and a form |
 | `lib/music/tempo.ts` | Beats to seconds and back through an arrangement's tempo changes; bar lookups |
 | `lib/music/arrange/index.ts` | The fourteen styles (`STYLES`: name, blurb, key) and `arrange()`, with a cache |
@@ -72,9 +69,7 @@ Everything musical happens *before* audio. A style never touches sound directly:
 | `lib/music/original/scores.ts` | Which score each tune has, how its printed parts become instrument tracks, and the printed bars behind each part of the form (or `null` where our setting takes over) |
 | `lib/music/original/index.ts` | Loads a composer's parts on demand and tells subscribers when they arrive |
 | `lib/music/original/data/` | Every part of the Mozart, Gounod and Sousa scores, Rossini's call and first galop, and both hands of the two Notebook pieces (generated from the reading, loaded on demand) |
-| `lib/music/listings/play.ts` | GW-BASIC's `PLAY` statement as its 1983 source does it: a string and a state in, speaker commands (hertz and 1/400 s units) out |
-| `lib/music/listings/programs.ts` | The three listings' `PLAY` strings, their order, labels and title screens, word for word (the owner-approved exception, see *Provenance*) |
-| `lib/music/listings/run.ts` | Runs a listing from top to bottom: notes in seconds, the speaker's real frequencies, when "Ok" appears, and an arrangement for the PC speaker model |
+| `lib/music/play.ts` | GW-BASIC's `PLAY` statement as its 1983 source does it: a string and a state in, speaker commands (hertz and 1/400 s units) out. A small module Bop Box no longer uses itself; Hold the Hill's sound effects share it |
 | `lib/music/original/ours.ts` | Our own settings for the other eight tunes, for the instruments each belongs to |
 | `lib/music/midi.ts` | Arrangement to Standard MIDI File |
 | `lib/music/engine.ts` | Audio engine: SoundFont synth, sequencer, PC speaker model, mutes, speed, loop, WAV rendering |
@@ -82,7 +77,7 @@ Everything musical happens *before* audio. A style never touches sound directly:
 | `components/bopbox/BopBox.tsx` | The shell wrapper and the Studio: state, keys, the three panels |
 | `components/bopbox/Transport.tsx` | Play, position, bar counter, back to start, loop, speed, MIDI and WAV |
 | `components/bopbox/Keyboard.tsx` | The lit, playable keyboard, with the 1981 look and its "off the edge" signs |
-| `components/bopbox/views/` | Sheet music, falling notes, numbers (*not angka*), the stage, and `ListingScreen.tsx`, a listing's CGA text screen with the `PLAY` string sounding under it |
+| `components/bopbox/views/` | Sheet music, falling notes, numbers (*not angka*), and the stage |
 | `lib/music/perform/` | The Live view's motion, worked out from the arrangement with no drawing: lanes of hits in seconds, strikes, who plays what (`cast.ts`), drum limbs and bowing (`hands.ts`), hand positions on a keyboard (`fingering.ts`), wind fingerings (`winds.ts`), bar plans for the DJ and the breaker (`plans.ts`) |
 | `components/bopbox/live/` | The Live view: the canvas and its click targets (`LiveView.tsx`), painting and figures (`paint.ts`, `figure.ts`, `lens.ts`), the shared scene parts (`stage.ts`, `players.ts`, `looks.ts`), the instruments (`instruments/`), who plays each track (`roster.ts`), the shows (`shows/`) and which show belongs to which style (`lineup.ts`) |
 | `components/bopbox/icons.tsx` | The SVG pictures for instrument families and styles |
@@ -326,25 +321,6 @@ This style reproduces how MUSIC.BAS sounded instead of just sounding "retro". Th
 
 Where this differs from the 1981 program, and why, is in [CHANGES-FROM-ORIGINAL.md](CHANGES-FROM-ORIGINAL.md#faithful-modes); the measurements are in [NOTES.md](NOTES.md).
 
-### The listings
-
-*The listings* play the three GW-BASIC programs behind M, N and P as they ran.
-
-```mermaid
-flowchart LR
-    PROG[("programs.ts: PLAY strings in order, labels, title screen")] --> RUN["run.ts: runListing"]
-    PLAYTS["play.ts: one PLAY string and the state it leaves"] --> RUN
-    RUN --> ARR[("An arrangement: one PC speaker track, one beat to the second, a bar per PLAY string")]
-    ARR --> SPK["Pc81Speaker: each note at its own frequency"]
-    RUN --> SCREEN["ListingScreen.tsx: the CGA screen, Ok, the sounding string"]
-```
-
-- **The interpreter** (`play.ts`) follows `GWSTS.ASM` and `MACLNG.ASM`: integer lengths in 1/400 s, dots ×3/2, MN/MS cut into sound and silence, the top-octave table shifted down with rounding, the illegal black-key-less accidentals, `<` and `>` as GW-BASIC 2 added them. `ORIGINAL-ARCHITECTURE.md` has the full table.
-- **A run** (`run.ts`) carries the state from string to string the way BASIC does, lays the commands end to end, turns each requested frequency into what the speaker really sounds (1,193,180 Hz divided by a whole number), and works out when "Ok" appears: at the end in the foreground, when the last 32 commands are still queued in the background.
-- **The speaker.** The arrangement's notes carry their frequency (`ArrNote.hz`), which `Pc81Speaker` uses instead of MUSIC.BAS's table, so the same oscillator, limiter and volume play both. No sound bank is needed: a listing plays at once.
-- **The screen** (`ListingScreen.tsx`) is a canvas: the border colour, then 80 columns of text in the program's CGA colours, box-drawing characters drawn as double lines, "Ok" and a blinking cursor (steady with reduced motion) once the program would have returned to BASIC. When a column would be narrower than 7 CSS pixels, it keeps the full width and shows only the band of rows the program printed on. Its label gives the screen's text to screen readers.
-- **In the studio** a listing replaces the tune: the view tabs give way to *← Back to the band*, the header names the file and its author, the keyboard lights the notes, the arrows step from string to string, and choosing a tune or a style leaves the listing. A listing doesn't count as a tune or a style for the keycaps.
-
 ## Drawing
 
 Everything on the page is drawn in code: SVG, Canvas 2D and CSS. There are no image files.
@@ -464,7 +440,7 @@ Bop Box never reports a round with `usePlayScreen`, so the shell treats it as a 
 ### Achievements and stats
 
 - **Declared** in the manifest: nine keycaps (five common, three rare, one legendary, none secret).
-- **Decided** in `lib/music/badges.ts`. `listened(record, songId, styleId)` adds the tune and style to the lists and returns First Note, plus Beep Beep for PC Speaker ’81, Whole Jukebox once the twelve tunes it was earned on (`JUKEBOX_TUNES`, A to L, as its hint says) are in the list, Not Actually Bach once the three listing tunes (`LISTING_TUNES`: M, N, P) are, and Style Hopper once all fourteen styles are. `heardToTheEnd(record, songId)` adds a full piece and returns The Long Version, plus Concert Hall once every tune with a full version (`FULL_PIECES`, fourteen since prompt 13) has been heard to the end.
+- **Decided** in `lib/music/badges.ts`. `listened(record, songId, styleId)` adds the tune and style to the lists and returns First Note, plus Beep Beep for PC Speaker ’81, Whole Jukebox once the twelve tunes it was earned on (`JUKEBOX_TUNES`, A to L, as its hint says) are in the list, Not Actually Bach once the three GW-BASIC tunes (`GW_BASIC_TUNES`: M, N, P) are, and Style Hopper once all fourteen styles are. `heardToTheEnd(record, songId)` adds a full piece and returns The Long Version, plus Concert Hall once every tune with a full version (`FULL_PIECES`, fourteen since prompt 13) has been heard to the end.
 - **Wired** in `BopBox.tsx`. A listen is recorded whenever the music is playing and the tune or the played style changes, so switching style mid-song counts. A full piece counts as heard when the engine's `onEnded` fires with loop off. `earn()` saves the updated lists to `bopStore` and passes the returned ids to `unlock()` in `lib/kit/achievements.ts`. Band Leader is unlocked in `toggleMute` when a muted track is brought back; Take It Home when the MIDI button is used.
 - **Stored** by the Keyring (`/keyring`), the single source of truth for unlocks. `unlock()` writes to the Keyring store, does nothing for an id already unlocked, and announces new ones through the `anykey:unlock` window event, which the keycap toasts (`components/kit/KeyringToasts.tsx`, mounted in `app/layout.tsx`) listen for.
 - **Stats.** Each time an arrangement plays to its end, `recordPlay(musicManifest.id, {})` (`lib/kit/stats.ts`) counts a play and the date. There is no win and no score. Nothing on screen shows these counts yet.
@@ -493,8 +469,8 @@ On the first load with nothing under the new key, the store reads the legacy key
 | `npx tsx scripts/render-check.mts 8` | Renders the first 8 seconds of every style but PC Speaker ’81, on both versions, offline with the real sound bank, and flags silence (peak below 0.02), clipping (peak above 0.99) or missing presets |
 | `npm run check:music` | The first three, in order |
 | `npm run check:audio` | The render check, 8 seconds per arrangement |
-| `npm test` | Unit tests. `tests/unit/migration.test.ts` loads a version-1 save from `anykey.bopbox.v1` and expects the length switch kept and the lists empty; `tests/unit/manifest.test.ts` checks Bop Box has six to nine achievements with unique ids and known tiers; `tests/unit/bopbox-play.test.ts` checks GW-BASIC's `PLAY` against hand-worked strings and runs the three listings; `tests/unit/bopbox-tunes.test.ts` checks the three new tunes, their letters, lengths and scores, and the keycaps; `tests/unit/bopbox-perform.test.ts` checks the Live view's motion: strikes land on their notes, the kit's limbs, bowing, hand plans, trumpet valves and trombone positions, casting, the drop, the breaker's freezes and the DJ's moves |
-| `npx playwright test --config playwright.bopbox.config.ts` | The Live view in a browser (port 3222, after `npx next build`; or set `BOPBOX_E2E_URL` to test a running server): performers are drawn and mute their part, V reaches the view and the show follows the style, Esc still goes back to the Hall. `bopbox-tunes.spec.ts`: M, N, P pick the new tunes, the Minuet's Original Score seats one harpsichordist, a listing shows its screen and plays at once, and screenshots of each new tune in the Original Score, PC Speaker ’81 and a band style, the harpsichordist and the three listings, light and dark, land in `test-results/bopbox/shots` |
+| `npm test` | Unit tests. `tests/unit/migration.test.ts` loads a version-1 save from `anykey.bopbox.v1` and expects the length switch kept and the lists empty; `tests/unit/manifest.test.ts` checks Bop Box has six to nine achievements with unique ids and known tiers; `tests/unit/bopbox-play.test.ts` checks GW-BASIC's `PLAY` against hand-worked strings; `tests/unit/bopbox-tunes.test.ts` checks the three new tunes, their letters, lengths and scores, and the keycaps; `tests/unit/bopbox-perform.test.ts` checks the Live view's motion: strikes land on their notes, the kit's limbs, bowing, hand plans, trumpet valves and trombone positions, casting, the drop, the breaker's freezes and the DJ's moves |
+| `npx playwright test --config playwright.bopbox.config.ts` | The Live view in a browser (port 3222, after `npx next build`; or set `BOPBOX_E2E_URL` to test a running server): performers are drawn and mute their part, V reaches the view and the show follows the style, Esc still goes back to the Hall. `bopbox-tunes.spec.ts`: M, N, P pick the new tunes, the Minuet's Original Score seats one harpsichordist, and screenshots of each new tune in the Original Score, PC Speaker ’81 and a band style, and the harpsichordist, light and dark, land in `test-results/bopbox/shots` |
 | `npm run e2e` | Browser tests after a production build. `keyring.spec.ts`: pressing 9 and Play unlocks First Note and Beep Beep with their toasts. `navigation.spec.ts`: K picks a tune and stays on `/music`, `?` opens the shortcuts. `first-visit.spec.ts`: the hint says Esc goes back to the Hall. `story.spec.ts`: every Story chapter renders and every Mermaid diagram draws |
 
 The latest results and what they measured are in [NOTES.md](NOTES.md).
@@ -508,8 +484,6 @@ The latest results and what they measured are in [NOTES.md](NOTES.md).
 - Kendang and suling are General MIDI approximations (see *The styles*).
 - The sheet music shows the tune and its chords, not every part of the arrangement, even in the Original Score.
 - A full version is a lead sheet: one melody line and its chords, which every style except the Original Score arranges. The Original Score plays every part for Gounod, Sousa and Mozart and both hands of the two Notebook pieces; for William Tell it has Rossini's parts only for the call and the first galop and our setting after that; the Blue Danube is our setting after Strauss's scoring.
-- The listings model GW-BASIC's own arithmetic, not the PC's sound driver, which isn't in the released source: on a real machine note lengths were rounded to a fast timer step and ran a few percent slower (see [NOTES.md](NOTES.md)).
-- A listing's screen keeps the program's colours, so `WMTELL.BAS`'s brown on blue is below today's contrast guidance; its text is in the canvas's label.
 - The score reader is not a musician: a handful of bars where two players share a staff may still have a note a little early or late. The checks above keep this to under 2 % of the tune's notes.
 - A few transitional bars in the Blue Danube's coda are hard to read in the only public-domain full score we could use (a scan); they follow our best reading of the page.
 - The Mexican Hat Dance as danced in Jalisco is a longer medley of *sones*. We play the strains that are well documented, not the whole folk medley.

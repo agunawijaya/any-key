@@ -2,6 +2,7 @@ import { pulse, type Lane, type Performance, type TrackCues } from "@/lib/music/
 import { splitKit } from "@/lib/music/perform/hands";
 import { mix } from "@/lib/kit/color";
 import { Figure, sway, type Look } from "../figure";
+import { enter, leave } from "../inspect";
 import { seatedLegs, SEATED_FLOOR } from "../instruments/strings";
 import { add, capsule, clamp, curve, ellipse, poly, pt, roundRect, seededRandom, type Light, type Painter, type Pt } from "../paint";
 import { blinking } from "../players";
@@ -307,6 +308,7 @@ export class Rooftop extends Scene {
     const ctx = p.ctx;
     ctx.save();
     ctx.translate(-30, -SEATED_FLOOR);
+    enter(this, SEATED_FLOOR);
     // A stool.
     p.part(capsule(pt(-8, 5), pt(-10, SEATED_FLOOR), 1.1, 1.1), "#2a2430", { rim: false });
     p.part(capsule(pt(8, 5), pt(10, SEATED_FLOOR), 1.1, 1.1), "#2a2430", { rim: false });
@@ -327,6 +329,7 @@ export class Rooftop extends Scene {
     fig.torso();
     fig.head();
     fig.arm("right");
+    leave();
     ctx.restore();
   }
 

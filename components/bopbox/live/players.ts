@@ -1,3 +1,4 @@
+import { enter, leave } from "./inspect";
 import type { Painter } from "./paint";
 import type { FrameInfo } from "./stage";
 
@@ -42,7 +43,9 @@ export function drawSeated(p: Painter, player: Player, frame: FrameInfo, muted: 
   ctx.translate(seat.x, seat.y);
   ctx.scale(seat.mirror ? -seat.scale : seat.scale, seat.scale);
   ctx.translate(0, -floorOffset);
+  enter(player, player.floor);
   player.draw(p, frame, muted);
+  leave();
   ctx.restore();
 }
 

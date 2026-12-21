@@ -29,6 +29,13 @@ export const rotate = (a: Pt, angle: number): Pt => {
 };
 export const polar = (angle: number, r: number): Pt => ({ x: Math.cos(angle) * r, y: Math.sin(angle) * r });
 
+/** The point of the segment a-b nearest to p. */
+export function closestOnSegment(p: Pt, a: Pt, b: Pt): Pt {
+  const ab = sub(b, a);
+  const t = ((p.x - a.x) * ab.x + (p.y - a.y) * ab.y) / (ab.x * ab.x + ab.y * ab.y || 1);
+  return lerp(a, b, Math.min(1, Math.max(0, t)));
+}
+
 export const clamp = (v: number, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v));
 export const ease = (v: number) => {
   const c = clamp(v);

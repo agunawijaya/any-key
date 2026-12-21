@@ -46,7 +46,7 @@ export const musicManifest: GameManifest = {
     "To play silence, the program played a note at 32,767 Hz: far too high for anyone to hear.",
     "La Cucaracha means “the cockroach”, so the song menu filed it under BUG.",
     "The on-screen piano had only 26 keys. Some notes played right off the edge of it.",
-    "Two of its BASIC listings credit Bach on the title screen. Neither piece they play is by him.",
+    "Two of its BASIC programs credit Bach on the title screen. Neither piece they play is by him.",
   ],
   achievements: [
     { id: "first-note", title: "First Note", hint: "Press play on any tune", tier: "common" },

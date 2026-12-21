@@ -2,11 +2,12 @@ import type { Lane, TrackCues } from "@/lib/music/perform/cues";
 import { closedHoles, slidePosition, valvesFor } from "@/lib/music/perform/winds";
 import type { Track } from "@/lib/music/arrange/types";
 import { mix } from "@/lib/kit/color";
-import { Figure, type Grip, type Look, type Pose } from "../figure";
+import { Figure, type Look, type Pose, STANDING_FLOOR } from "../figure";
+import { drew, held, HOLDS as REPORTED, type Hold as ReportedHold } from "../inspect";
 import { add, clamp, curve, ellipse, pt, rotate, scale, type Painter, type Pt } from "../paint";
 import { blinking, type Box, type Player, type Seat } from "../players";
 import type { FrameInfo } from "../stage";
-import { along, axisFrom, mouthOf, profile, tube, type Axis } from "./frame";
+import { acrossAngle, along, axisFrom, mouthOf, profile, tube, type Axis } from "./frame";
 import { seatedLegs, SEATED_FLOOR } from "./strings";
 
 /*
@@ -76,11 +77,11 @@ const MAPLE = "#9a4a26";
 type Hold = {
   /** Instrument frame from the lips. */
   axis: (mouth: Pt, lift: number) => Axis;
-  /** Where each hand holds it, as (u, v) on the axis. */
+  /** Where each hand's fingertips sit on it, as (u, v) on the axis. */
   left: [number, number];
   right: [number, number];
-  leftGrip: Grip;
-  rightGrip: Grip;
+  /** Which way across the axis each hand's fingers wrap (+v or -v): the palm stays behind, the fingers come over the front. */
+  wrap: { left: 1 | -1; right: 1 | -1 };
   elbows: { left: "out" | "down" | "up" | "in"; right: "out" | "down" | "up" | "in" };
   headTilt: number;
   seated: boolean;
@@ -88,33 +89,33 @@ type Hold = {
 
 const HOLDS: Record<WindKind, Hold> = {
   // Side-blown: the flute runs off to the player's right, sloping down, elbows up.
-  flute: { axis: (m, l) => axisFrom(add(m, pt(3, 0.5)), rotate(pt(-1, 0.16), -l * 0.06), 0.86), left: [11, 1.6], right: [27, 1.6], leftGrip: "hold", rightGrip: "hold", elbows: { left: "down", right: "out" }, headTilt: -0.14, seated: true },
-  piccolo: { axis: (m, l) => axisFrom(add(m, pt(2, 0.5)), rotate(pt(-1, 0.14), -l * 0.06), 0.86), left: [6, 1.4], right: [13, 1.4], leftGrip: "hold", rightGrip: "hold", elbows: { left: "down", right: "out" }, headTilt: -0.14, seated: true },
-  fife: { axis: (m, l) => axisFrom(add(m, pt(2, 0.5)), rotate(pt(-1, 0.14), -l * 0.06), 0.86), left: [8, 1.3], right: [17, 1.3], leftGrip: "hold", rightGrip: "hold", elbows: { left: "down", right: "out" }, headTilt: -0.12, seated: false },
+  flute: { axis: (m, l) => axisFrom(add(m, pt(0.5, 1.2)), rotate(pt(-1, 0.16), -l * 0.06), 0.86), left: [15, 0], right: [27, 0], wrap: { left: 1, right: 1 }, elbows: { left: "down", right: "out" }, headTilt: -0.14, seated: true },
+  piccolo: { axis: (m, l) => axisFrom(add(m, pt(0.5, 1.2)), rotate(pt(-1, 0.14), -l * 0.06), 0.86), left: [11, 0], right: [14, 0], wrap: { left: 1, right: 1 }, elbows: { left: "down", right: "out" }, headTilt: -0.14, seated: true },
+  fife: { axis: (m, l) => axisFrom(add(m, pt(0.5, 1.2)), rotate(pt(-1, 0.14), -l * 0.06), 0.86), left: [12, 0], right: [19, 0], wrap: { left: 1, right: 1 }, elbows: { left: "down", right: "out" }, headTilt: -0.12, seated: false },
   // Reeds and bamboo held down in front, pointing towards the audience.
-  oboe: { axis: (m, l) => axisFrom(m, rotate(pt(0.2, 1), -l * 0.25), 0.72), left: [11, -2], right: [24, -2], leftGrip: "hold", rightGrip: "hold", elbows: { left: "out", right: "out" }, headTilt: 0.04, seated: true },
-  clarinet: { axis: (m, l) => axisFrom(m, rotate(pt(0.18, 1), -l * 0.25), 0.72), left: [11, -2.2], right: [25, -2.2], leftGrip: "hold", rightGrip: "hold", elbows: { left: "out", right: "out" }, headTilt: 0.04, seated: true },
-  sopranoSax: { axis: (m, l) => axisFrom(m, rotate(pt(0.22, 1), -l * 0.3), 0.74), left: [10, -2.4], right: [24, -2.6], leftGrip: "hold", rightGrip: "hold", elbows: { left: "out", right: "out" }, headTilt: 0.04, seated: false },
-  suling: { axis: (m, l) => axisFrom(m, rotate(pt(0.3, 1), -l * 0.28), 0.8, 1.35), left: [9, -1.6], right: [19, -1.6], leftGrip: "hold", rightGrip: "hold", elbows: { left: "out", right: "out" }, headTilt: 0.06, seated: false },
-  shakuhachi: { axis: (m, l) => axisFrom(m, rotate(pt(0.28, 1), -l * 0.25), 0.8, 1.25), left: [10, -2], right: [21, -2], leftGrip: "hold", rightGrip: "hold", elbows: { left: "out", right: "out" }, headTilt: 0.08, seated: true },
+  oboe: { axis: (m, l) => axisFrom(m, rotate(pt(0.2, 1), -l * 0.25), 0.72), left: [12, 0], right: [24, 0], wrap: { left: 1, right: -1 }, elbows: { left: "down", right: "out" }, headTilt: 0.04, seated: true },
+  clarinet: { axis: (m, l) => axisFrom(m, rotate(pt(0.18, 1), -l * 0.25), 0.72), left: [13, 0], right: [25, 0], wrap: { left: 1, right: -1 }, elbows: { left: "down", right: "out" }, headTilt: 0.04, seated: true },
+  sopranoSax: { axis: (m, l) => axisFrom(m, rotate(pt(0.22, 1), -l * 0.3), 0.74), left: [10, 0], right: [24, 0], wrap: { left: 1, right: -1 }, elbows: { left: "down", right: "out" }, headTilt: 0.04, seated: false },
+  suling: { axis: (m, l) => axisFrom(m, rotate(pt(0.3, 1), -l * 0.28), 0.8, 1.35), left: [9, 0], right: [20, 0], wrap: { left: 1, right: -1 }, elbows: { left: "down", right: "out" }, headTilt: 0.06, seated: false },
+  shakuhachi: { axis: (m, l) => axisFrom(m, rotate(pt(0.28, 1), -l * 0.25), 0.8, 1.25), left: [10, 0], right: [21, 0], wrap: { left: 1, right: -1 }, elbows: { left: "down", right: "out" }, headTilt: 0.08, seated: true },
   // The saxophone hangs from its strap down the player's right side.
-  sax: { axis: (m, l) => axisFrom(m, rotate(pt(-0.42, 1), -l * 0.2), 0.92, 1.25), left: [16, -1], right: [30, -1.6], leftGrip: "hold", rightGrip: "hold", elbows: { left: "out", right: "out" }, headTilt: 0, seated: false },
-  tenorSax: { axis: (m, l) => axisFrom(m, rotate(pt(-0.42, 1), -l * 0.2), 0.92, 1.4), left: [16, -1], right: [30, -1.6], leftGrip: "hold", rightGrip: "hold", elbows: { left: "out", right: "out" }, headTilt: 0, seated: false },
+  sax: { axis: (m, l) => axisFrom(m, rotate(pt(-0.42, 1), -l * 0.2), 0.92, 1.25), left: [16, 0], right: [30, 0], wrap: { left: 1, right: -1 }, elbows: { left: "out", right: "out" }, headTilt: 0, seated: false },
+  tenorSax: { axis: (m, l) => axisFrom(m, rotate(pt(-0.42, 1), -l * 0.2), 0.92, 1.4), left: [16, 0], right: [30, 0], wrap: { left: 1, right: -1 }, elbows: { left: "out", right: "out" }, headTilt: 0, seated: false },
   // The bassoon crosses the body, its bocal reaching back to the lips.
-  bassoon: { axis: (m) => axisFrom(add(m, pt(-10, 34)), pt(0.42, -1), 1), left: [30, -2.6], right: [8, 2.6], leftGrip: "hold", rightGrip: "hold", elbows: { left: "out", right: "down" }, headTilt: 0.05, seated: true },
+  bassoon: { axis: (m) => axisFrom(add(m, pt(-10, 34)), pt(0.42, -1), 1), left: [30, 0], right: [8, 0], wrap: { left: -1, right: 1 }, elbows: { left: "out", right: "down" }, headTilt: 0.05, seated: true },
   // Brass points out at the audience; a loud note lifts the bell.
-  trumpet: { axis: (m, l) => axisFrom(m, rotate(pt(1, 0.12), -l * 0.22), 0.72, 1.3), left: [14, 3.2], right: [12, -1.8], leftGrip: "fist", rightGrip: "point", elbows: { left: "down", right: "down" }, headTilt: 0, seated: true },
-  cornet: { axis: (m, l) => axisFrom(m, rotate(pt(1, 0.14), -l * 0.22), 0.72, 1.1), left: [13, 3.2], right: [11, -1.8], leftGrip: "fist", rightGrip: "point", elbows: { left: "down", right: "down" }, headTilt: 0, seated: true },
-  trombone: { axis: (m, l) => axisFrom(m, rotate(pt(1, 0.32), -l * 0.18), 0.66), left: [6, -3], right: [22, 2.4], leftGrip: "fist", rightGrip: "pinch", elbows: { left: "down", right: "down" }, headTilt: 0, seated: true },
+  trumpet: { axis: (m, l) => axisFrom(m, rotate(pt(1, 0.12), -l * 0.22), 0.5, 1.3), left: [14, 0], right: [12.2, -2], wrap: { left: -1, right: 1 }, elbows: { left: "down", right: "down" }, headTilt: 0, seated: true },
+  cornet: { axis: (m, l) => axisFrom(m, rotate(pt(1, 0.14), -l * 0.22), 0.5, 1.1), left: [13, 0], right: [11.2, -2], wrap: { left: -1, right: 1 }, elbows: { left: "down", right: "down" }, headTilt: 0, seated: true },
+  trombone: { axis: (m, l) => axisFrom(m, rotate(pt(1, 0.32), -l * 0.18), 0.66), left: [6, -3], right: [21, 0], wrap: { left: -1, right: -1 }, elbows: { left: "down", right: "down" }, headTilt: 0, seated: true },
   // The horn rests on the right thigh, the right hand in its bell.
-  horn: { axis: (m) => axisFrom(m, pt(-0.55, 1), 1), left: [12, 3.5], right: [26, -9], leftGrip: "hold", rightGrip: "flat", elbows: { left: "down", right: "out" }, headTilt: 0.04, seated: true },
-  // Tuba and euphonium stand in the lap, bell up.
-  tuba: { axis: (m) => axisFrom(add(m, pt(-4, 52)), pt(0.06, -1), 1, 1.3), left: [24, 9], right: [30, -4], leftGrip: "hold", rightGrip: "point", elbows: { left: "out", right: "out" }, headTilt: 0, seated: true },
-  euphonium: { axis: (m) => axisFrom(add(m, pt(-3, 42)), pt(0.06, -1), 1, 1), left: [22, 8], right: [26, -4], leftGrip: "hold", rightGrip: "point", elbows: { left: "out", right: "out" }, headTilt: 0, seated: true },
+  horn: { axis: (m) => axisFrom(m, pt(-0.55, 1), 1), left: [12, 3.5], right: [26, -9], wrap: { left: 1, right: 1 }, elbows: { left: "down", right: "out" }, headTilt: 0.04, seated: true },
+  // Tuba and euphonium stand in the lap on the player's right, bell up beside the head rather than over the face.
+  tuba: { axis: (m) => axisFrom(add(m, pt(-22, 50)), pt(0.06, -1), 1, 1.15), left: [22, 4], right: [28.4, -7.4], wrap: { left: -1, right: 1 }, elbows: { left: "out", right: "out" }, headTilt: 0, seated: true },
+  euphonium: { axis: (m) => axisFrom(add(m, pt(-18, 42)), pt(0.06, -1), 1, 1), left: [20, 4], right: [28.4, -7.4], wrap: { left: -1, right: 1 }, elbows: { left: "out", right: "out" }, headTilt: 0, seated: true },
 };
 
 /** Draws an instrument along its frame, showing the fingering for `pitch` (closed holes, pressed valves). */
-function drawWind(p: Painter, kind: WindKind, f: Axis, pitch: number | undefined, skin: string) {
+function drawWind(p: Painter, kind: WindKind, f: Axis, pitch: number | undefined, skin: string, lips: Pt) {
   const holes = pitch === undefined ? 0 : closedHoles(pitch);
   switch (kind) {
     case "flute":
@@ -180,7 +181,7 @@ function drawWind(p: Painter, kind: WindKind, f: Axis, pitch: number | undefined
       p.part(profile(f, [[-2, 2.2], [40, 2], [60, 1.8], [64, 2.3]]), MAPLE);
       p.part(tube(f, 60, 64, 2.5), "#f2ece0", { inkScale: 0.6 });
       const top = along(f, 30, -1);
-      p.line(curve([top, along(f, 34, -6), add(top, pt(-4, -18))]), SILVER_DARK, 0.9);
+      p.line(curve([top, along(f, 34, -6), lips]), SILVER_DARK, 0.9);
       for (let i = 0; i < 6; i++) {
         const c = along(f, 10 + i * 4, 0);
         p.part(ellipse(c.x, c.y, 0.9, 0.8), i < holes ? skin : "#2a1408", { rim: false, inkScale: 0.4 });
@@ -205,8 +206,7 @@ function drawWind(p: Painter, kind: WindKind, f: Axis, pitch: number | undefined
       break;
     }
     case "trombone": {
-      const position = pitch === undefined ? 1 : slidePosition(pitch);
-      const out = (position - 1) * 4.2;
+      const out = slideOut(pitch);
       // The slide: two long tubes and the crook at the end, pushed out for low positions.
       for (const v of [-1.2, 1.2]) p.part(tube({ ...f, o: along(f, 0, v) }, 2, 26 + out, 0.5), BRASS, { inkScale: 0.7 });
       p.line(curve([along(f, 26 + out, -1.2), along(f, 28 + out, 0), along(f, 26 + out, 1.2)]), BRASS, 1);
@@ -242,11 +242,56 @@ function drawWind(p: Painter, kind: WindKind, f: Axis, pitch: number | undefined
         const k = along(f, 26 + v * 2.4, -7.4);
         p.part(ellipse(k.x, k.y, 1.2, 0.8), down.includes(v) ? BRASS_LIT : SILVER, { rim: false, inkScale: 0.5 });
       }
-      p.line(curve([along(f, 30, -5), along(f, 38, -12), along(f, 44, -14)]), BRASS, 1.4);
+      // The leadpipe runs up from the valves and across to the lips.
+      p.line(curve([along(f, 30, -5), along(f, 38, -10), lips]), BRASS, 1.4);
       break;
     }
   }
 }
+
+const REPORTED_HOLD: Record<WindKind, ReportedHold> = {
+  flute: REPORTED.flute,
+  piccolo: REPORTED.flute,
+  fife: REPORTED.flute,
+  suling: REPORTED.flute,
+  shakuhachi: REPORTED.flute,
+  oboe: REPORTED.reed,
+  clarinet: REPORTED.reed,
+  bassoon: REPORTED.reed,
+  sax: REPORTED.reed,
+  tenorSax: REPORTED.reed,
+  sopranoSax: REPORTED.reed,
+  trumpet: REPORTED.brass,
+  cornet: REPORTED.brass,
+  trombone: REPORTED.brass,
+  horn: REPORTED.brass,
+  tuba: REPORTED.tuba,
+  euphonium: REPORTED.tuba,
+};
+
+/** Where a hand's fingertips sit on the instrument; the horn's right palm goes inside its bell, the trombone's right hand rides the slide. */
+function fingersOf(kind: WindKind, f: Axis, side: "left" | "right", [u, v]: [number, number], pitch: number | undefined): Pt {
+  if (kind === "horn" && side === "right") return along({ ...f, o: along(f, 16, -4), ax: rotate(f.ax, -0.8) }, 13);
+  if (kind === "horn" && side === "left") return add(along(f, 14, 0), pt(-1.6, -7.6));
+  if (kind === "trombone" && side === "right") return along(f, u + slideOut(pitch), v);
+  return along(f, u, v);
+}
+
+/**
+ * The upper hand's fingers on an instrument held down from the lips: across
+ * it and on down it, since the hand sits so close under the chin that a
+ * wrist couldn't turn it straight across.
+ */
+function fingerAngle(f: Axis, wrap: 1 | -1) {
+  const vertical = Math.abs(f.ax.y) > 0.8;
+  return vertical ? Math.atan2(f.ax.y + f.ay.y * wrap, f.ax.x + f.ay.x * wrap) : acrossAngle(f, wrap);
+}
+
+/** How far the trombone's slide is pushed out for a pitch. */
+const slideOut = (pitch: number | undefined) => ((pitch === undefined ? 1 : slidePosition(pitch)) - 1) * 4.2;
+
+/** The bassoon's bocal and the tuba's leadpipe bend to wherever the lips are; every other mouthpiece is the frame's origin. */
+const reachesLips = (kind: WindKind) => kind === "bassoon" || kind === "tuba" || kind === "euphonium";
 
 /** A wind or brass player, seated in an orchestra or standing in a band. */
 export class WindPlayer implements Player {
@@ -272,7 +317,7 @@ export class WindPlayer implements Player {
     this.lane = cues.lane;
     this.kind = options.kind ?? windKind(cues.track);
     this.hold = { ...HOLDS[this.kind], seated: options.standing === undefined ? HOLDS[this.kind].seated : !options.standing };
-    this.floor = this.hold.seated ? SEATED_FLOOR : 37.5;
+    this.floor = this.hold.seated ? SEATED_FLOOR : STANDING_FLOOR;
     this.box = { x0: -32, y0: this.hold.seated ? -82 : -82, x1: 34, y1: this.floor };
   }
 
@@ -293,14 +338,18 @@ export class WindPlayer implements Player {
     const brass = ["trumpet", "cornet", "trombone", "horn", "tuba", "euphonium"].includes(this.kind);
     const lift = (brass ? Math.max(0, loud - 0.7) * 1.6 : 0) - away * 0.5;
     const hold = this.hold;
-    const legs: Pose["legs"] = hold.seated ? seatedLegs(this.seat.face) : { left: { foot: pt(9, 37), toe: 0.3 }, right: { foot: pt(-9, 37), toe: -0.3 } };
     const groove = !hold.seated && playing ? Math.abs(Math.sin(beat * Math.PI)) : 0;
     const longNote = sounding && sounding.end - sounding.t > 0.6;
     // Flutes turn towards the side they play to, brass towards where the bell points, so the arms don't hide the face.
-    const turn = ["flute", "piccolo", "fife"].includes(this.kind) ? -0.45 : ["trumpet", "cornet", "trombone"].includes(this.kind) ? 0.4 : 0;
+    const turn = ["flute", "piccolo", "fife"].includes(this.kind) ? -0.45 : ["trumpet", "cornet", "trombone"].includes(this.kind) ? 0.6 : 0;
+    // Trumpets and trombones play side on, whatever the seat, so the arm on the valves or the slide never crosses the chest.
+    const sideOn = ["trumpet", "cornet", "trombone"].includes(this.kind);
+    const face = clamp(sideOn ? Math.max(0.5, this.seat.face + turn) : this.seat.face + turn, -0.8, 0.8);
+    // A seated player turns on the chair as a whole, so the knees point the way the body does.
+    const legs: Pose["legs"] = hold.seated ? seatedLegs(face) : { left: { foot: pt(9, 37), toe: 0.3 }, right: { foot: pt(-9, 37), toe: -0.3 } };
     const base: Pose = {
       lean: (hold.seated ? -0.02 : 0) + (longNote && !brass ? -0.05 : 0) + Math.sin(wall * 0.6 + ph * 3) * 0.015,
-      face: clamp(this.seat.face + turn, -0.8, 0.8),
+      face,
       pelvis: pt(0, -groove * 0.8),
       head: {
         tilt: hold.headTilt + (brass ? -lift * 0.1 : 0),
@@ -317,28 +366,36 @@ export class WindPlayer implements Player {
     const mouth = fig.mouth();
     const lowered = away ? add(mouth, pt(0, 9)) : mouth;
     const f = hold.axis(lowered, lift);
-    const leftHand = along(f, hold.left[0], hold.left[1]);
-    const rightHand = along(f, hold.right[0], hold.right[1]);
+    const pitch = sounding?.pitch ?? (playing && next ? next.pitch : undefined);
+    const leftHand = fingersOf(this.kind, f, "left", hold.left, pitch);
+    const rightHand = fingersOf(this.kind, f, "right", hold.right, pitch);
+    const palmInBell = this.kind === "horn";
     fig.set(
       {
         ...base,
         arms: {
-          left: { hand: leftHand, elbow: hold.elbows.left, grip: hold.leftGrip },
-          right: { hand: rightHand, elbow: hold.elbows.right, grip: hold.rightGrip },
+          left: { hand: leftHand, reachWith: "tips", elbow: hold.elbows.left, grip: "fret", angle: fingerAngle(f, hold.wrap.left) },
+          right: palmInBell ? { hand: rightHand, reachWith: "palm", elbow: hold.elbows.right, grip: "flat" } : { hand: rightHand, reachWith: "tips", elbow: hold.elbows.right, grip: "fret", angle: acrossAngle(f, hold.wrap.right) },
         },
       },
       frame.reduced,
     );
+    held(fig, REPORTED_HOLD[this.kind]);
+    const lips = reachesLips(this.kind) ? fig.mouth() : along(f, 0);
+    if (!away) fig.lips("mouthpiece", lips);
+    fig.touch("left", "keys", leftHand, { out: 6, tolerance: 4 });
+    fig.touch("right", palmInBell ? "bell" : "keys", rightHand, { out: palmInBell ? 3.4 : 6, tolerance: 4 });
     if (hold.seated) this.chair(p);
     fig.legs();
     fig.torso();
     fig.head();
-    // Arms, then the instrument over the forearms, then the hands holding it.
-    fig.arm("left", { hand: false });
-    fig.arm("right", { hand: false });
-    drawWind(p, this.kind, f, sounding?.pitch ?? (playing && next ? next.pitch : undefined), this.look.skin);
-    fig.hand("left");
-    fig.hand("right");
+    // Arms and palms, then the instrument, then the fingertips on its keys.
+    fig.arm("left");
+    fig.arm("right");
+    drew(fig, "instrument");
+    drawWind(p, this.kind, f, pitch, this.look.skin, lips);
+    fig.fingers("left");
+    if (!palmInBell) fig.fingers("right");
   }
 
   private chair(p: Painter) {

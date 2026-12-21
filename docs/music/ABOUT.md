@@ -17,7 +17,6 @@ There is nothing to win. You poke at it: mute the violins and play the melody yo
 - **A band you can mix and a piano you can play,** with MIDI and WAV downloads of whatever you make.
 - **PC Speaker ’81,** the original beep rebuilt from the program's own pitch maths and timing.
 - **Three tunes from the GW-BASIC years:** the galop from Rossini's *William Tell* overture (**M**), the Minuet in G (**N**) and the Musette in D (**P**), each in every style, at the 1981 length and in full, with an Original Score of its own: Rossini's orchestra for the trumpet call and the first galop, and a harpsichordist for the two Notebook pieces.
-- **The listings:** the three BASIC programs those tunes came from, played the way they ran: their own title screens, their own `PLAY` strings and their own mistakes, through a model of GW-BASIC's music statement and the PC speaker.
 
 The full list, and the reasons, are in [CHANGES-FROM-ORIGINAL.md](CHANGES-FROM-ORIGINAL.md).
 
@@ -126,13 +125,13 @@ Four tunes are not from MUSIC.BAS. They have letters after the eleven, so A to K
 | Key | Tune | Honest credit | Where it came from |
 |---|---|---|---|
 | L | Sirih Kuning | Betawi folk song, traditional | A Jakarta wedding song, added in prompt 12 |
-| M | William Tell Overture (Finale) | Gioachino Rossini, 1829 | The galop that ends the overture to his last opera, *Guillaume Tell*. Cartoons, westerns and a masked rider of the radio years made it everyone's galloping-horses music. Played by `WMTELL.BAS` |
-| N | Minuet in G | Christian Petzold, about 1725 | The first "Bach" nearly every piano pupil learns, from the 1725 Notebook for Anna Magdalena Bach. In the 1970s scholars found it was by Petzold, an organist in Dresden; it is now catalogued as BWV Anh. 114, in the appendix of doubtful works. Played by `MENUET.BAS` and `MAGDALEN.BAS`, both crediting Bach |
-| P | Musette in D | Anonymous, Notebook for Anna Magdalena Bach, 1725 | A musette is a small French bagpipe; the piece imitates its drone in the left hand. BWV Anh. 126, composer unknown. Played by `MAGDALEN.BAS`, which credits Bach |
+| M | William Tell Overture (Finale) | Gioachino Rossini, 1829 | The galop that ends the overture to his last opera, *Guillaume Tell*. Cartoons, westerns and a masked rider of the radio years made it everyone's galloping-horses music. Suggested by `WMTELL.BAS` |
+| N | Minuet in G | Christian Petzold, about 1725 | The first "Bach" nearly every piano pupil learns, from the 1725 Notebook for Anna Magdalena Bach. In the 1970s scholars found it was by Petzold, an organist in Dresden; it is now catalogued as BWV Anh. 114, in the appendix of doubtful works. Suggested by `MENUET.BAS` and `MAGDALEN.BAS`, both crediting Bach |
+| P | Musette in D | Anonymous, Notebook for Anna Magdalena Bach, 1725 | A musette is a small French bagpipe; the piece imitates its drone in the left hand. BWV Anh. 126, composer unknown. Suggested by `MAGDALEN.BAS`, which credits Bach |
 
-### The three listings
 
-Three short programs from the GW-BASIC years are nothing but music: `WMTELL.BAS` (the William Tell finale in a hundred `PLAY` strings, its title box spelling it "Ovature"), `MAGDALEN.BAS` (the Musette and then the Minuet, "by J. S. Bach") and `MENUET.BAS` (the Minuet's first eight bars, from a 1990s Q-Basic program book, converted to GW-BASIC in 2005). Bop Box gives them a small home of their own, *The listings*, where each plays exactly as it ran. Who wrote them, what they play and every quirk are in [ORIGINAL-ARCHITECTURE.md](ORIGINAL-ARCHITECTURE.md#the-three-listings).
+
+Three short GW-BASIC programs that are nothing but music (`WMTELL.BAS`, `MAGDALEN.BAS` and `MENUET.BAS`) suggested the tunes on **M**, **N** and **P**. Who wrote them and what they credit are in [ORIGINAL-ARCHITECTURE.md](ORIGINAL-ARCHITECTURE.md#where-the-three-later-tunes-came-from).
 
 - **Boilerplate shared with its siblings.** The opening statement `DEF SEG: POKE 106,0` and the boxed "IBM / Personal Computer" title screen appear in almost every IBM sample program of 1981. In IBM's own `SAMPLES` listing, the POKE carries the comment "CLEAR KYBD BUFFER".
 - **It leaves a mess behind.** Run on its own and exited with Esc, MUSIC leaves BASIC in 40-column mode with the function-key line switched off.

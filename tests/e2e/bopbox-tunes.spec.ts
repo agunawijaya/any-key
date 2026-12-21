@@ -4,11 +4,11 @@ import { expect, test, type Page } from "@playwright/test";
 import { open, quietKeyring, seed } from "./helpers";
 
 /*
- * The three tunes from the GW-BASIC listings (M, N, P), their Original
- * Scores and The listings themselves. The screenshot tests save every new
- * tune in three styles, by day and by night, plus the harpsichordist in the
- * Live view and each listing's screen, in test-results/bopbox-shots (outside
- * the config's output folder, which Playwright empties at every run).
+ * The three tunes from the GW-BASIC programs (M, N, P) and their Original
+ * Scores. The screenshot tests save every new tune in three styles, by day
+ * and by night, plus the harpsichordist in the Live view, in
+ * test-results/bopbox-shots (outside the config's output folder, which
+ * Playwright empties at every run).
  */
 
 const SHOTS = join(__dirname, "..", "..", "test-results", "bopbox-shots");
@@ -30,7 +30,7 @@ test.beforeEach(async ({ page }) => {
   await seed(page);
 });
 
-test("M, N and P pick the three listing tunes, and O still switches the length", async ({ page }) => {
+test("M, N and P pick the three GW-BASIC tunes, and O still switches the length", async ({ page }) => {
   await open(page, "/music");
   await page.locator("body").click({ position: { x: 5, y: 400 } });
   for (const tune of TUNES) {
@@ -52,22 +52,8 @@ test("the Original Score of the Minuet seats one harpsichordist in the Live view
   await expect(page.locator("button[aria-label='Mute Harpsichord']")).toHaveCount(1);
 });
 
-test("a listing shows its own screen and the PLAY string that is sounding, and Back returns to the band", async ({ page }) => {
-  await open(page, "/music");
-  await page.getByRole("button", { name: /^WMTELL\.BAS/ }).click();
-  await expect(title(page)).toHaveText("WMTELL.BAS");
-  await expect(page.getByRole("img", { name: /The William Tell Ovature/ })).toBeVisible();
-  await expect(page.getByText(/^DATA, line 140$/)).toBeVisible();
-  // The PC speaker needs no sound bank: the listing plays at once, and the readout moves on.
-  await page.getByRole("button", { name: "Play" }).click();
-  await expect(page.getByText(/^DATA, line 1[5-9]0$/)).toBeVisible({ timeout: 15_000 });
-  await page.getByRole("button", { name: "Pause" }).click();
-  await page.getByRole("button", { name: "← Back to the band" }).click();
-  await expect(page.getByRole("tab", { name: "Sheet music" })).toBeVisible();
-});
-
 for (const theme of ["light", "dark"] as const) {
-  test(`screenshots: the three tunes in the Original Score, PC Speaker ’81 and a band style, and the listings, ${theme}`, async ({ browser }) => {
+  test(`screenshots: the three tunes in the Original Score, PC Speaker ’81 and a band style, ${theme}`, async ({ browser }) => {
     test.setTimeout(240_000);
     mkdirSync(SHOTS, { recursive: true });
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, reducedMotion: "reduce" });
@@ -92,12 +78,6 @@ for (const theme of ["light", "dark"] as const) {
     await page.getByRole("tab", { name: "Live" }).click();
     await page.waitForTimeout(800);
     await page.screenshot({ path: join(SHOTS, `harpsichordist-${theme}.png`) });
-    for (const file of ["WMTELL.BAS", "MAGDALEN.BAS", "MENUET.BAS"]) {
-      await page.getByRole("button", { name: new RegExp(`^${file.replace(".", "\\.")}`) }).click();
-      await expect(title(page)).toHaveText(file);
-      await page.waitForTimeout(400);
-      await page.screenshot({ path: join(SHOTS, `listing-${file.split(".")[0].toLowerCase()}-${theme}.png`) });
-    }
     await context.close();
   });
 }

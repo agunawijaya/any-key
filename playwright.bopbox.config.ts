@@ -10,7 +10,7 @@ const url = process.env.BOPBOX_E2E_URL;
 
 export default defineConfig({
   testDir: "tests/e2e",
-  // The Live view, the tunes from the GW-BASIC listings and The listings, and the Story.
+  // The Live view, the tunes from the GW-BASIC programs, and the Story.
   testMatch: ["bopbox-live.spec.ts", "bopbox-tunes.spec.ts", "story.spec.ts"],
   timeout: 120_000,
   expect: { timeout: 15_000 },

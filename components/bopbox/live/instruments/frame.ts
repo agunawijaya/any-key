@@ -1,4 +1,4 @@
-import { add, blob, capsule, ellipse, norm, perp, scale, type Pt } from "../paint";
+import { add, blob, capsule, ellipse, norm, perp, scale, sub, type Pt } from "../paint";
 
 /*
  * A local frame along an instrument: u runs along its length (a flute from
@@ -14,6 +14,22 @@ export function axisFrom(o: Pt, direction: Pt, fs = 1, size = 1): Axis {
 }
 
 export const along = (f: Axis, u: number, v = 0): Pt => add(f.o, add(scale(f.ax, u * f.fs * f.size), scale(f.ay, v * f.size)));
+
+/**
+ * The angle of a hand pointing across the axis, towards +v (1) or -v (-1):
+ * a palm behind a neck with its fingers wrapping round to the front.
+ */
+export const acrossAngle = (f: Axis, towards: 1 | -1) => Math.atan2(f.ay.y * towards, f.ay.x * towards);
+
+/**
+ * A fretting hand's angle: across the neck, but leaning the way the arm
+ * reaches from the shoulder, so a fret close under the shoulder is met from
+ * the side rather than by a hand folded back on its forearm.
+ */
+export function wrapAngle(f: Axis, towards: 1 | -1, shoulder: Pt, at: Pt) {
+  const reach = norm(sub(at, shoulder));
+  return Math.atan2(f.ay.y * towards + reach.y, f.ay.x * towards + reach.x);
+}
 
 /** A tube from u0 to u1, its radius changing from r0 to r1. */
 export const tube = (f: Axis, u0: number, u1: number, r0: number, r1 = r0) => capsule(along(f, u0), along(f, u1), r0 * f.size, r1 * f.size);

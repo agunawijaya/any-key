@@ -148,21 +148,7 @@ The shading and rim passes (a clip per painted part) are what a software rendere
 
 Every scene was drawn in the lab at the studio's size in both themes and critiqued round by round before it reached the studio. Stage one (the hero frames, approved by the owner on 10 October 2026) settled the look: the solo piano seen from above with the lid off (the only angle where both hands and the right keys show), seated players turned in towards a conductor, the violin's bow below the chin, a freeze with the head near the floor rather than floating, a DJ framed by the LED wall, a robot close enough to read, the rooftop's awning above the sitter's head. Stage two filled every band and found the rest: back rows hidden behind front rows (higher risers, staggered and wider back lines), a front row too wide in the big orchestras (sections give up players), flutists' and trumpeters' arms across their faces (they turn towards their instrument), a ukulele-sized guitar, a saxophone hidden by the forearms (instruments are now drawn over the arms and under the hands), three identical "Mute" buttons for one section (one per part now), and an E2 that had crept into the trombone's harmonic series.
 
-## Three tunes from GW-BASIC listings (prompt 13, 20 December 2026)
-
-### Verified facts about the listings
-
-Read in the listings outside the repo (`../src`) and in Microsoft's 1983 GW-BASIC source (`GWSTS.ASM`, `MACLNG.ASM`); *calculated* means worked out with Bop Box's interpreter, which follows that source.
-
-1. `WMTELL.BAS` plays `MBL16T155` and then exactly 100 `DATA` strings (lines 140–1130); `MAGDALEN.BAS` plays 37 `PLAY` statements, the Musette (`G$`–`L$`) before the Minuet (`A$`–`F$`, `C1$`); `MENUET.BAS` plays `T180 L8 O3 MN` and eight `MEASURE$` strings. *Read.*
-2. GW-BASIC times notes in units of 1/400 s: 96000 ÷ (tempo × length), rounded down; each dot multiplies by 3/2, rounded down; MN keeps (units × 7) >> 3 and rests units >> 3, MS keeps (units × 3) >> 2 and rests units >> 2. *Read* in `GWSTS.ASM`.
-3. Its pitch table is the top octave in whole hertz (C 4186 … B 7902) shifted right by 6 − octave with the last bit rounded up: octave 2's A is 440 Hz, octave 3's C 523 Hz, octave 4's C 1047 Hz. PC-BASIC's table agrees (440 × 2^((i − 33)/12)). *Read*; the manual's "middle C is at the beginning of octave 3" is an octave off.
-4. `C-`, `B#`, `E#` and `F-` are illegal function calls (`NOTXLT` marks them 255). *Read.* All three listings avoid them; `WMTELL.BAS` writes its B-sharps as `C` one octave too low, `MAGDALEN.BAS` never needs one.
-5. Lengths, as run: `WMTELL.BAS` 188.02 s, 1,409 notes, B2–B6, "Ok" at 183.81 s; `MAGDALEN.BAS` 132.06 s, 421 notes, A3–B5, "Ok" at 126.80 s, the Minuet starting at 50.64 s; `MENUET.BAS` 7.94 s, 32 notes, F♯5–G6. *Calculated.*
-6. `MAGDALEN.BAS`'s line 290 makes `D$` end in `G..... ` (five dots): the last note sounds 531 units, 1.33 s, with no rest after it. *Calculated.*
-7. `MENUET.BAS` plays the written D5 as `O4 D`, D6 (MIDI 86); `MAGDALEN.BAS` plays the same note as `O3 D`, D5. *Calculated.*
-8. `WMTELL.BAS`'s title box: top edge and title at row 11 and 12, column 28; the bottom edge at row 14, column 1, after `PRINT TAB(28)` ends row 13. *Read.*
-9. `MAGDALEN.BAS` centres its lines at 40 − LEN ÷ 2: columns 25.5, 30 and 33.5, which `LOCATE` takes as 26, 30 and 34 (rounding the halves up, as Microsoft BASIC's integer conversion does). *Read*; the rounding is from the manual.
+## Three tunes from GW-BASIC programs (prompt 13, 20 December 2026)
 
 ### Where the three tunes were read from
 
@@ -172,7 +158,7 @@ Read in the listings outside the repo (`../src`) and in Microsoft's 1983 GW-BASI
 | Minuet in G (N) | The Bach-Gesellschaft text as typeset by the Mutopia Project (LilyPond and MIDI, read for pitches) | Both hands, with the mordents as three quick notes and the grace note before bar 8 as a short appoggiatura | Public domain |
 | Musette in D (P) | The same, Mutopia's Bach-Gesellschaft edition | Both hands as printed | Public domain |
 
-The listings were used only to choose the stretches and to check notes: `MENUET.BAS`'s eight bars (1–6, 15–16) are the Minuet's 1981 length, and `WMTELL.BAS` confirmed the finale's tune wherever it follows the score. Orchestral transpositions: trumpets in E up a major third, horns in E down a minor sixth, horns in G down a fourth, clarinets in A down a minor third, cor anglais down a fifth, piccolo up an octave, basses down an octave.
+The programs were used only to choose the stretches and to check notes: `MENUET.BAS`'s eight bars (1–6, 15–16) are the Minuet's 1981 length, and `WMTELL.BAS` confirmed the finale's tune wherever it follows the score. Orchestral transpositions: trumpets in E up a major third, horns in E down a minor sixth, horns in G down a fourth, clarinets in A down a minor third, cor anglais down a fifth, piccolo up an octave, basses down an octave.
 
 ### `npm run check:music` for the three tunes, 20 December 2026
 
@@ -203,7 +189,7 @@ The sound bank was rebuilt from MuseScore General with `scripts/build-soundfont.
 
 ### Screenshots
 
-`tests/e2e/bopbox-tunes.spec.ts` shoots each new tune in the Original Score, PC Speaker ’81 and one band style (Reggae, Keroncong, Jazz), the harpsichordist in the Live view and the three listings, at 1280 × 720 in both themes; the shots of 20 December 2026 are in `docs/music/media/tunes/`. Two rounds of review fixed a harpsichordist whose head was cut off in the short laptop view (the music room now leaves headroom and seats the player smaller) and an 80-column screen too small to read in that view (it now shows the printed band of rows at full width when a column would be under 7 px).
+`tests/e2e/bopbox-tunes.spec.ts` shoots each new tune in the Original Score, PC Speaker ’81 and one band style (Reggae, Keroncong, Jazz), the harpsichordist in the Live view, at 1280 × 720 in both themes; the shots of 20 December 2026 are in `docs/music/media/tunes/`. Two rounds of review fixed a harpsichordist whose head was cut off in the short laptop view (the music room now leaves headroom and seats the player smaller) and an 80-column screen too small to read in that view (it now shows the printed band of rows at full width when a column would be under 7 px).
 
 ### 3/4 and the styles
 
@@ -220,9 +206,9 @@ The Minuet is the collection's second 3/4 tune after the Blue Danube. Every styl
 | `scripts/render-check.mts` | Every SoundFont style makes sound and doesn't clip, with every preset present | Peak between 0.02 and 0.99 over the first 8 s | Yes: exit 1 |
 | `tests/unit/migration.test.ts` | A version-1 save under `anykey.bopbox.v1` becomes `{ version: "full" }` with empty lists | Exact | Yes |
 | `tests/unit/manifest.test.ts` | Six to nine achievements, unique ids, known tiers, an emblem path | Exact | Yes |
-| `tests/unit/bopbox-play.test.ts` | GW-BASIC's `PLAY`: pitch table and rounding, sharps and flats and the illegal ones, lengths, dots, MN/ML/MS, pauses, ranges, state carried between strings; the three listings run, with their known lengths, first and last notes | Exact (units), 1e-6 s | Yes |
+| `tests/unit/bopbox-play.test.ts` | GW-BASIC's `PLAY`: pitch table and rounding, sharps and flats and the illegal ones, lengths, dots, MN/ML/MS, pauses, ranges, state carried between strings | Exact (units), 1e-6 s | Yes |
 | `tests/unit/bopbox-tunes.test.ts` | The letters (A–L unchanged, M N P new), the three tunes' bars, meters, tempos and keys, the Minuet's stitched 1981 bars, the Original Score entries, Whole Jukebox on A–L and Not Actually Bach on M, N, P | Exact | Yes |
-| `tests/e2e/bopbox-tunes.spec.ts` | M, N, P pick the tunes and O still switches length; the Minuet's Original Score seats one harpsichordist; a listing shows its screen and the sounding `PLAY` string, plays without the sound bank and returns to the band; screenshots of each tune in three styles and of the listings, light and dark | | Yes |
+| `tests/e2e/bopbox-tunes.spec.ts` | M, N, P pick the tunes and O still switches length; the Minuet's Original Score seats one harpsichordist; screenshots of each tune in three styles, light and dark | | Yes |
 | `tests/e2e/keyring.spec.ts` | Pressing 9 and Play unlocks First Note and Beep Beep, with toasts | | Yes |
 | `tests/e2e/navigation.spec.ts` | K picks a tune and stays on `/music`; `?` opens and Esc closes the shortcuts | | Yes |
 | `tests/e2e/first-visit.spec.ts` | The first-visit hint says Esc goes back to the Hall | | Yes |
@@ -240,8 +226,7 @@ Not locked by anything: the 1981 Hip-hop and Original Score arrangements, every 
 4. **What does `POKE 106,0` do under GW-BASIC?** Unverified; reading the GW-BASIC data-segment layout would settle it.
 5. **Version 1.00's leftover tune tails.** That a longer tune's tail stayed in memory after `CHAIN MERGE` is inferred from the manual, not observed. Running 1.00 in PCjs would settle it.
 6. **Should PC Speaker ’81 follow the 1981 timing more closely?** Humoresque at six ticks a beat, and Blue Danube, Sakura and Mozart excerpts closer to the 1981 note counts, would bring the four outliers nearer. It means re-transcribing four excerpts in our own notation, and new fingerprints. A decision for the owner.
-8. **The listings on real hardware.** GW-BASIC's released source stops at the machine's sound driver. Bop Box plays each length to the 1/400 s and takes the timer's whole-number divisor from ROM BASIC; a real PC ran the queue from a timer sped up four times (about 13.7 ms a step), and GW-BASIC has been measured about 3 % slower than its manual. A recording of the three listings on a real PC, or on a cycle-accurate emulator, would settle it.
-9. **Rossini's orchestration after bar 259.** The Original Score has every part only for the trumpet call and the galop's first statement; the rest of the finale is our setting for his orchestra. Reading the other 219 bars of Wilkinson's score part by part would complete it.
+8. **Rossini's orchestration after bar 259.** The Original Score has every part only for the trumpet call and the galop's first statement; the rest of the finale is our setting for his orchestra. Reading the other 219 bars of Wilkinson's score part by part would complete it.
 10. **The Musette's da capo.** The Bach-Gesellschaft text has a fermata at the end of the first half and none at the end of the second, which ends in A major; we take the fermata as the *Fine* of a da capo, as performers do. The manuscript would settle whether the copyist wrote it out.
 11. **Listening.** Every style was built and checked for notes on the three new tunes, and the screenshots were reviewed; nobody has yet listened to all fifteen styles on each by ear.
 12. **Sirih Kuning's rhythm.** The twelfth tune (key **L**) is not from the 1981 program; it is a traditional Betawi wedding song, added in prompt 12. Its scale-degree sequence (key, meter and tempo too) was checked against a published *not angka* score the owner supplied; the bar-by-bar note durations in `songs.ts` are our own singable realisation of that sequence, not a bar-for-bar copy of the source engraving's rhythm. A closer rhythmic transcription against the same source would settle any remaining difference.

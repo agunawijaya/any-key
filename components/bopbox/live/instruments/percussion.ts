@@ -2,7 +2,8 @@ import { Lane, pulse, strike, type Hit, type TrackCues } from "@/lib/music/perfo
 import { kitPiece, pieceOf, splitKit, splitMallets, type KitLimbs, type KitPiece } from "@/lib/music/perform/hands";
 import { mix } from "@/lib/kit/color";
 import { isBlackKey } from "@/lib/music/theory";
-import { Figure, type Look, type Pose } from "../figure";
+import { Figure, type Look, type Pose, STANDING_FLOOR } from "../figure";
+import { drew, held, HOLDS, touched, TOUCH } from "../inspect";
 import { add, blob, capsule, clamp, ellipse, lerp, norm, poly, pt, roundRect, scale, sub, type Painter, type Pt } from "../paint";
 import { blinking, type Box, type Player, type Seat } from "../players";
 import type { FrameInfo } from "../stage";
@@ -88,7 +89,7 @@ export class Drummer implements Player {
       const from = contact(pieceAt(pieceOf(s.prev), fallback));
       const to = contact(pieceAt(pieceOf(s.next ?? s.prev), fallback));
       const tip = add(lerp(from, to, s.travel), pt(0, -s.lift * 11));
-      return { tip, lift: s.lift };
+      return { tip, lift: s.lift, at: s.travel < 0.5 ? from : to };
     };
     const right = hand(this.limbs.rightHand, "hat");
     const left = hand(this.limbs.leftHand, "snare");
@@ -113,15 +114,22 @@ export class Drummer implements Player {
       breath: (Math.sin(wall * 1.6) + 1) / 2,
     };
     fig.set(pose, frame.reduced);
+    held(fig, HOLDS.drums);
+    if (playing) {
+      if (left.lift < 0.05) touched(fig, { by: "left", what: "head", at: left.at, actual: left.tip, tolerance: TOUCH });
+      if (right.lift < 0.05) touched(fig, { by: "right", what: "head", at: right.at, actual: right.tip, tolerance: TOUCH });
+    }
     // Throne, the drummer, then the kit in front, then arms and sticks over it.
     p.part(capsule(pt(0, 4), pt(0, SEATED_FLOOR), 1.4, 1.4), "#2a2a30", { rim: false });
     p.part(ellipse(0, 3, 13, 3.2), "#1a1a20");
     fig.legs();
     fig.torso();
     fig.head();
+    drew(fig, "instrument");
     this.kit(p, frame, playing, hatFoot.lift);
     fig.arm("left");
     fig.arm("right");
+    drew(fig, "sticks");
     this.stick(p, fig.grip("left", 2.2), left.tip);
     this.stick(p, fig.grip("right", 2.2), right.tip);
   }
@@ -195,8 +203,8 @@ export class Timpanist implements Player {
   readonly ids: string[];
   readonly label: string;
   readonly seat: Seat;
-  readonly box: Box = { x0: -46, y0: -84, x1: 46, y1: 37.5 };
-  readonly floor = 37.5;
+  readonly box: Box = { x0: -46, y0: -84, x1: 46, y1: STANDING_FLOOR };
+  readonly floor = STANDING_FLOOR;
   private fig?: Figure;
   private hands: { left: Lane; right: Lane };
   private drums: { pitch: number; at: Pt; r: number }[];
@@ -232,7 +240,7 @@ export class Timpanist implements Player {
       const s = playing ? strike(lane, t, { rebound: 0.12, prep: 0.14, fullGap: 0.6, rest: 0.5 }) : { lift: 0.5, travel: 0, prev: undefined, next: undefined };
       const from = this.drumFor(s.prev).at;
       const to = this.drumFor(s.next ?? s.prev).at;
-      return add(lerp(from, to, s.travel), pt(side * 4, -1 - s.lift * 14));
+      return { tip: add(lerp(from, to, s.travel), pt(side * 4, -1 - s.lift * 14)), lift: s.lift, at: s.travel < 0.5 ? from : to };
     };
     const left = mallet(this.hands.left, 1);
     const right = mallet(this.hands.right, -1);
@@ -240,13 +248,19 @@ export class Timpanist implements Player {
       lean: 0.12,
       face: this.seat.face * 0.5,
       head: { tilt: 0, nod: 0.45, eyes: blinking(wall, this.seat.phase) ? "closed" : "open", mouth: 0, brows: 0.2 },
-      arms: { left: { hand: add(left, pt(4, -8)), elbow: "out", grip: "fist" }, right: { hand: add(right, pt(-4, -8)), elbow: "out", grip: "fist" } },
+      arms: { left: { hand: add(left.tip, pt(4, -8)), elbow: "out", grip: "fist" }, right: { hand: add(right.tip, pt(-4, -8)), elbow: "out", grip: "fist" } },
       legs: { left: { foot: pt(9, 37) }, right: { foot: pt(-9, 37) } },
       breath: (Math.sin(wall * 1.3) + 1) / 2,
     });
+    held(fig, HOLDS.timpani);
+    if (playing) {
+      if (left.lift < 0.05) touched(fig, { by: "left", what: "head", at: left.at, actual: left.tip, tolerance: TOUCH });
+      if (right.lift < 0.05) touched(fig, { by: "right", what: "head", at: right.at, actual: right.tip, tolerance: TOUCH });
+    }
     fig.legs();
     fig.torso();
     fig.head();
+    drew(fig, "instrument");
     for (const drum of this.drums) {
       const lastHit = [this.hands.left, this.hands.right].map((l) => l.around(t).prev).filter((h) => h && this.drumFor(h) === drum);
       const ring = playing ? Math.max(0, ...lastHit.map((h) => Math.exp(-(t - h!.t) / 0.5))) : 0;
@@ -259,9 +273,10 @@ export class Timpanist implements Player {
     }
     fig.arm("left");
     fig.arm("right");
+    drew(fig, "sticks");
     for (const [hand, tip] of [
-      [fig.grip("left", 2), left],
-      [fig.grip("right", 2), right],
+      [fig.grip("left", 2), left.tip],
+      [fig.grip("right", 2), right.tip],
     ] as const) {
       p.line(poly([hand, tip]), "#d8c39a", 0.8);
       p.part(ellipse(tip.x, tip.y, 1.8, 1.6), "#f2ece0", { rim: false });
@@ -276,8 +291,8 @@ export class MalletPlayer implements Player {
   readonly ids: string[];
   readonly label: string;
   readonly seat: Seat;
-  readonly box: Box = { x0: -50, y0: -84, x1: 50, y1: 37.5 };
-  readonly floor = 37.5;
+  readonly box: Box = { x0: -50, y0: -84, x1: 50, y1: STANDING_FLOOR };
+  readonly floor = STANDING_FLOOR;
   private fig?: Figure;
   private hands: { left: Lane; right: Lane };
   private lo: number;
@@ -326,7 +341,7 @@ export class MalletPlayer implements Player {
       const s = playing ? strike(lane, t, { rebound: 0.08, prep: 0.1, fullGap: 0.35, rest: 0.5 }) : { lift: 0.5, travel: 0, prev: undefined, next: undefined };
       const from = s.prev ? this.barAt(s.prev.pitch) : pt(side * 10, -6);
       const to = s.next ?? s.prev ? this.barAt((s.next ?? s.prev)!.pitch) : from;
-      return add(lerp(from, to, s.travel), pt(0, -s.lift * 10));
+      return { tip: add(lerp(from, to, s.travel), pt(0, -s.lift * 10)), lift: s.lift, at: s.travel < 0.5 ? from : to };
     };
     const left = mallet(this.hands.left, 1);
     const right = mallet(this.hands.right, -1);
@@ -334,19 +349,26 @@ export class MalletPlayer implements Player {
       lean: 0.14 + Math.sin(beat * Math.PI * 0.5) * (playing ? 0.02 : 0),
       face: this.seat.face * 0.4,
       head: { tilt: 0, nod: 0.5, eyes: blinking(wall, this.seat.phase) ? "closed" : "open", mouth: 0 },
-      arms: { left: { hand: add(left, pt(3, -9)), elbow: "out", grip: "fist" }, right: { hand: add(right, pt(-3, -9)), elbow: "out", grip: "fist" } },
+      arms: { left: { hand: add(left.tip, pt(3, -9)), elbow: "out", grip: "fist" }, right: { hand: add(right.tip, pt(-3, -9)), elbow: "out", grip: "fist" } },
       legs: { left: { foot: pt(9, 37) }, right: { foot: pt(-9, 37) } },
       breath: (Math.sin(wall * 1.3) + 1) / 2,
     });
+    held(fig, HOLDS.mallets);
+    if (playing) {
+      if (left.lift < 0.05) touched(fig, { by: "left", what: "bar", at: left.at, actual: left.tip, tolerance: TOUCH });
+      if (right.lift < 0.05) touched(fig, { by: "right", what: "bar", at: right.at, actual: right.tip, tolerance: TOUCH });
+    }
     fig.legs();
     fig.torso();
     fig.head();
+    drew(fig, "instrument");
     this.instrument(p, t, playing);
     fig.arm("left");
     fig.arm("right");
+    drew(fig, "mallets");
     for (const [hand, tip] of [
-      [fig.grip("left", 2), left],
-      [fig.grip("right", 2), right],
+      [fig.grip("left", 2), left.tip],
+      [fig.grip("right", 2), right.tip],
     ] as const) {
       p.line(poly([hand, tip]), "#d8c39a", 0.6);
       p.part(ellipse(tip.x, tip.y, 1.5, 1.4), this.kind === "glockenspiel" ? "#3a3440" : this.kind === "vibraphone" ? "#6a7ab0" : "#e8a85a", { rim: false });
@@ -392,8 +414,8 @@ export class SmallPercussion implements Player {
   readonly ids: string[];
   readonly label: string;
   readonly seat: Seat;
-  readonly box: Box = { x0: -26, y0: -84, x1: 30, y1: 37.5 };
-  readonly floor = 37.5;
+  readonly box: Box = { x0: -26, y0: -84, x1: 30, y1: STANDING_FLOOR };
+  readonly floor = STANDING_FLOOR;
   private fig?: Figure;
   private lane: Lane;
 
@@ -427,10 +449,14 @@ export class SmallPercussion implements Player {
       legs: { left: { foot: pt(9, 37) }, right: { foot: pt(-9, 37) } },
       breath: (Math.sin(wall * 1.3) + 1) / 2,
     });
+    held(fig, HOLDS.handDrum);
+    fig.touch("left", "head", add(triangle, pt(1, -8)), { out: 5 });
+    if (playing && s.lift < 0.05) touched(fig, { by: "right", what: "head", at: aim, actual: beater, tolerance: TOUCH });
     fig.legs();
     fig.torso();
     fig.head();
     fig.arm("left", { hand: true });
+    drew(fig, "instrument");
     // The triangle hangs from the left hand on a loop of string; the block sits on a little stand.
     const ring = playing ? pulse(this.lane, t, 0.5) : 0;
     p.line(poly([add(triangle, pt(1, -8)), add(triangle, pt(0, -5))]), "#e8e2d4", 0.3);
@@ -438,6 +464,7 @@ export class SmallPercussion implements Player {
     p.part(roundRect(block.x - 5, block.y, 10, 3.6, 1), "#8a4a22");
     p.line(poly([pt(block.x, block.y + 3.6), pt(block.x, 37)]), "#2a2a30", 0.7);
     fig.arm("right");
+    drew(fig, "sticks");
     p.line(poly([fig.grip("right", 2), beater]), "#cfd3dc", 0.5);
   }
 }

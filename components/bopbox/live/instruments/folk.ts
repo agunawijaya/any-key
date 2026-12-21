@@ -1,5 +1,6 @@
 import { pulse, strike, type Hit, type Lane, type TrackCues } from "@/lib/music/perform/cues";
-import { Figure, type Look } from "../figure";
+import { Figure, type Look, STANDING_FLOOR } from "../figure";
+import { drew, held, HOLDS } from "../inspect";
 import { add, blob, capsule, clamp, curve, ellipse, lerp, poly, pt, roundRect, type Painter } from "../paint";
 import { blinking, type Box, type Player, type Seat } from "../players";
 import type { FrameInfo } from "../stage";
@@ -32,8 +33,8 @@ export class Accordionist implements Player {
   readonly ids: string[];
   readonly label: string;
   readonly seat: Seat;
-  readonly box: Box = { x0: -34, y0: -84, x1: 34, y1: 37.5 };
-  readonly floor = 37.5;
+  readonly box: Box = { x0: -34, y0: -84, x1: 34, y1: STANDING_FLOOR };
+  readonly floor = STANDING_FLOOR;
   private fig?: Figure;
   private lane: Lane;
   private lo: number;
@@ -63,7 +64,8 @@ export class Accordionist implements Player {
     // The treble keyboard runs down the right side, low notes at the top.
     const keyY = (pitch: number) => -38 + clamp((pitch - this.lo) / Math.max(1, this.hi - this.lo)) * 22;
     const s = playing ? strike(this.lane, t, { rebound: 0.06, prep: 0.08, fullGap: 0.3, rest: 0.4 }) : { lift: 0.5 };
-    const keyHand = pt(-13 - s.lift * 2, keyY(sounding?.pitch ?? this.lane.around(t).next?.pitch ?? this.lo) + 2);
+    const keyPitch = sounding?.pitch ?? this.lane.around(t).next?.pitch ?? this.lo;
+    const keyHand = pt(-13 - s.lift * 2, keyY(keyPitch) + 2);
     const bellowsX = 4 + open * 14;
     const groove = playing ? Math.abs(Math.sin(beat * Math.PI)) : 0;
     fig.set({
@@ -75,10 +77,14 @@ export class Accordionist implements Player {
       legs: { left: { foot: pt(9, 37) }, right: { foot: pt(-9, 37) } },
       breath: (Math.sin(wall * 1.3) + 1) / 2,
     });
+    held(fig, HOLDS.accordion);
+    if (playing && s.lift < 0.05) fig.touch("right", "key", pt(-14.5, keyY(keyPitch)), { out: 6 });
+    if (playing) fig.touch("left", "keys", pt(bellowsX + 4.5, -26), { out: 6, tolerance: 4 });
     fig.legs();
     fig.torso();
     fig.head();
     fig.arm("left", { hand: false });
+    drew(fig, "instrument");
     // Treble side with its keys, the pleated bellows, the bass side with its buttons.
     p.part(roundRect(-18, -42, 10, 30, 1.6), "#b8202e");
     for (let i = 0; i < 9; i++) {
@@ -152,9 +158,13 @@ export class KotoPlayer implements Player {
       legs: { left: { knee: pt(-22, 22), foot: pt(-34, 27), toe: -1 }, right: { knee: pt(-38, 22), foot: pt(-44, 27), toe: -1 } },
       breath: (Math.sin(wall * 1.2) + 1) / 2,
     });
+    held(fig, HOLDS.koto);
+    if (playing && s.lift < 0.05) fig.touch("right", "strings", pt(-34, this.stringY(string)), { out: 6 });
+    if (playing) fig.touch("left", "strings", pt(6, this.stringY(Math.min(12, string + 1))), { out: 6 });
     fig.legs();
     fig.torso();
     fig.head();
+    drew(fig, "instrument");
     // The koto: a long paulownia body across the stage, thirteen strings and their bridges.
     p.part(blob([pt(-58, 10), pt(58, 9), pt(60, 13), pt(58, 22), pt(-58, 23), pt(-60, 16)], 0.5), "#c9955a");
     p.part(roundRect(-58, 20, 116, 3, 1), "#8a5a30", { rim: false });
@@ -217,10 +227,13 @@ export class KalimbaPlayer implements Player {
       legs: seatedLegs(this.seat.face * 0.5),
       breath: (Math.sin(wall * 1.2) + 1) / 2,
     });
+    held(fig, HOLDS.kalimba);
+    if (playing && target && s.lift < 0.05) fig.touch(tine.side === 1 ? "left" : "right", "tines", add(box, pt(tine.x, -2 - tine.length)), { out: 6 });
     p.part(roundRect(-14, 1, 28, 4, 1.4), "#3a2a24");
     fig.legs();
     fig.torso();
     fig.head();
+    drew(fig, "instrument");
     p.part(roundRect(box.x - 13, box.y - 12, 26, 18, 3), "#b5753e");
     p.part(ellipse(box.x, box.y + 1, 2.4, 2.4), "#3a2414", { rim: false, inkScale: 0.4 });
     const ringing = playing ? this.lane.sounding(t) : [];
@@ -278,11 +291,15 @@ export class MusicBoxPlayer implements Player {
       legs: seatedLegs(0.45),
       breath: (Math.sin(wall * 1.2) + 1) / 2,
     });
+    held(fig, HOLDS.musicBox);
+    fig.touch("left", "crank", crank);
+    fig.touch("right", "comb", add(box, pt(-6, -2.4)), { out: 6 });
     p.part(roundRect(-14, 1, 28, 4, 1.4), "#3a2a24");
     fig.arm("right");
     fig.legs();
     fig.torso();
     fig.head();
+    drew(fig, "instrument");
     // The table, then the box with its lid up and the works inside.
     p.part(roundRect(box.x - 16, box.y + 4, 32, 3, 1), "#6a4a30");
     p.part(capsule(pt(box.x, box.y + 7), pt(box.x, SEATED_FLOOR), 1.4, 1.4), "#6a4a30", { rim: false });

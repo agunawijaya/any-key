@@ -1,4 +1,6 @@
 import { mix } from "@/lib/kit/color";
+import { drew, touched, TOUCH, type Side } from "./inspect";
+import { fold, LIMITS } from "./limits";
 import { add, blob, capsule, clamp, curve, dist, ellipse, hash, len, lerp, norm, perp, pt, rotate, scale, seededRandom, sub, type Painter, type Pt } from "./paint";
 
 /*
@@ -42,7 +44,8 @@ export type Look = {
   pattern?: "batik" | "sequins" | "stripes" | "rasta";
 };
 
-export type Grip = "open" | "fist" | "pinch" | "flat" | "point" | "hold" | "relaxed";
+/** `fret`: the palm and thumb behind a neck; its fingertips are painted separately, over the neck, by `fingers()`. */
+export type Grip = "open" | "fist" | "pinch" | "flat" | "point" | "hold" | "relaxed" | "fret";
 export type Eyes = "open" | "closed" | "half" | "wide" | "up";
 
 export type ArmPose = {
@@ -52,8 +55,10 @@ export type ArmPose = {
   /** 0 to 1: how much of the elbow's bend points at the audience and so foreshortens. */
   depth?: number;
   grip?: Grip;
-  /** Hand direction in radians; by default it carries on from the forearm. */
+  /** Hand direction in radians; by default it carries on from the forearm. Kept within the wrist's range. */
   angle?: number;
+  /** What `hand` places: the wrist (the default), the palm, or the fingertips. */
+  reachWith?: "wrist" | "palm" | "tips";
 };
 
 export type LegPose = {
@@ -91,6 +96,8 @@ export type Skeleton = {
   shoulder: { left: Pt; right: Pt };
   elbow: { left: Pt; right: Pt };
   wrist: { left: Pt; right: Pt };
+  /** Which way each hand points, inside the wrist's range. */
+  handDir: { left: Pt; right: Pt };
   hip: { left: Pt; right: Pt };
   knee: { left: Pt; right: Pt };
   ankle: { left: Pt; right: Pt };
@@ -104,6 +111,12 @@ export type Skeleton = {
   nearArm: "left" | "right";
 };
 
+/**
+ * Where a standing player's floor is in model space: the soles of feet placed at y 37, so shoes stand on the
+ * stage instead of sinking into it.
+ */
+export const STANDING_FLOOR = 44.8;
+
 const TORSO = 44;
 const UPPER_ARM = 17;
 const FOREARM = 15.5;
@@ -113,10 +126,19 @@ const NECK = 7;
 const HEAD_RX = 10.8;
 const HEAD_RY = 12.4;
 
-/** Two-bone IK: the two places the middle joint can go so the end reaches `target`, and where the end lands. */
-export function reach(root: Pt, target: Pt, a: number, b: number): { mids: [Pt, Pt]; end: Pt; straight: Pt } {
+/** How far along the hand its palm and its fingertips are, from the wrist. */
+const PALM = 3.4;
+const TIPS = 6;
+
+/**
+ * Two-bone IK: the two places the middle joint can go so the end reaches
+ * `target`, and where the end lands. The middle joint never folds past
+ * `maxFold`: a target too close to the root is met at that fold instead.
+ */
+export function reach(root: Pt, target: Pt, a: number, b: number, maxFold = Math.PI): { mids: [Pt, Pt]; end: Pt; straight: Pt } {
   const toTarget = sub(target, root);
-  const d = clamp(len(toTarget), Math.abs(a - b) + 0.01, a + b - 0.01);
+  const closest = Math.sqrt(Math.max(0, a * a + b * b - 2 * a * b * Math.cos(Math.PI - maxFold)));
+  const d = clamp(len(toTarget), Math.max(Math.abs(a - b) + 0.01, closest), a + b - 0.01);
   const dir = norm(toTarget);
   // Law of cosines for the angle at the root.
   const cosA = clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1);
@@ -132,6 +154,54 @@ export function reach(root: Pt, target: Pt, a: number, b: number): { mids: [Pt, 
 /** Of two candidate joints, the one furthest along a direction. */
 const pick = (mids: [Pt, Pt], dir: Pt) => (mids[0].x * dir.x + mids[0].y * dir.y >= mids[1].x * dir.x + mids[1].y * dir.y ? mids[0] : mids[1]);
 
+const dot = (a: Pt, b: Pt) => a.x * b.x + a.y * b.y;
+
+const neckTilt = (pose: Pose) => clamp(pose.head.tilt, -LIMITS.neckTilt, LIMITS.neckTilt);
+const neckNod = (pose: Pose) => clamp(pose.head.nod, LIMITS.nodBack, LIMITS.nodForward);
+
+/** How far `p` sits off the line a→b along the body's axis, positive the way `towards` points. */
+function sideways(a: Pt, b: Pt, p: Pt, axis: Pt, towards: number) {
+  const ab = sub(b, a);
+  const t = clamp(dot(sub(p, a), ab) / (dot(ab, ab) || 1));
+  return dot(sub(p, add(a, scale(ab, t))), axis) * towards;
+}
+
+/** `p` reflected across the line through a and b. */
+function mirrorAcross(a: Pt, b: Pt, p: Pt): Pt {
+  const ab = norm(sub(b, a));
+  const ap = sub(p, a);
+  const along = scale(ab, dot(ap, ab));
+  return add(a, sub(scale(along, 2), ap));
+}
+
+/**
+ * A limb from `joint` to `end` swung back inside its range: the angle is
+ * measured from the body's own "down", positive towards `towards` along its
+ * axis. Returns `end` itself when it is already inside.
+ */
+function keepSwing(joint: Pt, end: Pt, up: Pt, axis: Pt, towards: number, min: number, max: number): Pt {
+  const d = sub(end, joint);
+  const angle = Math.atan2(dot(d, axis) * towards, -dot(d, up));
+  const kept = clamp(angle, min, max);
+  if (kept === angle) return end;
+  const length = len(d);
+  return add(joint, add(scale(up, -Math.cos(kept) * length), scale(axis, Math.sin(kept) * towards * length)));
+}
+
+/** `to` turned towards `from` until the joint between them folds no more than `max`. */
+function foldNoMoreThan(from: Pt, to: Pt, max: number): Pt {
+  const fold = Math.atan2(from.x * to.y - from.y * to.x, dot(from, to));
+  if (Math.abs(fold) <= max) return to;
+  return rotate(from, Math.sign(fold) * max);
+}
+
+/** Which way a hand points: its own angle if the pose gives one, kept within the wrist's range of the forearm; else along the forearm. */
+function handDirection(arm: ArmPose, elbow: Pt, wrist: Pt): Pt {
+  const fore = norm(sub(wrist, elbow));
+  if (arm.angle === undefined) return fore;
+  return foldNoMoreThan(fore, pt(Math.cos(arm.angle), Math.sin(arm.angle)), LIMITS.wrist);
+}
+
 export function skeleton(look: Look, pose: Pose): Skeleton {
   const h = look.height ?? 1;
   const build = look.build ?? 1;
@@ -141,7 +211,7 @@ export function skeleton(look: Look, pose: Pose): Skeleton {
   const up = rotate(pt(0, -1), pose.lean);
   const axis = rotate(pt(1, 0), pose.lean);
   const breath = pose.breath ?? 0;
-  const chest = add(pelvis, scale(up, TORSO * h * (pose.spine ?? 1)));
+  const chest = add(pelvis, scale(up, TORSO * h * clamp(pose.spine ?? 1, LIMITS.spineMin, LIMITS.spineMax)));
   const halfWidth = 14.2 * build * turnWidth * (1 + breath * 0.04);
   // Seen side on, the two shoulders (and hips) close up behind each other, though the body keeps its depth.
   const spread = Math.max(0.16, Math.cos((face * Math.PI) / 2));
@@ -153,34 +223,106 @@ export function skeleton(look: Look, pose: Pose): Skeleton {
   const shoulderLeft = add(add(chest, scale(axis, face * 3.5)), add(scale(axis, jointHalf), lift));
   const corner = { left: add(add(chest, shift), add(scale(axis, halfWidth), lift)), right: add(add(chest, shift), add(scale(axis, -halfWidth), lift)) };
   const neck = add(chest, add(scale(up, 2), scale(axis, face * 3)));
-  const headAngle = pose.lean + pose.head.tilt;
+  const headAngle = pose.lean + neckTilt(pose);
   const headUp = rotate(pt(0, -1), headAngle);
   // A nod tips the head forward round the top of the neck.
   const nodDir = rotate(pt(face >= 0 ? 1 : -1, 0), headAngle);
-  const head = add(add(neck, scale(headUp, NECK * h + HEAD_RY * 0.78)), add(scale(nodDir, pose.head.nod * 3 * Math.abs(face)), scale(headUp, -Math.abs(pose.head.nod) * 2.2)));
+  const nod = neckNod(pose);
+  const head = add(add(neck, scale(headUp, NECK * h + HEAD_RY * 0.78)), add(scale(nodDir, nod * 3 * Math.abs(face)), scale(headUp, -Math.abs(nod) * 2.2)));
   const arm = (side: "left" | "right") => {
     const shoulder = side === "left" ? shoulderLeft : shoulderRight;
     const p = pose.arms[side];
-    const { mids, end, straight } = reach(shoulder, p.hand, UPPER_ARM * h, FOREARM * h);
     const outward = side === "left" ? 1 : -1;
     const hint = p.elbow ?? "out";
     const dir = hint === "out" ? pt(outward, 0.35) : hint === "in" ? pt(-outward, 0.2) : hint === "up" ? pt(0, -1) : pt(0, 1);
-    const elbow = lerp(pick(mids, dir), straight, clamp(p.depth ?? 0));
-    return { shoulder, elbow, wrist: end };
+    const across = (at: Pt) => -Math.atan2(dot(sub(at, shoulder), axis) * outward, -dot(sub(at, shoulder), up));
+    const solve = (target: Pt, flip: boolean) => {
+      const { mids, end, straight } = reach(shoulder, target, UPPER_ARM * h, FOREARM * h, LIMITS.elbowBend);
+      const hinted = pick(mids, dir);
+      const other = hinted === mids[0] ? mids[1] : mids[0];
+      // Seen from the front, an elbow that would cross the chest further than a shoulder turns takes the other bend.
+      const crossing = Math.abs(face) < 0.5 && across(hinted) > LIMITS.shoulderAcross && across(other) < across(hinted);
+      const chosen = crossing !== flip ? other : hinted;
+      return { elbow: lerp(chosen, straight, clamp(p.depth ?? 0)), wrist: end };
+    };
+    const out = p.reachWith === "palm" ? PALM : p.reachWith === "tips" ? TIPS : 0;
+    // To land the palm or the fingertips on the target, pull the wrist back along the hand and solve again.
+    const settle = (flip: boolean, turn: number) => {
+      const held = turn && p.angle !== undefined ? { ...p, angle: p.angle + turn } : p;
+      let solved = solve(p.hand, flip);
+      for (let i = 0; out && i < 6; i++) solved = solve(sub(p.hand, scale(handDirection(held, solved.elbow, solved.wrist), out)), flip);
+      const direction = handDirection(held, solved.elbow, solved.wrist);
+      const crosses = Math.abs(face) < 0.5 && across(solved.elbow) > LIMITS.shoulderAcross;
+      return { ...solved, direction, miss: dist(add(solved.wrist, scale(direction, out)), p.hand) + (crosses ? 10 : 0) + Math.abs(turn) * 0.8 };
+    };
+    let best = settle(false, 0);
+    // When the hand can't point the way it was asked and still reach, try the other elbow bend and a hand
+    // turned a little either way (inside the wrist's range), and keep whichever lands the fingers closest.
+    if (out && best.miss > 0.5) {
+      for (const flip of [false, true]) {
+        for (const turn of p.angle === undefined ? [0] : [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9]) {
+          const tried = settle(flip, turn);
+          if (tried.miss < best.miss) best = tried;
+        }
+      }
+    }
+    if (Math.abs(face) < 0.5 && across(best.elbow) > LIMITS.shoulderAcross) {
+      // Neither bend keeps the upper arm from crossing the chest too far: hold it at the shoulder's limit and let the forearm reach on from there.
+      const elbow = keepSwing(shoulder, best.elbow, up, axis, outward, -LIMITS.shoulderAcross, Math.PI);
+      const forearm = sub(p.hand, elbow);
+      const wrist = add(elbow, scale(norm(forearm), Math.min(len(forearm), FOREARM * h)));
+      return { shoulder, elbow, wrist, direction: handDirection(p, elbow, wrist) };
+    }
+    return { shoulder, elbow: best.elbow, wrist: best.wrist, direction: best.direction };
   };
   const leg = (side: "left" | "right") => {
     const hip = add(pelvis, scale(axis, (side === "left" ? 8 : -8) * build * spread));
     const p = pose.legs[side];
+    const outward = side === "left" ? 1 : -1;
+    const facing = face >= 0 ? 1 : -1;
+    // The shin hangs from the knee at its own length, folding no further than a knee can.
+    const shinFrom = (knee: Pt) => {
+      const shin = sub(p.foot, knee);
+      const dir = foldNoMoreThan(norm(sub(knee, hip)), norm(shin), LIMITS.kneeBend);
+      return add(knee, scale(dir, Math.min(len(shin), SHIN * h)));
+    };
+    let knee: Pt;
+    let ankle: Pt;
     if (p.knee) {
-      // A knee placed by hand: the shin hangs from it, at its own length.
-      const shin = sub(p.foot, p.knee);
-      return { hip, knee: p.knee, ankle: add(p.knee, scale(norm(shin), Math.min(len(shin), SHIN * h))) };
+      knee = p.knee;
+      ankle = shinFrom(knee);
+    } else {
+      const { mids, end, straight } = reach(hip, p.foot, THIGH * h, SHIN * h, LIMITS.kneeBend);
+      // Knees bend the way the body faces (along its own axis, so an upside-down dancer's do too); seen from the front, that bend points at us and foreshortens.
+      const forward = scale(axis, face === 0 ? outward : Math.sign(face));
+      knee = lerp(straight, pick(mids, forward), clamp(Math.abs(face) * 1.2 + 0.08));
+      ankle = end;
     }
-    const { mids, end, straight } = reach(hip, p.foot, THIGH * h, SHIN * h);
-    // Knees bend the way the body faces; seen from the front, that bend points at us and foreshortens.
-    const forward = face === 0 ? pt(side === "left" ? 1 : -1, 0) : pt(Math.sign(face), 0);
-    const knee = lerp(straight, pick(mids, forward), clamp(Math.abs(face) * 1.2 + 0.08));
-    return { hip, knee, ankle: end };
+    const sideOn = Math.abs(face) >= 0.5;
+    // Seen side on, a knee that ended up behind the line from hip to ankle is folded the right way instead.
+    if (sideOn && sideways(hip, ankle, knee, axis, facing) < 0) knee = mirrorAcross(hip, ankle, knee);
+    // The thigh stays inside the hip's range; the shin then reaches for the foot as far as it can.
+    const lap = -dot(sub(knee, hip), up) < THIGH * h * 0.6;
+    const turned = Math.abs(face);
+    const limited =
+      turned >= LIMITS.hipsSeenSide
+        ? keepSwing(hip, knee, up, axis, facing, -LIMITS.hipBack, LIMITS.hipForward)
+        : turned < LIMITS.hipsSeenFront && !lap
+          ? keepSwing(hip, knee, up, axis, outward, -LIMITS.hipIn, LIMITS.hipOut)
+          : knee;
+    if (limited !== knee) {
+      knee = limited;
+      ankle = shinFrom(knee);
+      if (sideOn && sideways(hip, ankle, knee, axis, facing) < 0) {
+        // Folding it the right way would swing the thigh out of range again: the leg reaches straight for the foot instead, inside the hip's range.
+        const toFoot = sub(keepSwing(hip, p.foot, up, axis, facing, -LIMITS.hipBack, LIMITS.hipForward), hip);
+        knee = add(hip, scale(norm(toFoot), THIGH * h));
+        ankle = add(hip, scale(norm(toFoot), Math.min(len(toFoot), (THIGH + SHIN) * h)));
+      }
+    }
+    // Whatever moved the knee, the shin still folds no further than a knee can.
+    if (fold(hip, knee, ankle) > LIMITS.kneeBend) ankle = shinFrom(knee);
+    return { hip, knee, ankle };
   };
   const l = arm("left");
   const r = arm("right");
@@ -198,6 +340,7 @@ export function skeleton(look: Look, pose: Pose): Skeleton {
     shoulder: { left: l.shoulder, right: r.shoulder },
     elbow: { left: l.elbow, right: r.elbow },
     wrist: { left: l.wrist, right: r.wrist },
+    handDir: { left: l.direction, right: r.direction },
     hip: { left: ll.hip, right: rl.hip },
     knee: { left: ll.knee, right: rl.knee },
     ankle: { left: ll.ankle, right: rl.ankle },
@@ -216,6 +359,9 @@ export class Figure {
   private p: Painter;
   /** Locs and the tam's hanging ends trail the head's nod and tilt by about a beat; held still under reduced motion. */
   private hairSway = 0;
+  /** Seated thighs waiting for the torso: they come towards the audience, so they are painted over it. */
+  private lapWaiting: Side[] = [];
+  private torsoDrawn = false;
 
   constructor(painter: Painter, look: Look) {
     this.p = painter;
@@ -225,6 +371,8 @@ export class Figure {
   set(pose: Pose, reduced = false) {
     this.pose = pose;
     this.sk = skeleton(this.look, pose);
+    this.lapWaiting = [];
+    this.torsoDrawn = false;
     const target = reduced ? 0 : pose.head.nod + pose.head.tilt;
     this.hairSway += (target - this.hairSway) * (reduced ? 1 : 0.12);
     return this;
@@ -245,25 +393,60 @@ export class Figure {
     const { look, sk, p } = this;
     const sides: ("left" | "right")[] = only ? [only] : sk.face >= 0 ? ["left", "right"] : ["right", "left"];
     for (const side of sides) {
-      const hip = sk.hip[side];
       const knee = sk.knee[side];
       const ankle = sk.ankle[side];
+      const lap = this.isLap(side) && !this.torsoDrawn;
+      if (!lap) drew(this, this.isLap(side) ? `lap.${side}` : `leg.${side}`);
       this.shoe(side);
       const trousers = look.skirt ? look.skin : look.bottom;
       p.part(capsule(knee, ankle, 5.2, 4), trousers);
-      p.part(capsule(hip, knee, 6.6, 5.4), look.bottom);
+      if (lap) this.lapWaiting.push(side);
+      else this.thigh(side);
     }
-    if (look.skirt) this.skirt();
+    if (look.skirt && !this.lapWaiting.length) this.skirt();
+  }
+
+  private thigh(side: Side) {
+    const { look, sk, p } = this;
+    p.part(capsule(sk.hip[side], sk.knee[side], 6.6, 5.4), look.bottom);
+  }
+
+  /** The seated thighs (and a skirt over them), painted once the torso is down so the lap sits in front of it. */
+  private lap() {
+    if (!this.lapWaiting.length) return;
+    for (const side of this.lapWaiting) {
+      drew(this, `lap.${side}`);
+      this.thigh(side);
+    }
+    this.lapWaiting = [];
+    if (this.look.skirt) this.skirt();
+  }
+
+  /** A seated thigh: it runs forward, towards the audience, instead of hanging from the hip. */
+  isLap(side: Side) {
+    const { sk } = this;
+    const thigh = sub(sk.knee[side], sk.hip[side]);
+    const down = -(thigh.x * sk.up.x + thigh.y * sk.up.y);
+    return down < THIGH * (this.look.height ?? 1) * 0.6;
   }
 
   private shoe(side: "left" | "right") {
-    const { look, sk, p, pose } = this;
+    const { heel, tip, heelR, tipR } = this.shoeShape(side);
+    this.p.part(capsule(heel, tip, heelR, tipR), this.look.shoes, { inkScale: 0.9 });
+  }
+
+  private shoeShape(side: Side) {
+    const { sk, pose } = this;
     const ankle = sk.ankle[side];
     const toe = pose.legs[side].toe ?? (sk.face === 0 ? (side === "left" ? 0.25 : -0.25) : Math.sign(sk.face));
     const along = clamp(toe, -1, 1);
-    const tip = add(ankle, pt(along * 9, 3.2));
-    const heel = add(ankle, pt(-along * 3, 2.6));
-    p.part(capsule(heel, tip, 3.6, 3.4 + (1 - Math.abs(along)) * 1.2), look.shoes, { inkScale: 0.9 });
+    return { heel: add(ankle, pt(-along * 3, 2.6)), tip: add(ankle, pt(along * 9, 3.2)), heelR: 3.6, tipR: 3.4 + (1 - Math.abs(along)) * 1.2 };
+  }
+
+  /** The lowest point of a shoe's sole, in model space: where it meets the floor. */
+  soleY(side: Side) {
+    const { heel, tip, heelR, tipR } = this.shoeShape(side);
+    return Math.max(heel.y + heelR, tip.y + tipR);
   }
 
   private skirt() {
@@ -287,6 +470,7 @@ export class Figure {
     const w = halfWidth;
     const hipW = 10.5 * (look.build ?? 1) * (w / 14.2);
     const waist = lerp(pelvis, chest, 0.42);
+    drew(this, "torso");
     const shape = [
       o(chest, -w * 0.45, 3.2),
       o(chest, w * 0.45, 3.2),
@@ -307,6 +491,8 @@ export class Figure {
     p.part(torso, look.top);
     if (look.pattern) this.motif(torso);
     this.outfitDetail(o, w);
+    this.torsoDrawn = true;
+    this.lap();
   }
 
   /** A motif clipped to the top: batik's interlocking ovals, sequins, or stripes. */
@@ -426,6 +612,7 @@ export class Figure {
     const ry = headR.y;
     const local = (x: number, y: number) => add(head, rotate(pt(x, y), headAngle));
     const turn = clamp(face + (pose.head.turn ?? 0), -1, 1);
+    drew(this, "head");
     // Neck.
     p.part(capsule(sk.neck, local(0, ry * 0.55), 4.2, 3.8), look.skin, { rim: false });
     this.hairBack(local, rx, ry, turn);
@@ -700,6 +887,7 @@ export class Figure {
     const wrist = sk.wrist[side];
     const sleeve = look.outfit === "tank" ? look.skin : look.top;
     const fore = look.shortSleeves || look.outfit === "tank" ? look.skin : look.top;
+    drew(this, `arm.${side}`);
     p.part(capsule(elbow, wrist, 4.3, 3.4), fore);
     if (look.shortSleeves && look.outfit !== "tank") p.part(capsule(shoulder, lerp(shoulder, elbow, 0.55), 5.6, 5), sleeve);
     p.part(capsule(shoulder, elbow, 5.4, 4.5), look.outfit === "tank" ? look.skin : sleeve);
@@ -716,14 +904,20 @@ export class Figure {
     const { look, sk, p, pose } = this;
     const wrist = sk.wrist[side];
     const arm = pose.arms[side];
-    const dir = arm.angle !== undefined ? pt(Math.cos(arm.angle), Math.sin(arm.angle)) : norm(sub(wrist, sk.elbow[side]));
+    const dir = sk.handDir[side];
     const grip = arm.grip ?? "relaxed";
+    drew(this, `hand.${side}`);
     const across = perp(dir);
     // The thumb is on the inside of the hand: which side that is flips with the arm and the facing.
     const thumbSide = (side === "right" ? 1 : -1) * (sk.face < -0.3 ? -1 : 1) * (dir.y < 0 ? -1 : 1);
     const palm = add(wrist, scale(dir, 3.4));
     const skin = look.skin;
     switch (grip) {
+      case "fret": {
+        // Seen from the front of the neck: the back of the palm, the thumb tucked behind.
+        p.part(ellipse(palm.x, palm.y, 3.7, 3.2, Math.atan2(dir.y, dir.x)), skin);
+        break;
+      }
       case "fist":
       case "hold": {
         p.part(ellipse(palm.x, palm.y, 3.9, 3.4, Math.atan2(dir.y, dir.x)), skin);
@@ -763,6 +957,24 @@ export class Figure {
     }
   }
 
+  /**
+   * The fingertips of a `fret` hand, curled over the front of the neck the
+   * palm holds from behind: painted after the instrument.
+   */
+  fingers(side: Side) {
+    const { look, sk, p } = this;
+    drew(this, `fingers.${side}`);
+    const wrist = sk.wrist[side];
+    const dir = sk.handDir[side];
+    const across = perp(dir);
+    const palm = add(wrist, scale(dir, PALM));
+    for (let f = -1; f <= 1; f++) {
+      const base = add(palm, add(scale(dir, 1.6), scale(across, f * 1.5)));
+      const tip = add(palm, add(scale(dir, TIPS - Math.abs(f) * 0.6), scale(across, f * 1.7)));
+      p.part(capsule(base, tip, 1.1, 0.95), look.skin, { inkScale: 0.7, rim: false });
+    }
+  }
+
   /** Where the lips are: for a mouthpiece, a reed or a microphone. */
   mouth(): Pt {
     const { sk, pose } = this;
@@ -772,10 +984,18 @@ export class Figure {
 
   /** Where a hand's fingertips are, for props that sit in the hand. */
   grip(side: "left" | "right", out = 3.6): Pt {
-    const { sk, pose } = this;
-    const arm = pose.arms[side];
-    const dir = arm.angle !== undefined ? pt(Math.cos(arm.angle), Math.sin(arm.angle)) : norm(sub(sk.wrist[side], sk.elbow[side]));
-    return add(sk.wrist[side], scale(dir, out));
+    const { sk } = this;
+    return add(sk.wrist[side], scale(sk.handDir[side], out));
+  }
+
+  /** Reports where a hand should be this frame, for the checker; `out` is how far along the hand the contact is (3.4 the palm). */
+  touch(side: Side, what: string, at: Pt, { out = 3.4, tolerance = TOUCH }: { out?: number; tolerance?: number } = {}) {
+    touched(this, { by: side, what, at, actual: this.grip(side, out), tolerance });
+  }
+
+  /** Reports where a mouthpiece, reed or microphone should meet the lips. */
+  lips(what: string, at: Pt, tolerance = TOUCH) {
+    touched(this, { by: "mouth", what, at, actual: this.mouth(), tolerance });
   }
 
   /** Distance from shoulder to wrist at full stretch: for checks that a target is reachable. */

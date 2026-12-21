@@ -1,7 +1,8 @@
 import { Lane, pulse, strike, type TrackCues } from "@/lib/music/perform/cues";
 import { kitPiece, pieceOf, type KitHit } from "@/lib/music/perform/hands";
 import { mix } from "@/lib/kit/color";
-import { Figure, type Look, type Pose } from "../figure";
+import { Figure, type Look, type Pose, STANDING_FLOOR } from "../figure";
+import { drew, held as reportHold, HOLDS } from "../inspect";
 import { add, blob, capsule, clamp, curve, ellipse, lerp, pt, type Painter, type Pt } from "../paint";
 import { blinking, type Box, type Player, type Seat } from "../players";
 import type { FrameInfo } from "../stage";
@@ -65,19 +66,23 @@ export class GendangPlayer implements Player {
     const big = strike(this.dhut, t, { rebound: 0.1, prep: 0.12, fullGap: 0.45, rest: 0.55 });
     const held = playing && big.prev && t < big.prev.end ? clamp((t - big.prev.t) / 0.09) : 0;
     const bigLift = playing ? (held > 0 ? 0 : big.lift) : 0.7;
-    const rightHand = add(lerp(BIG_HEAD, pt(-36, -16), bigLift), pt(-3 + held * 1.6, 1 - held * 1.2));
+    // The slap lands on the upper half of the big head, the part a hand reaches over the drum.
+    const slap = add(BIG_HEAD, pt(0, -5));
+    const rightHand = add(lerp(slap, pt(-36, -18), bigLift), pt(held * 1.2, -held * 0.9));
 
     // Left hand: the ketipung, fingers bouncing off an open stroke, staying down on a damped one.
     const small = strike(this.ketipung, t, { rebound: 0.08, prep: 0.1, fullGap: 0.35, rest: 0.6 });
     const damped = small.prev && !OPEN.has(pieceOf(small.prev) ?? "") && small.since < 0.12;
     const smallLift = playing ? (damped ? 0 : small.lift) : 0.8;
     const edge = small.next && pieceOf(small.next) === "bongoHigh" ? 4 : 0;
-    const leftHand = add(KETIPUNG_TOP, pt(-1 + edge - smallLift * 2, -3 - smallLift * 12));
+    const ketipungAt = add(KETIPUNG_TOP, pt(edge, 0));
+    const leftHand = add(ketipungAt, pt(-smallLift * 2, -smallLift * 12));
 
     // The whole body rides the groove: a bounce on every beat, a nod on the offbeat.
     const groove = playing ? Math.abs(Math.sin(beat * Math.PI)) : 0;
     const pose: Pose = {
-      lean: 0.06 + Math.sin(beat * Math.PI * 0.5) * (playing ? 0.025 : 0),
+      // Leaning over towards the big head, rocking with the beat.
+      lean: -0.13 + Math.sin(beat * Math.PI * 0.5) * (playing ? 0.025 : 0),
       face: this.seat.face,
       pelvis: pt(0, -groove * 0.8),
       head: {
@@ -88,8 +93,8 @@ export class GendangPlayer implements Player {
         brows: playing ? 0.2 : 0,
       },
       arms: {
-        right: { hand: add(rightHand, pt(-2, 2)), elbow: "out", grip: "flat", angle: held > 0 ? -0.2 : 0.35 },
-        left: { hand: add(leftHand, pt(1, -1)), elbow: "out", grip: damped ? "flat" : "open", angle: 1.35 },
+        right: { hand: rightHand, reachWith: "palm", elbow: "out", grip: "flat", angle: held > 0 ? -0.2 : 0.35 },
+        left: { hand: leftHand, reachWith: "tips", elbow: "out", grip: damped ? "flat" : "open", angle: 1.35 },
       },
       legs: {
         left: { knee: pt(15, -3), foot: pt(17, 25), toe: 0.4 },
@@ -98,12 +103,18 @@ export class GendangPlayer implements Player {
       breath: (Math.sin(wall * 1.4 + ph * 4) + 1) / 2,
     };
     fig.set(pose);
+    reportHold(fig, HOLDS.kendang);
+    if (bigLift < 0.05) fig.touch("right", "head", slap, { out: 3.4 });
+    if (smallLift < 0.05) fig.touch("left", "head", ketipungAt, { out: 6 });
 
+    // The drums lie across the lap, so the whole body is down before either of them.
     this.stool(p);
     fig.legs();
-    this.ketipungDrum(p, playing ? pulse(this.ketipung, t, 0.12) : 0);
     fig.torso();
     fig.head();
+    drew(fig, "instrument");
+    this.ketipungDrum(p, playing ? pulse(this.ketipung, t, 0.12) : 0);
+    drew(fig, "instrument");
     this.kendang(p, playing ? pulse(this.dhut, t, 0.2) : 0, held);
     fig.arm("left");
     fig.arm("right");
@@ -179,7 +190,7 @@ export class TambourinePlayer implements Player {
   readonly label = "Tambourine";
   readonly seat: Seat;
   readonly box: Box = { x0: -24, y0: -86, x1: 26, y1: 38 };
-  readonly floor = 37.5;
+  readonly floor = STANDING_FLOOR;
   private fig?: Figure;
   private lane: Lane;
 
@@ -199,7 +210,7 @@ export class TambourinePlayer implements Player {
     const playing = !muted;
     const s = strike(this.lane, t, { rebound: 0.07, prep: 0.09, fullGap: 0.3, rest: 0.5 });
     const lift = playing ? s.lift : 0.6;
-    const ring: Pt = pt(15, -40 + lift * -6);
+    const ring: Pt = pt(7, -42 + lift * -6);
     const groove = playing ? Math.abs(Math.sin(beat * Math.PI)) : 0;
     fig.set({
       lean: Math.sin(beat * Math.PI * 0.5) * (playing ? 0.05 : 0),
@@ -213,14 +224,19 @@ export class TambourinePlayer implements Player {
       legs: { left: { foot: pt(9, 37), toe: 0.3 }, right: { foot: pt(-9, 37), toe: -0.3 } },
       breath: (Math.sin(wall * 1.3) + 1) / 2,
     });
+    // The skin sits where the left hand holds the frame; the right palm comes down on it and lifts away.
+    const skin = add(fig.grip("left", 2), pt(5, -5));
+    fig.set({ ...fig.pose, arms: { ...fig.pose.arms, right: { hand: add(skin, pt(-lift * 9, lift * 10)), reachWith: "palm", elbow: "down", grip: "flat", angle: -0.2 } } });
+    reportHold(fig, HOLDS.handDrum);
     fig.legs();
     fig.torso();
     fig.head();
     fig.arm("right", { hand: false });
     // The frame and its pairs of jingles, quivering after each strike.
     const shake = playing ? pulse(this.lane, t, 0.15) : 0;
-    const at = fig.grip("left", 2);
-    const centre = pt(at.x + 5, at.y - 5);
+    const centre = skin;
+    if (playing && s.lift < 0.05) fig.touch("right", "head", centre, { out: 3.4 });
+    drew(fig, "instrument");
     p.part(ellipse(centre.x, centre.y, 12, 8.5, -0.35), "#c98a3c");
     p.part(ellipse(centre.x, centre.y, 10, 6.8, -0.35), "#f2e4c4", { ink: false });
     for (let i = 0; i < 8; i++) {

@@ -1,5 +1,5 @@
 import { effectsBus, isSoundOn } from "@/lib/kit/sound";
-import { play, UNITS_PER_SECOND } from "@/lib/music/listings/play";
+import { play, UNITS_PER_SECOND } from "@/lib/music/play";
 import { battleSound } from "@/components/over-short/sound";
 
 /*

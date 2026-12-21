@@ -2,7 +2,9 @@ import { pulse, type Lane, type Performance } from "@/lib/music/perform/cues";
 import { splitKit } from "@/lib/music/perform/hands";
 import { barMap, dancePlan, type DanceMove, type DanceStep } from "@/lib/music/perform/plans";
 import { mix } from "@/lib/kit/color";
-import { Figure, type Grip, type Look, type Pose } from "../figure";
+import { Figure, type Grip, type Look, type Pose, STANDING_FLOOR } from "../figure";
+import { enter, leave } from "../inspect";
+import { LIMITS } from "../limits";
 import { castLook } from "../looks";
 import { add, capsule, clamp, ease, ellipse, hash, len, lerp, norm, poly, pt, roundRect, rotate, scale, sub, type Light, type Painter, type Pt } from "../paint";
 import { blinking } from "../players";
@@ -21,6 +23,15 @@ import { Scene, type FrameInfo, type Region, type Theme, type World } from "../s
  */
 
 const FLOOR = 37;
+/** Where an ankle is when the shoe under it stands on the floor. */
+const ANKLE = FLOOR - (STANDING_FLOOR - 37);
+/** The mat recedes from the audience: a foot planted on it nearer to us is drawn up to this much below the floor line. */
+const MAT_NEAR = 2.5;
+/** Where a knee is when it rests on the mat. */
+const KNEE_DOWN = FLOOR - 5;
+
+/** A sweeping leg that would pass through the floor is stopped on the mat instead, and bends there. */
+const aboveTheMat = (p: Pt, lowest: number) => pt(p.x, Math.min(p.y, lowest + MAT_NEAR));
 
 type Key = {
   pelvis: Pt;
@@ -92,7 +103,7 @@ const spineUp = (lean: number) => pt(Math.sin(lean), -Math.cos(lean));
 function torsoTowards(pelvis: Pt, chest: Pt, around: number) {
   const d = sub(chest, pelvis);
   const raw = Math.atan2(d.x, -d.y);
-  return { lean: raw + TAU * Math.round((around - raw) / TAU), spine: len(d) / TORSO };
+  return { lean: raw + TAU * Math.round((around - raw) / TAU), spine: clamp(len(d) / TORSO, LIMITS.spineMin, LIMITS.spineMax) };
 }
 
 /** Near enough to where the figure puts a hip to aim a thigh from it. */
@@ -115,15 +126,15 @@ function strutKey(b: number, reduced: boolean): Key {
   const sway = Math.sin((Math.PI * b) / 2) * swagger;
   const brushing = clamp((b % 4) - 3);
   const brushTo = lerp(pt(11, -42), pt(28, -33), ease((brushing - 0.3) / 0.45));
-  const lifted = (x: number) => pt(x + lift * 0.6, FLOOR - lift);
+  const lifted = (x: number) => pt(x + lift * 0.6, ANKLE - lift);
   return {
     pelvis: pt(sway * 1.6, -1.6 + 2.6 * sink),
     lean: -0.07 + sway * 0.05,
     face: 0.38,
     left: pt(16 + sway * 4, 3),
     right: lerp(pt(-15 - sway * 4, 2), brushTo, ease(Math.sin(Math.PI * brushing) * 1.8)),
-    leftFoot: leftSteps ? lifted(8) : pt(8, FLOOR),
-    rightFoot: leftSteps ? pt(-7, FLOOR) : lifted(-7),
+    leftFoot: leftSteps ? lifted(8) : pt(8, ANKLE),
+    rightFoot: leftSteps ? pt(-7, ANKLE) : lifted(-7),
     nod: 0.15 + sink * 0.55,
     grip: "relaxed",
     elbow: "out",
@@ -148,8 +159,8 @@ function hypePumpKey(b: number, reduced: boolean): Key {
     face: 0.18,
     left: lerp(pt(15, -33), pt(22, -80), l),
     right: lerp(pt(-15, -33), pt(-21, -80), r),
-    leftFoot: pt(14, FLOOR),
-    rightFoot: pt(-13, FLOOR),
+    leftFoot: pt(14, ANKLE),
+    rightFoot: pt(-13, ANKLE),
     nod: 0.1 + 0.4 * bounce - 0.5 * r * l,
     grip: "fist",
     elbow: "down",
@@ -265,7 +276,7 @@ function airflareKey(b: number, reduced: boolean): Key {
   const height = Math.sin(Math.PI * flight) * (reduced ? 0.4 : 1);
   const settle = ease((b - 1.55) / 0.45);
   const lean = lerp(pt(Math.PI - 0.75 + 1.5 * swing, 0), pt(Math.PI + 0.6, 0), settle).x;
-  const spine = 1 - 0.42 * height;
+  const spine = Math.max(LIMITS.spineMin, 1 - 0.42 * height);
   const head = lerp(pt(lerp(pt(20, 0), pt(-16, 0), swing).x, 26 - 16 * height), pt(-4, 28.6), settle);
   const up = spineUp(lean);
   const pelvis = sub(head, scale(up, TORSO * spine + CHEST_TO_HEAD));
@@ -450,7 +461,7 @@ function suicideDropKey(b: number, reduced: boolean): Key {
     lerp(lerp(lerp(lerp(lerp(crouch, tall, rise), flat, fall), rolled, tuck), arched, snap), standing, land);
   const chainNumber = (crouch: number, tall: number, flat: number, rolled: number, arched: number, standing: number) =>
     chain(pt(crouch, 0), pt(tall, 0), pt(flat, 0), pt(rolled, 0), pt(arched, 0), pt(standing, 0)).x;
-  const kickedFoot = lerp(pt(32, FLOOR), pt(50, -30), kick * (reduced ? 0.6 : 1));
+  const kickedFoot = lerp(pt(32, ANKLE), pt(50, -30), kick * (reduced ? 0.6 : 1));
   const pelvis = sub(chain(pt(16, 16), pt(24, -5), pt(14, 27.5), pt(4, 2), pt(10, -9), pt(6, -2)), pt(0, bounce));
   const lean = chainNumber(0.6, -0.3, -Math.PI / 2, -Math.PI / 2 - 0.75, -0.45, 0);
   const face = 0.82;
@@ -466,8 +477,8 @@ function suicideDropKey(b: number, reduced: boolean): Key {
     face,
     left: chain(pt(30, HAND_DOWN), pt(14, -80), pt(-24, HAND_DOWN + 2), pt(-28, HAND_DOWN), pt(-30, 30), pt(26, -38)),
     right: chain(pt(22, HAND_DOWN), pt(30, -76), pt(-14, HAND_DOWN - 3), pt(-22, HAND_DOWN - 2), pt(-20, 26), pt(-18, -38)),
-    leftFoot: lerp(chain(pt(8, FLOOR), pt(22, FLOOR), pt(54, HAND_DOWN), pt(-30, -12), pt(16, FLOOR), pt(14, FLOOR)), tuckedFoot("left"), kneesIn),
-    rightFoot: lerp(chain(pt(20, FLOOR), kickedFoot, flatRight, pt(-22, -20), pt(2, FLOOR), pt(-4, FLOOR)), tuckedFoot("right"), kneesIn),
+    leftFoot: lerp(chain(pt(8, ANKLE), pt(22, ANKLE), pt(54, HAND_DOWN), pt(-30, -12), pt(16, ANKLE), pt(14, ANKLE)), tuckedFoot("left"), kneesIn),
+    rightFoot: lerp(chain(pt(20, ANKLE), kickedFoot, flatRight, pt(-22, -20), pt(2, ANKLE), pt(-4, ANKLE)), tuckedFoot("right"), kneesIn),
     knees: { left: tuckedKnee("left"), right: tuckedKnee("right") },
     kneeHold: kneesIn,
     nod: chainNumber(0.4, -0.2, -0.3, 0.6, -0.2, 0.3),
@@ -503,8 +514,8 @@ function keyFor(move: DanceMove, b: number, reduced: boolean): Key {
       // Step forward on the beat and back, the other foot on the next; arms swing against the legs.
       const second = Math.floor(b) % 2 === 1;
       const step = Math.sin(Math.PI * f) * (reduced ? 0.4 : 1);
-      const stepping = pt(6 + step * 9, FLOOR - step * 5);
-      const planted = pt(-5, FLOOR);
+      const stepping = pt(6 + step * 9, ANKLE - step * 5);
+      const planted = pt(-5, ANKLE);
       const swing = second ? -1 : 1;
       return {
         pelvis: pt(step * 2.5, 2 * hitDown - 2.4),
@@ -527,8 +538,8 @@ function keyFor(move: DanceMove, b: number, reduced: boolean): Key {
         face: 0.7,
         left: lerp(pt(14, -44), pt(16, FLOOR - 1), t),
         right: lerp(pt(-10, -38), pt(3, FLOOR - 1), t),
-        leftFoot: lerp(pt(-6, FLOOR), pt(10, FLOOR), t),
-        rightFoot: lerp(pt(3, FLOOR), pt(-12, FLOOR), t),
+        leftFoot: lerp(pt(-6, ANKLE), pt(10, ANKLE), t),
+        rightFoot: lerp(pt(3, ANKLE), pt(-12, ANKLE), t),
         nod: 0.5,
         grip: "flat",
         elbow: "out",
@@ -547,8 +558,8 @@ function keyFor(move: DanceMove, b: number, reduced: boolean): Key {
         face: 0.75,
         left: pt(22, FLOOR - 1),
         right: pt(12, FLOOR - 1 - lift),
-        leftFoot: move === "kick" ? lerp(pt(pelvis.x - 8, FLOOR), pt(pelvis.x - 38, FLOOR - 12), kick) : pt(pelvis.x - 4 + Math.cos(theta) * 17, FLOOR - Math.max(0, Math.sin(theta)) * 4),
-        rightFoot: pt(pelvis.x - 4 + Math.cos(theta + Math.PI) * 17, FLOOR - Math.max(0, Math.sin(theta + Math.PI)) * 4),
+        leftFoot: move === "kick" ? lerp(pt(pelvis.x - 8, ANKLE), pt(pelvis.x - 38, ANKLE - 12), kick) : pt(pelvis.x - 4 + Math.cos(theta) * 17, ANKLE - Math.max(0, Math.sin(theta)) * 4),
+        rightFoot: pt(pelvis.x - 4 + Math.cos(theta + Math.PI) * 17, ANKLE - Math.max(0, Math.sin(theta + Math.PI)) * 4),
         nod: 0.4,
         grip: "flat",
         elbow: "out",
@@ -564,8 +575,8 @@ function keyFor(move: DanceMove, b: number, reduced: boolean): Key {
         face: 0.72,
         left: pt(24, FLOOR - 1),
         right: pt(10, FLOOR - 1),
-        leftFoot: pt(pelvis.x + Math.cos(theta) * 22, FLOOR - Math.max(0, Math.sin(theta)) * 7),
-        rightFoot: pt(pelvis.x + Math.cos(theta + Math.PI) * 22, FLOOR - Math.max(0, Math.sin(theta + Math.PI)) * 7),
+        leftFoot: pt(pelvis.x + Math.cos(theta) * 22, ANKLE - Math.max(0, Math.sin(theta)) * 7),
+        rightFoot: pt(pelvis.x + Math.cos(theta + Math.PI) * 22, ANKLE - Math.max(0, Math.sin(theta + Math.PI)) * 7),
         nod: 0.38,
         grip: "flat",
         elbow: "out",
@@ -739,28 +750,33 @@ export class Cypher extends Scene {
       pelvis: key.pelvis,
       head: { tilt: 0, nod: key.nod, eyes: blinking(frame.wall, 0.2) ? "closed" : "open", mouth: key.mouth ?? 0, brows: 0.2 },
       arms: { left: { hand: key.left, elbow: key.elbow, grip: key.grip }, right: { hand: key.right, elbow: key.elbow, grip: key.grip } },
-      legs: { left: { foot: key.leftFoot, toe: key.toes?.left ?? 1 }, right: { foot: key.rightFoot, toe: key.toes?.right ?? 1 } },
+      legs: { left: { foot: aboveTheMat(key.leftFoot, ANKLE), toe: key.toes?.left ?? 1 }, right: { foot: aboveTheMat(key.rightFoot, ANKLE), toe: key.toes?.right ?? 1 } },
       breath: (Math.sin(frame.wall * 2.2) + 1) / 2,
     };
     fig.set(pose);
     if (key.knees) {
       // Placed knees take over from the solved ones only as far as the pose asks.
       const hold = key.kneeHold ?? 1;
-      pose.legs.left.knee = lerp(fig.sk.knee.left, key.knees.left, hold);
-      pose.legs.right.knee = lerp(fig.sk.knee.right, key.knees.right, hold);
+      pose.legs.left.knee = aboveTheMat(lerp(fig.sk.knee.left, key.knees.left, hold), KNEE_DOWN);
+      pose.legs.right.knee = aboveTheMat(lerp(fig.sk.knee.right, key.knees.right, hold), KNEE_DOWN);
       fig.set(pose);
     }
     p.contactShadow(fig.sk.pelvis.x, 1, 30, 4, "#000000", frame.theme === "dark" ? 0.5 : 0.25);
     p.ctx.save();
     p.ctx.translate(0, -FLOOR);
+    enter(this, FLOOR + MAT_NEAR);
     // The far limbs first, then the body, then the near ones; which side is near flips as a spin turns him round.
+    // Facing us, both legs hang behind the hem of the jacket; only side on does the near leg come in front of the hip.
     const [far, near] = key.face >= 0 ? (["left", "right"] as const) : (["right", "left"] as const);
+    const sideOn = Math.abs(fig.sk.face) >= 0.5;
     fig.arm(far);
     fig.legs(far);
+    if (!sideOn) fig.legs(near);
     fig.torso();
     fig.head();
-    fig.legs(near);
+    if (sideOn) fig.legs(near);
     fig.arm(near);
+    leave();
     p.ctx.restore();
   }
 

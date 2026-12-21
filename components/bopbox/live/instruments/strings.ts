@@ -1,8 +1,10 @@
 import { bowStrokes, type BowState } from "@/lib/music/perform/hands";
 import { strike, type Lane, type TrackCues } from "@/lib/music/perform/cues";
 import { mix } from "@/lib/kit/color";
-import { Figure, type Look, type Pose } from "../figure";
-import { add, blob, capsule, clamp, curve, ellipse, norm, perp, poly, pt, rotate, scale, sub, type Painter, type Pt } from "../paint";
+import { Figure, type Look, type Pose, STANDING_FLOOR } from "../figure";
+import { wrapAngle } from "./frame";
+import { add, blob, capsule, clamp, closestOnSegment, curve, ellipse, norm, perp, poly, pt, rotate, scale, sub, type Painter, type Pt } from "../paint";
+import { drew, held, HOLDS, touched, TOUCH } from "../inspect";
 import { blinking, type Box, type Player, type Seat } from "../players";
 import type { FrameInfo } from "../stage";
 
@@ -142,7 +144,7 @@ export class Violinist implements Player {
     this.strings = options.viola ? VIOLA_STRINGS : VIOLIN_STRINGS;
     this.size = options.viola ? 1.3 : 1.16;
     // A soloist stands; an orchestra player sits.
-    this.floor = options.standing ? 37.5 : SEATED_FLOOR;
+    this.floor = options.standing ? STANDING_FLOOR : SEATED_FLOOR;
     this.box = { x0: -26, y0: -82, x1: 46, y1: this.floor };
   }
 
@@ -155,7 +157,7 @@ export class Violinist implements Player {
     const sounding = playing ? this.lane.sounding(t).sort((a, b) => b.pitch - a.pitch)[0] : undefined;
     const upcoming = this.lane.around(t).next;
     const note = sounding ?? (playing ? upcoming : undefined);
-    const { s, shift, semis } = fingering(note?.pitch ?? this.strings[2] + 2, this.strings);
+    const { s, shift } = fingering(note?.pitch ?? this.strings[2] + 2, this.strings);
     const face = this.seat.face;
 
     // The body leans into a down-bow and breathes with the phrase.
@@ -180,14 +182,17 @@ export class Violinist implements Player {
     const longNote = sounding && sounding.end - sounding.t > 0.45 && t - sounding.t > 0.12;
     const vibrato = longNote ? Math.sin(wall * Math.PI * 2 * 5.6) * 0.55 : 0;
     const handU = 34.5 - shift * 11 + vibrato;
-    const neckHand = add(at(f, handU, 2.6), pt(0, 1.5));
+    // The fingertips stop the string being played; the palm stays under the neck.
+    const neckHand = at(f, handU, (s - 1.5) * 0.62);
     // Right hand: on the bow (or plucking near the end of the fingerboard).
     const contact = at(f, 11.2 - (playing && sounding ? (sounding.vel / 127) * 1.2 : 0), (s - 1.5) * 0.62);
     let rightHand: Pt;
     let bowFrom: Pt | undefined;
+    let plucking: Pt | undefined;
     if (this.options.pizzicato) {
       const pluck = playing ? strike(this.lane, t, { rebound: 0.07, prep: 0.1, fullGap: 0.4, rest: 0.6 }) : { lift: 1 };
-      rightHand = add(at(f, 16, (s - 1.5) * 0.62), pt(-3 - pluck.lift * 5, 3 + pluck.lift * 7));
+      if (pluck.lift < 0.05) plucking = at(f, 16, (s - 1.5) * 0.62);
+      rightHand = add(at(f, 16, (s - 1.5) * 0.62), pt(-pluck.lift * 8, pluck.lift * 9));
     } else {
       // The bow runs from the strings down towards the player's right side, flatter for the low strings.
       const tilt = 0.32 - (3 - s) * 0.09;
@@ -206,36 +211,38 @@ export class Violinist implements Player {
         brows: longNote ? 0.3 : 0,
       },
       arms: {
-        left: { hand: add(neckHand, pt(2.5, 3)), elbow: "down", grip: "hold", angle: theta - 1.9 },
-        right: { hand: add(rightHand, pt(1.5, 2.5)), elbow: "down", grip: this.options.pizzicato ? "point" : "pinch", angle: this.options.pizzicato ? -1.2 : -0.4 },
+        left: { hand: neckHand, reachWith: "tips", elbow: "down", grip: "fret", angle: wrapAngle(f, -1, sk.shoulder.left, neckHand) },
+        right: this.options.pizzicato ? { hand: rightHand, reachWith: "tips", elbow: "down", grip: "point", angle: -1.2 } : { hand: add(rightHand, pt(1.5, 2.5)), elbow: "down", grip: "pinch", angle: -0.4 },
       },
     };
     fig.set(pose);
+    held(fig, HOLDS.violin);
+    fig.touch("left", "fret", neckHand, { out: 6 });
+    if (plucking) fig.touch("right", "strings", plucking, { out: 6 });
 
     if (!this.options.standing) this.chair(p);
     fig.legs();
     fig.torso();
-    fig.arm("left", { hand: false });
+    fig.arm("left");
+    drew(fig, "instrument");
     drawFiddle(p, { ...f, o: chin(fig.sk.shoulder.left) }, { strings: 4, contact: !this.options.pizzicato && playing && sounding ? { u: 11, s } : undefined, light: frame.theme === "light" });
     fig.head();
-    fig.hand("left");
-    // A fingertip on the string being stopped.
-    if (sounding && semis > 0) {
-      const tip = at(f, handU - 2 - Math.min(4, semis % 7) * 0.9, (s - 1.5) * 0.62);
-      p.part(ellipse(tip.x, tip.y, 1, 0.9), this.look.skin, { inkScale: 0.7, rim: false });
-    }
+    fig.fingers("left");
     fig.arm("right", { hand: false });
     if (bowFrom) {
       const frog = fig.grip("right", 2.6);
       const along = norm(sub(bowFrom, frog));
       const tip = add(frog, scale(along, BOW_LEN));
       const hairOffset = scale(perp(along), 0.9);
+      if (sounding) touched(fig, { by: "right", what: "bow on string", at: contact, actual: closestOnSegment(contact, add(frog, hairOffset), add(tip, hairOffset)), tolerance: TOUCH });
+      drew(fig, "bow");
       p.line(poly([add(frog, hairOffset), add(tip, hairOffset)]), "#f3ead6", 0.55, 0.95);
       p.line(curve([frog, add(scale(add(frog, tip), 0.5), scale(perp(along), -0.5)), tip]), "#5a2e16", 0.8);
       p.part(capsule(add(frog, scale(along, -1.4)), add(frog, scale(along, 2.2)), 1.2, 1), EBONY, { inkScale: 0.6, rim: false });
     } else {
       // The bow waits in the plucking hand, tip down and out of the way.
       const grip = fig.grip("right", 2);
+      drew(fig, "bow");
       p.line(poly([add(grip, pt(2, -3)), add(grip, pt(-22, 40))]), "#5a2e16", 0.8);
     }
     fig.hand("right");
@@ -256,7 +263,7 @@ export class Bassist implements Player {
   readonly label: string;
   readonly seat: Seat;
   readonly box: Box = { x0: -22, y0: -100, x1: 40, y1: 38 };
-  readonly floor = 37.5;
+  readonly floor = STANDING_FLOOR;
   private fig?: Figure;
   private bow: (t: number) => BowState;
   private lane: Lane;
@@ -289,37 +296,48 @@ export class Bassist implements Player {
     const bow = playing ? this.bow(t) : { pos: 0.4, dir: 1, lift: 1 };
     const contact = at(f, 9.5, (s - 1.5) * 0.62);
     let right: Pt;
+    let plucking: Pt | undefined;
     if (this.pizzicato) {
       const pluck = playing ? strike(this.lane, t, { rebound: 0.08, prep: 0.12, rest: 0.6 }) : { lift: 1 };
-      right = add(at(f, 15, (s - 1.5) * 0.62), pt(-4 - pluck.lift * 4, 2 + pluck.lift * 5));
+      if (pluck.lift < 0.05) plucking = at(f, 15, (s - 1.5) * 0.62);
+      right = add(at(f, 15, (s - 1.5) * 0.62), pt(-pluck.lift * 8, pluck.lift * 7));
     } else {
       right = add(contact, scale(pt(-1, 0.18), bow.pos * 30 + 3));
     }
     const vibrato = sounding && sounding.end - sounding.t > 0.5 && t - sounding.t > 0.15 ? Math.sin(wall * 32) * 0.4 : 0;
-    const neckHand = at(f, 35 - shift * 9 + vibrato, 1.8);
+    // The neck runs above the head; the hand plays the lower half of it, where an arm reaches.
+    const neckHand = at(f, 30 - shift * 8 + vibrato, (s - 1.5) * 0.62);
     fig.set({
       lean: -0.04 + Math.sin(wall * 0.6 + ph) * 0.01,
       face: this.seat.face,
       head: { tilt: 0.08, nod: 0.1, eyes: blinking(wall, ph) ? "closed" : "open", mouth: 0 },
       arms: {
-        left: { hand: add(neckHand, pt(2, 2)), elbow: "out", grip: "hold" },
-        right: { hand: add(right, pt(1, 2)), elbow: "down", grip: this.pizzicato ? "point" : "fist" },
+        // The left hand reaches round the neck from the player's side, fingers to the front.
+        left: { hand: neckHand, reachWith: "tips", elbow: "out", grip: "fret", angle: wrapAngle(f, -1, fig.sk?.shoulder.left ?? pt(13, -41), neckHand) },
+        right: this.pizzicato ? { hand: right, reachWith: "tips", elbow: "down", grip: "point" } : { hand: add(right, pt(1, 2)), elbow: "down", grip: "fist" },
       },
       legs: { left: { foot: pt(10, 37) }, right: { foot: pt(-10, 37) } },
       breath: (Math.sin(wall * 1.2 + ph * 5) + 1) / 2,
     });
+    held(fig, HOLDS.bass);
+    fig.touch("left", "fret", neckHand, { out: 6 });
+    if (plucking) fig.touch("right", "strings", plucking, { out: 6 });
     fig.legs();
     fig.torso();
     fig.head();
-    // The endpin.
-    p.line(poly([pt(9, 9), pt(8.4, 37)]), "#8f8a96", 0.8);
-    drawFiddle(p, f, { strings: 4, contact: !this.pizzicato && sounding ? { u: 9.5, s } : undefined, light: frame.theme === "light", chinrest: false });
     fig.arm("left");
+    // The endpin, down to the floor.
+    p.line(poly([pt(9, 9), pt(8.2, STANDING_FLOOR)]), "#8f8a96", 0.8);
+    drew(fig, "instrument");
+    drawFiddle(p, f, { strings: 4, contact: !this.pizzicato && sounding ? { u: 9.5, s } : undefined, light: frame.theme === "light", chinrest: false });
+    fig.fingers("left");
     fig.arm("right", { hand: false });
     if (!this.pizzicato) {
       const frog = fig.grip("right", 2.6);
       const along = norm(sub(contact, frog));
       const tip = add(frog, scale(along, 46));
+      if (sounding) touched(fig, { by: "right", what: "bow on string", at: contact, actual: closestOnSegment(contact, add(frog, scale(perp(along), 0.9)), add(tip, scale(perp(along), 0.9))), tolerance: TOUCH });
+      drew(fig, "bow");
       p.line(poly([add(frog, scale(perp(along), 0.9)), add(tip, scale(perp(along), 0.9))]), "#f3ead6", 0.55, 0.95);
       p.line(poly([frog, tip]), "#5a2e16", 0.85);
       p.part(capsule(add(frog, scale(along, -1.6)), add(frog, scale(along, 2.4)), 1.4, 1.2), EBONY, { inkScale: 0.6, rim: false });

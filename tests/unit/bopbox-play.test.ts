@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { articulate, noteUnits, play, PlayError, playHz, playMidi, START_STATE } from "@/lib/music/listings/play";
-import { LISTINGS, listingById } from "@/lib/music/listings/programs";
-import { listingArrangement, listingSongAt, runListing, speakerHz } from "@/lib/music/listings/run";
+import { articulate, noteUnits, play, PlayError, playHz, playMidi, START_STATE } from "@/lib/music/play";
 
 /*
  * Every expected value below was worked out by hand from GW-BASIC's source:
@@ -109,54 +107,5 @@ describe("GW-BASIC PLAY: time", () => {
   it("knows background and foreground music", () => {
     expect(play("MB").state.background).toBe(true);
     expect(play("MB MF").state.background).toBe(false);
-  });
-});
-
-describe("the three listings", () => {
-  it("all run without an error", () => {
-    for (const listing of LISTINGS) expect(runListing(listing.id).notes.length).toBeGreaterThan(30);
-  });
-
-  it("plays WMTELL.BAS's hundred strings after its set-up string, about three minutes of finale", () => {
-    expect(listingById("wmtell").plays).toHaveLength(101);
-    const run = runListing("wmtell");
-    expect(run.length).toBeGreaterThan(180);
-    expect(run.length).toBeLessThan(195);
-    // Background music: "Ok" comes back while the last 32 tones and silences still play.
-    expect(run.promptAt).toBeLessThan(run.length);
-  });
-
-  it("opens WMTELL.BAS on the trumpet call: B4 three times, the first a quarter with its staccato pair", () => {
-    const [first, second, third] = runListing("wmtell").notes;
-    expect(first).toMatchObject({ midi: 71 });
-    expect(second.midi).toBe(71);
-    expect(third.midi).toBe(71);
-    expect(first.dur).toBeCloseTo(0.335, 3); // T155 L4 = 154 units, MN keeps 134
-  });
-
-  it("ends MAGDALEN.BAS on a G held through five dots, after line 290's MID$ patch", () => {
-    const { notes } = runListing("magdalen");
-    const last = notes[notes.length - 1];
-    expect(last.midi).toBe(67); // octave 2's G
-    expect(last.dur).toBeCloseTo(((607 * 7) >> 3) / 400, 6);
-  });
-
-  it("plays the Musette and then the Minuet in MAGDALEN.BAS, with three whole rests between", () => {
-    expect(listingSongAt("magdalen", 1)).toBe("musette");
-    expect(listingSongAt("magdalen", 60)).toBe("minuetG");
-  });
-
-  it("plays MENUET.BAS's eight bars an octave above the written pitch", () => {
-    const { notes } = runListing("menuet");
-    expect(notes[0].midi).toBe(86); // O4 D: the written D5 is MIDI 74
-    expect(notes[notes.length - 1].midi).toBe(79);
-  });
-
-  it("feeds the speaker model whole-number timer divisions of each tone", () => {
-    expect(speakerHz(440)).toBeCloseTo(1193180 / 2711, 6);
-    const arrangement = listingArrangement("menuet");
-    expect(arrangement.styleId).toBe("pc81");
-    expect(arrangement.tracks[0].notes[0].hz).toBeCloseTo(speakerHz(playHz(4, 2)), 6);
-    expect(arrangement.grid.length).toBe(8);
   });
 });

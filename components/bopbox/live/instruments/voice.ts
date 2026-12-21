@@ -1,5 +1,5 @@
 import type { Lane, TrackCues } from "@/lib/music/perform/cues";
-import { Figure, type Look } from "../figure";
+import { Figure, type Look, STANDING_FLOOR } from "../figure";
 import { add, clamp, poly, pt, roundRect, type Painter } from "../paint";
 import { blinking, type Box, type Player, type Seat } from "../players";
 import type { FrameInfo } from "../stage";
@@ -14,8 +14,8 @@ export class Singer implements Player {
   readonly ids: string[];
   readonly label: string;
   readonly seat: Seat;
-  readonly box: Box = { x0: -22, y0: -84, x1: 24, y1: 37.5 };
-  readonly floor = 37.5;
+  readonly box: Box = { x0: -22, y0: -84, x1: 24, y1: STANDING_FLOOR };
+  readonly floor = STANDING_FLOOR;
   private fig?: Figure;
   private lane: Lane;
   private lo: number;

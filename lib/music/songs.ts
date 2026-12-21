@@ -267,7 +267,7 @@ const SOURCES: SongSource[] = [
     ticksPerBeat: 4,
     color: "#f2c14e",
   },
-  // Three music listings from the GW-BASIC years, added in prompt 13. O stays the length switch, so the third is P.
+  // Three tunes from GW-BASIC music programs, added in prompt 13. O stays the length switch, so the third is P.
   {
     id: "tell",
     letter: "M",

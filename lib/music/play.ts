@@ -1,7 +1,7 @@
 /*
  * GW-BASIC's PLAY statement, worked out the way Microsoft's own 1983 source
  * (GWSTS.ASM and MACLNG.ASM, released under the MIT licence in 2020) does it,
- * so a listing sounds the way it did, rounding and all:
+ * so a program sounds the way it did, rounding and all:
  *
  *   - Lengths are counted in the speaker driver's unit, 1/400 of a second:
  *     96000 ÷ (tempo × length), the remainder thrown away.
