@@ -123,15 +123,19 @@ function installBrowserStubs() {
 // ---------- Recording ----------
 
 type Snapshot = { layer: Layer; pelvis: Pt; chest: Pt };
+const ORIGIN: Pt = { x: 0, y: 0 };
 type Occupant = { name: string; floor: number };
 
 type Body = {
-  figure: Figure;
+  /** Absent for a performer drawn without a `Figure` (the robot): only its paint order is judged. */
+  figure?: Figure;
   occupant?: Occupant;
   parts: Snapshot[];
   holds: Hold[];
   contacts: Contact[];
 };
+
+type FiguredBody = Body & { figure: Figure };
 
 const nameOf = (player: object) => {
   const label = (player as { label?: unknown }).label;
@@ -154,7 +158,7 @@ class FrameRecorder implements Recorder {
   drew(inspected: Inspected, layer: Layer) {
     const body = this.bodyOf(inspected);
     if (!body) return;
-    const { pelvis, chest } = body.figure.sk;
+    const { pelvis, chest } = body.figure?.sk ?? { pelvis: ORIGIN, chest: ORIGIN };
     body.parts.push({ layer, pelvis, chest });
   }
 
@@ -167,10 +171,10 @@ class FrameRecorder implements Recorder {
   }
 
   private bodyOf(inspected: Inspected): Body | undefined {
-    if (!(inspected instanceof Figure)) return undefined;
     let body = this.bodies.get(inspected);
     if (!body) {
-      body = { figure: inspected, occupant: this.inside.at(-1), parts: [], holds: [], contacts: [] };
+      const figure = inspected instanceof Figure ? inspected : undefined;
+      body = { figure, occupant: this.inside.at(-1), parts: [], holds: [], contacts: [] };
       this.bodies.set(inspected, body);
     }
     return body;
@@ -185,7 +189,7 @@ const degrees = (radians: number) => `${((radians * 180) / Math.PI).toFixed(1)} 
 const units = (value: number) => `${value.toFixed(2)}`;
 const ANGLE_JOINT = /^(elbow|knee|wrist|shoulder|hip)\.[a-z.]+$/;
 
-function jointViolations(body: Body, player: string): Violation[] {
+function jointViolations(body: FiguredBody, player: string): Violation[] {
   const { figure } = body;
   const lap = { left: figure.isLap("left"), right: figure.isLap("right") };
   return jointIssues(figure.sk, figure.pose, lap).map(({ joint, value, limit }) => {
@@ -197,7 +201,7 @@ function jointViolations(body: Body, player: string): Violation[] {
 
 const drawn = (body: Body, matches: (layer: Layer) => boolean) => body.parts.filter((part) => matches(part.layer));
 
-function gapViolations(body: Body, player: string): Violation[] {
+function gapViolations(body: FiguredBody, player: string): Violation[] {
   const [torso] = drawn(body, (layer) => layer === "torso");
   if (!torso) return [];
   const worst = (parts: Snapshot[], from: (part: Snapshot) => Pt, to: Pt) => Math.max(0, ...parts.map((part) => dist(from(part), to)));
@@ -235,9 +239,10 @@ function resolveLayer(layer: RuleLayer, nearArm: Side): Layer {
 }
 
 function orderViolations(body: Body, player: string): Violation[] {
-  const { nearArm } = body.figure.sk;
+  const sk = body.figure?.sk;
+  const nearArm: Side = sk?.nearArm ?? "right";
   const rules: { label: string; pairs: [RuleLayer, RuleLayer][] }[] = [
-    { label: "body", pairs: Math.abs(body.figure.sk.face) < 0.5 ? [...BODY_ORDER, ["leg.near", "torso"]] : BODY_ORDER },
+    { label: "body", pairs: sk && Math.abs(sk.face) < 0.5 ? [...BODY_ORDER, ["leg.near", "torso"]] : BODY_ORDER },
     ...body.holds.map((hold) => ({ label: hold.name, pairs: hold.behind })),
   ];
   const order = body.parts.map((part) => part.layer);
@@ -255,13 +260,13 @@ function orderViolations(body: Body, player: string): Violation[] {
   return found;
 }
 
-function contactViolations(body: Body, player: string): Violation[] {
+function contactViolations(body: FiguredBody, player: string): Violation[] {
   return body.contacts
     .filter((contact) => dist(contact.at, contact.actual) > contact.tolerance)
     .map((contact) => ({ category: "contact", rule: `${contact.by} on ${contact.what}`, player, measured: units(dist(contact.at, contact.actual)), limit: units(contact.tolerance) }));
 }
 
-function floorViolations(body: Body, player: string): Violation[] {
+function floorViolations(body: FiguredBody, player: string): Violation[] {
   if (!body.occupant) return [];
   const floor = body.occupant.floor;
   const sides: Side[] = ["left", "right"];
@@ -284,7 +289,11 @@ function judge(recorder: FrameRecorder) {
   const bodyFrames = recorder.bodies.size;
   for (const body of recorder.bodies.values()) {
     const player = body.occupant?.name ?? "(outside a player)";
-    violations.push(...jointViolations(body, player), ...gapViolations(body, player), ...orderViolations(body, player), ...contactViolations(body, player), ...floorViolations(body, player));
+    violations.push(...orderViolations(body, player));
+    if (body.figure) {
+      const figured = { ...body, figure: body.figure };
+      violations.push(...jointViolations(figured, player), ...gapViolations(figured, player), ...contactViolations(figured, player), ...floorViolations(figured, player));
+    }
     if (holdsUndeclared(body)) undeclared++;
     if (body.occupant) floorBodies++;
   }

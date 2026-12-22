@@ -3,10 +3,12 @@ import { pulse, strike, Lane, type Performance, type TrackCues } from "@/lib/mus
 import { splitKit, splitMallets } from "@/lib/music/perform/hands";
 import { mix, withAlpha } from "@/lib/kit/color";
 import { reach } from "../figure";
+import { drew, held, type Hold, type Inspected } from "../inspect";
 import { Lens, v3, type V3 } from "../lens";
 import { add, blob, capsule, clamp, curve, ellipse, lerp, poly, pt, roundRect, seededRandom, type Light, type Painter, type Pt } from "../paint";
 import { blinking } from "../players";
 import { Scene, type FrameInfo, type Region, type Theme, type World } from "../stage";
+import { DANCE_H, DANCE_W, genreColor, paintDancer, type DanceCues } from "./laptopDancer";
 import { buildRemixStory, chapterAt, type RemixStory } from "./remixStory";
 import { RemixScreen, SCREEN_H, SCREEN_W } from "./remixScreen";
 
@@ -18,6 +20,8 @@ import { RemixScreen, SCREEN_H, SCREEN_W } from "./remixScreen";
  * part, scrolling past a playhead, in each part's colour. The big screen on
  * the wall shows the process instead of the result: how this remix was put
  * together, step by step, from the arrangement's own data (remixScreen.ts).
+ * On the laptop's own screen a little quaver dances to the remix
+ * (laptopDancer.ts); the robot's arms are always painted over it.
  *
  * Night (dark) is a studio lit by its screens; day (light) a bright room
  * with a big window and a plant on the sill.
@@ -36,6 +40,22 @@ const EYE = "#5cf2ff";
 const SCREEN_CENTRE = v3(232, 126, 140);
 const SCREEN_WIDTH_CM = 200;
 
+/** The laptop's screen, inside the lid: bottom-left, bottom-right, top-right, top-left. */
+const LAPTOP_SCREEN = [v3(16, 78, 44.4), v3(58, 78, 44.4), v3(61.5, 104, 49.6), v3(19.5, 104, 49.6)];
+
+const SNARES = [37, 38, 39, 40];
+
+/** What the checker holds the robot to: the laptop, its screen and the hologram are always behind both arms and hands. */
+const AT_THE_LAPTOP: Hold = {
+  name: "laptop",
+  behind: [
+    ["instrument", "arm.left"],
+    ["instrument", "arm.right"],
+    ["instrument", "hand.left"],
+    ["instrument", "hand.right"],
+  ],
+};
+
 export class RobotLab extends Scene {
   readonly caption: string;
   private lens = new Lens(v3(40, 190, -300), v3(30, 112, 30), 620);
@@ -46,6 +66,10 @@ export class RobotLab extends Scene {
   private ids: string[];
   private story: RemixStory;
   private screen: RemixScreen;
+  private dance: DanceCues;
+  private danceColor: string;
+  /** How the robot is known to the Live view's checker. */
+  private readonly body: Inspected = { sk: undefined, pose: undefined };
 
   constructor(perf: Performance) {
     super(perf);
@@ -60,6 +84,14 @@ export class RobotLab extends Scene {
     this.caption = `The robot producer${genre ? ` making ${genre}` : ""}, showing its working.`;
     this.story = buildRemixStory(perf);
     this.screen = new RemixScreen(perf, this.story);
+    const bass = perf.tracks.find((c) => c.track.role === "bass");
+    this.dance = {
+      // With no drum kit (the Space Waltz) the dancer hops on the bass instead.
+      kick: this.kick ?? bass?.lane,
+      snare: drums ? new Lane(drums.lane.hits.filter((hit) => SNARES.includes(hit.pitch))) : undefined,
+      bass: bass && { lane: bass.lane, lo: bass.lo, hi: bass.hi },
+    };
+    this.danceColor = genreColor(genre, lead.track.color);
   }
 
   /** The wall screen's rectangle in world units. */
@@ -141,14 +173,17 @@ export class RobotLab extends Scene {
   protected paintScene(p: Painter, frame: FrameInfo) {
     const pal = PALETTES[frame.theme];
     const muted = this.ids.every((id) => frame.muted.has(id));
+    held(this.body, AT_THE_LAPTOP);
     this.wallScreen(p.ctx, frame);
-    // The body sits behind the laptop; the arms reach over its keys.
+    // The body sits behind the laptop. The laptop, its dancer and the hologram above it all come before the arms,
+    // so a hand is never covered by anything on a screen.
     const arms = this.robot(p, frame, pal, muted);
     this.laptop(p, frame, pal, muted);
     this.speaker(p, frame, muted);
+    this.hologram(p.ctx, frame, muted);
     arms();
     this.screenLight(p.ctx, frame);
-    this.hologram(p.ctx, frame, muted);
+    this.laptopLight(p.ctx, frame, muted);
   }
 
   /** The wall screen's case and its shadow: they never change, so they live in the cached backdrop. */
@@ -211,12 +246,42 @@ export class RobotLab extends Scene {
     const lid = [v3(14, 76, 44), v3(60, 76, 44), v3(64, 106, 50), v3(18, 106, 50)];
     ctx.fillStyle = mix(pal.laptop, "#000000", 0.15);
     ctx.fill(this.quad(lid));
-    const glow = muted ? 0.25 : 0.75 + (this.kick ? pulse(this.kick, frame.t, 0.2) * 0.25 : 0);
-    const screen = [v3(16, 78, 44.4), v3(58, 78, 44.4), v3(61.5, 104, 49.6), v3(19.5, 104, 49.6)];
+    this.laptopScreen(ctx, frame, muted);
+    drew(this.body, "instrument");
+  }
+
+  /** The dancer's screen, mapped onto the lid: its 100 × 62 space spans the screen's corners, clipped to them. */
+  private laptopScreen(ctx: CanvasRenderingContext2D, frame: FrameInfo, muted: boolean) {
+    const [bl, br, , tl] = LAPTOP_SCREEN.map((c) => this.lens.project(c));
     ctx.save();
-    ctx.globalAlpha = glow;
-    ctx.fillStyle = "#1a2a5a";
-    ctx.fill(this.quad(screen));
+    ctx.clip(this.quad(LAPTOP_SCREEN));
+    ctx.transform((br.x - bl.x) / DANCE_W, (br.y - bl.y) / DANCE_W, (bl.x - tl.x) / DANCE_H, (bl.y - tl.y) / DANCE_H, tl.x, tl.y);
+    paintDancer(ctx, this.dance, {
+      t: frame.t,
+      beat: frame.beat,
+      wall: frame.wall,
+      energy: this.perf.energy(frame.beat),
+      playing: frame.playing && !muted,
+      reduced: frame.reduced,
+      theme: frame.theme,
+      color: this.danceColor,
+    });
+    ctx.restore();
+  }
+
+  /** At night the laptop's screen throws a little of its colour onto the robot's hands and face. */
+  private laptopLight(ctx: CanvasRenderingContext2D, frame: FrameInfo, muted: boolean) {
+    if (frame.theme !== "dark") return;
+    const centre = this.p3(39, 92, 47);
+    const r = 34 * centre.k;
+    const strength = muted || !frame.playing ? 0.08 : 0.13 + (this.dance.kick ? pulse(this.dance.kick, frame.t, 0.2) * 0.06 : 0);
+    const g = ctx.createRadialGradient(centre.x, centre.y, 0, centre.x, centre.y, r);
+    g.addColorStop(0, withAlpha(this.danceColor, strength));
+    g.addColorStop(1, withAlpha(this.danceColor, 0));
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.fillStyle = g;
+    ctx.fillRect(centre.x - r, centre.y - r, r * 2, r * 2);
     ctx.restore();
   }
 
@@ -303,6 +368,7 @@ export class RobotLab extends Scene {
     ctx.fillRect(tl.x + w / 2 - 0.2, tl.y, 0.4, h);
     ctx.restore();
     ctx.restore();
+    drew(this.body, "instrument");
   }
 
   /** Draws the robot's body and returns a function that draws its arms, for after the laptop. */
@@ -378,9 +444,11 @@ export class RobotLab extends Scene {
         p.part(capsule(elbow, ik.end, 2.6 * k, 2.4 * k), pal.shellDark);
         p.part(capsule(shoulder, elbow, 3.2 * k, 2.8 * k), pal.shell);
         p.part(ellipse(elbow.x, elbow.y, 2.6 * k, 2.6 * k), pal.joint, { rim: false });
+        drew(this.body, `arm.${side}`);
         // A mitten hand with a pointing finger.
         p.part(roundRect(ik.end.x - 3 * k, ik.end.y - 2.4 * k, 6 * k, 4.4 * k, 2 * k), pal.shell);
         p.part(capsule(pt(ik.end.x + 2 * k, ik.end.y), pt(ik.end.x + 4.4 * k, ik.end.y + 2 * k), 0.9 * k, 0.8 * k), pal.shell);
+        drew(this.body, `hand.${side}`);
       }
     };
   }

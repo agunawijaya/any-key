@@ -61,6 +61,8 @@ describe("Live view rig", () => {
         COLLECTED.push(report);
         const examples = report.examples.slice(0, 6).map(describeExample);
         expect(totalViolations(report), `${report.badFrames} of ${report.frames} frames:\n${examples.join("\n")}`).toBe(0);
+        // The robot isn't a Figure, but it reports its laptop screen and hands, so the screen-behind-hands rule is judged.
+        if (name === "robotLab") expect(report.bodyFrames, "the checker saw no robot").toBeGreaterThan(0);
       },
       ONE_SHOW,
     );

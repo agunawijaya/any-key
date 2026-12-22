@@ -315,6 +315,46 @@ The 13a checker (`tests/unit/bopbox-live-rig.test.ts`) still reports zero everyw
 | Data wiring (`remixStory.ts`, `Arrangement.chords`) and its test | One Sonnet subagent | about 102 000 |
 | Placing the screen, drawing it, the robot's gaze, the review rounds, the docs | The Opus session | not measurable from inside the session; roughly 250 000 of context over the run |
 
+## The dancer on the robot's laptop (prompt 13c, 22 December 2026)
+
+The laptop on the robot's desk had a blank screen. Now a little quaver with eyes and two stubby feet dances on it. It is our own character, coloured by the remix's genre (`laptopDancer.ts`, one colour per genre).
+
+- **Moves follow the music.**
+  - It hops from kick to kick, landing on each one with a squash. Hops last at most 0.45 s, so slow kicks don't turn into slow-motion leaps.
+  - The snare flicks its flag.
+  - The bass line slides it left and right, low notes to the left.
+- **How much it does follows the band's energy (`Performance.energy`).** Below 0.35 it steps side to side without jumping. From 0.35 it bounces, and from 0.72 it also spins on every other snare.
+- **It rests when the music stops:** paused, or every part muted. It sits squashed, eyes closed, breathing slowly.
+- **The Space Waltz has no drum kit,** so the dancer hops on its bass notes instead.
+- **Reduced motion:** a slow lean from side to side, with no hops, squashes or spins.
+- **Light and dark:**
+  - The day screen is clean white with a soft spotlight in the genre's colour.
+  - The night screen is deep blue, and at night the laptop throws a little of the genre's colour onto the robot's hands and face.
+- **Where it stands:** right of the screen's centre. The robot's forearms cross the screen's left third, so the dancer stays clear of them.
+
+### Screen behind the hands, checked on every frame
+
+The robot isn't a `Figure`, so until now the 13a checker saw nothing in the robot lab. Two changes:
+
+- The robot now reports what it paints to the checker. The laptop, its screen with the dancer, and the hologram are reported as `instrument`; the arms and hands as `arm.*` and `hand.*`.
+- It declares a hold, `laptop`, that puts `instrument` behind both arms and both hands.
+
+The checker (`tests/unit/bopbox-live-check.ts`) now judges draw order for bodies without a `Figure`, skipping the joint, gap, contact and floor rules, which need a skeleton. The rig test also fails if it sees no robot at all.
+
+The hologram used to be painted after the arms. It is now painted before them, with the laptop, so nothing that comes from a screen ever covers a hand. Only the light from the screens (the night glows) is laid over the arms.
+
+To prove the rule catches a fault, the hologram was moved back over the arms once: the checker reported 20 836 order violations on the robot lab (every frame, both arms and both hands). With the order restored it reports zero. Every other show is unchanged and still at zero.
+
+### Stills
+
+William Tell's Surf Rock remix at 1920×1080, playing: [light](media/live/laptop-dancer/robotLab-light.jpg) · [dark](media/live/laptop-dancer/robotLab-dark.jpg).
+
+### Cost of the prompt
+
+| Part | Who | Tokens |
+|---|---|---|
+| The dancer, the draw order, the checker rule, the stills, the notes | The Opus session, no subagents | not measurable from inside the session; roughly 60 000 of new context |
+
 ## Regression checks
 
 | Check | What it locks | Tolerance | Fails the run? |
