@@ -1,0 +1,444 @@
+/* The title spread and the bookplate: the game menu and the words page, set as pages of the book. */
+
+.titlePage,
+.contents {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: clamp(16px, 3.2%, 40px) clamp(20px, 5%, 64px);
+  font-family: var(--wb-story), Georgia, serif;
+  font-size: clamp(15px, calc(var(--book-w) * 0.0122), 22px);
+  color: var(--wb-ink);
+}
+
+.titlePage {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.4em;
+}
+
+.kicker {
+  margin: 0;
+  font-family: var(--wb-hand), cursive;
+  font-size: 1.05em;
+  color: var(--wb-ink-soft);
+}
+
+.title {
+  margin: 0;
+  font-size: 3.4em;
+  line-height: 0.95;
+  font-weight: 700;
+  font-variation-settings: "SOFT" 100, "WONK" 1, "opsz" 144;
+  color: var(--wb-cover);
+  letter-spacing: -0.01em;
+}
+
+:global(:root[data-theme="dark"]) .title {
+  color: #23403a;
+}
+
+.title span {
+  display: block;
+  font-size: 0.46em;
+  font-weight: 500;
+  font-style: italic;
+  color: var(--wb-accent);
+}
+
+:global(:root[data-theme="dark"]) .title span {
+  color: #a13a24;
+}
+
+.titleSmall {
+  margin: 0;
+  font-size: 2.1em;
+  line-height: 1.05;
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+}
+
+.lede {
+  margin: 0;
+  max-width: 24em;
+}
+
+.hero {
+  width: min(100%, 26em);
+  overflow: visible;
+}
+
+.since {
+  margin: 0;
+  font-style: italic;
+  font-size: 0.85em;
+  color: var(--wb-ink-soft);
+}
+
+.contents {
+  gap: 0.7em;
+  padding-left: clamp(26px, 5.4%, 70px);
+}
+
+.contentsHead {
+  margin: 0;
+  font-family: var(--wb-hand), cursive;
+  font-weight: 400;
+  font-size: 1.15em;
+  color: var(--wb-ink-soft);
+  border-bottom: 1.5px solid color-mix(in oklab, var(--wb-ink) 20%, transparent);
+}
+
+.modes {
+  display: grid;
+  gap: 0.15em;
+}
+
+.mode {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 0.2em 0.8em;
+  padding: 0.35em 0.6em;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--wb-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mode strong {
+  font-size: 1.15em;
+  font-weight: 650;
+}
+
+.mode span {
+  font-family: var(--wb-hand), cursive;
+  color: var(--wb-ink-soft);
+  /* The dotted leader of a table of contents. */
+  background: radial-gradient(circle, color-mix(in oklab, var(--wb-ink) 30%, transparent) 1px, transparent 1.5px) 0 85% / 8px 4px repeat-x;
+  padding-left: 0.4em;
+}
+
+.mode:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--wb-highlight) 55%, transparent);
+}
+
+.mode[data-primary="true"] strong {
+  color: var(--wb-accent);
+}
+
+:global(:root[data-theme="dark"]) .mode[data-primary="true"] strong {
+  color: #a13a24;
+}
+
+.mode:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.mode:focus-visible,
+.pen:focus-visible,
+.level:focus-within,
+.blank input:focus-visible,
+.thingInput:focus-visible,
+.pronouns label:focus-within {
+  outline: 3px solid var(--wb-blue);
+  outline-offset: 2px;
+}
+
+.levels {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4em;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.levels legend {
+  margin-bottom: 0.3em;
+  font-family: var(--wb-hand), cursive;
+  color: var(--wb-ink-soft);
+}
+
+.level {
+  display: grid;
+  gap: 0.1em;
+  padding: 0.4em 0.7em;
+  border: 1.5px solid color-mix(in oklab, var(--wb-ink) 25%, transparent);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.level input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.level span {
+  font-size: 0.8em;
+  color: var(--wb-ink-soft);
+}
+
+.level[data-on="true"] {
+  border-color: var(--wb-cover);
+  background: color-mix(in oklab, var(--wb-cover) 14%, transparent);
+}
+
+.words {
+  margin-top: auto;
+  padding: 0.6em 0.8em;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--wb-paper-2) 80%, var(--wb-ochre));
+}
+
+.words p {
+  margin: 0 0 0.4em;
+}
+
+.words em {
+  font-style: normal;
+  font-family: var(--wb-hand), cursive;
+  color: var(--wb-blue);
+  font-size: 1.1em;
+}
+
+.pen {
+  padding: 0.25em 0.8em;
+  border: 1.5px solid color-mix(in oklab, var(--wb-ink) 35%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--wb-ink);
+  font: inherit;
+  font-family: var(--wb-hand), cursive;
+  cursor: pointer;
+}
+
+.pen:hover {
+  background: color-mix(in oklab, var(--wb-highlight) 55%, transparent);
+}
+
+/* ---------- The bookplate ---------- */
+
+.plate {
+  display: grid;
+  gap: 0.45em;
+  padding: 0.9em 1.1em;
+  border: 2px solid var(--wb-cover);
+  border-radius: 12px;
+  outline: 1.5px solid var(--wb-cover);
+  outline-offset: 4px;
+}
+
+.blank {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+}
+
+.blank span,
+.blankLead,
+.pronouns legend {
+  font-style: italic;
+  white-space: nowrap;
+  margin: 0;
+}
+
+.blank input,
+.thingInput {
+  flex: 1;
+  min-width: 0;
+  padding: 0 0.2em;
+  border: none;
+  border-bottom: 2px dotted var(--wb-ink);
+  background: transparent;
+  font-family: var(--wb-hand), cursive;
+  font-size: 1.35em;
+  color: var(--wb-blue);
+}
+
+.blank input:focus,
+.thingInput:focus {
+  outline: none;
+  border-bottom-style: solid;
+}
+
+.pronouns {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.pronouns legend {
+  float: left;
+  margin-right: 0.4em;
+}
+
+.pronouns label {
+  padding: 0.1em 0.8em;
+  border: 1.5px solid color-mix(in oklab, var(--wb-ink) 30%, transparent);
+  border-radius: 999px;
+  font-family: var(--wb-hand), cursive;
+  font-size: 1.1em;
+  cursor: pointer;
+}
+
+.pronouns input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pronouns label[data-on="true"] {
+  background: color-mix(in oklab, var(--wb-blue) 18%, transparent);
+  border-color: var(--wb-blue);
+}
+
+.thingRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2em 0.6em;
+}
+
+.giftNote,
+.note {
+  font-family: var(--wb-hand), cursive;
+  font-size: 0.9em;
+  color: var(--wb-ink-soft);
+  margin: 0;
+}
+
+.note {
+  flex-basis: 100%;
+  color: var(--wb-accent);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  margin-top: 0.4em;
+}
+
+.write {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.4em 1.1em;
+  border: none;
+  border-radius: 999px;
+  background: var(--wb-accent);
+  color: #fffaf0;
+  font: 600 1em var(--wb-story), Georgia, serif;
+  box-shadow: 0 3px 0 color-mix(in oklab, var(--wb-accent) 60%, #000);
+  cursor: pointer;
+}
+
+.write kbd {
+  font: 0.7em/1 var(--font-geist-mono), monospace;
+  padding: 0.25em 0.4em;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.14);
+}
+
+.write:focus-visible {
+  outline: 3px solid var(--wb-blue);
+  outline-offset: 2px;
+}
+
+/* ---------- Practice topics and settings ---------- */
+
+.topics {
+  display: grid;
+  gap: 0.25em;
+  overflow: auto;
+  min-height: 0;
+}
+
+.topic {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.6em;
+  align-items: baseline;
+  padding: 0.3em 0.6em;
+  border: 1.5px solid color-mix(in oklab, var(--wb-ink) 20%, transparent);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.topic input {
+  grid-row: span 2;
+  accent-color: var(--wb-cover);
+}
+
+.topic span {
+  font-size: 0.8em;
+  color: var(--wb-ink-soft);
+}
+
+.topic[data-on="true"] {
+  border-color: var(--wb-cover);
+  background: color-mix(in oklab, var(--wb-cover) 12%, transparent);
+}
+
+.topic:focus-within,
+.choicesRow label:focus-within {
+  outline: 3px solid var(--wb-blue);
+  outline-offset: 2px;
+}
+
+.setting {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.setting legend {
+  margin-bottom: 0.25em;
+  font-weight: 600;
+}
+
+.choicesRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
+
+.choicesRow label {
+  padding: 0.15em 0.8em;
+  border: 1.5px solid color-mix(in oklab, var(--wb-ink) 30%, transparent);
+  border-radius: 999px;
+  font-family: var(--wb-hand), cursive;
+  font-size: 1.05em;
+  cursor: pointer;
+}
+
+.choicesRow input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.choicesRow label[data-on="true"] {
+  background: color-mix(in oklab, var(--wb-cover) 18%, transparent);
+  border-color: var(--wb-cover);
+}
+
+.settingNote {
+  margin: 0.25em 0 0;
+  font-family: var(--wb-hand), cursive;
+  font-size: 0.9em;
+  color: var(--wb-ink-soft);
+}
+
+.levels3 {
+  grid-template-columns: 1fr 1fr 1fr;
+}

@@ -1,0 +1,129 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  min-height: 0;
+  padding: clamp(14px, 3%, 36px) clamp(20px, 5%, 60px) clamp(40px, 7%, 64px);
+  font-family: var(--wb-story), Georgia, serif;
+  font-size: clamp(14px, calc(var(--book-w) * 0.012), 21px);
+  color: var(--wb-ink);
+  overflow: hidden;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1.5px solid color-mix(in oklab, var(--wb-ink) 20%, transparent);
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 1.4em;
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+}
+
+.head span {
+  font-family: var(--wb-hand), cursive;
+  color: var(--wb-ink-soft);
+}
+
+/* The world's postcard, stuck in at a slight tilt with a white border. */
+.postcard {
+  align-self: center;
+  width: 62%;
+  padding: 6px;
+  background: #fffaf0;
+  box-shadow: 0 3px 10px rgb(60 40 20 / 0.25);
+  transform: rotate(-2deg);
+}
+
+.postcard svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2.3;
+}
+
+.postcard[data-have="false"] {
+  opacity: 0.25;
+  filter: grayscale(1);
+}
+
+.stickers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.6em, 1fr));
+  gap: 0.3em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stickers li {
+  display: grid;
+  justify-items: center;
+  padding: 0.2em;
+  border-radius: 10px;
+  text-align: center;
+  font-family: var(--wb-hand), cursive;
+  font-size: 0.9em;
+  line-height: 1.1;
+}
+
+.stickers li[data-have="true"] {
+  background: #fffaf0;
+  box-shadow: 0 1px 4px rgb(60 40 20 / 0.2);
+}
+
+.stickers li[data-have="false"] {
+  border: 1.5px dashed color-mix(in oklab, var(--wb-ink) 25%, transparent);
+}
+
+.stickers li[data-have="false"] svg {
+  opacity: 0.18;
+  filter: grayscale(1) brightness(0.4);
+}
+
+.stickers svg {
+  width: 5em;
+  height: 5em;
+  overflow: visible;
+}
+
+.total {
+  margin: auto 0 0;
+  font-family: var(--wb-hand), cursive;
+  font-size: 1.1em;
+  color: var(--wb-accent);
+}
+
+.nav {
+  position: absolute;
+  bottom: clamp(6px, 1.2%, 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--wb-hand), cursive;
+  color: var(--wb-ink);
+}
+
+.nav button {
+  padding: 0.2em 0.8em;
+  border: 1.5px solid color-mix(in oklab, var(--wb-ink) 35%, transparent);
+  border-radius: 999px;
+  background: var(--wb-paper);
+  color: var(--wb-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.nav button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.nav button:focus-visible {
+  outline: 3px solid var(--wb-blue);
+  outline-offset: 2px;
+}

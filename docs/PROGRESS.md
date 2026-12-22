@@ -19,6 +19,7 @@ This file is excluded from formatters (`.prettierignore`) so parallel sessions d
 | Mugwump & Co. | `mugwump-co` | Playable | 6 of 6 | 18 (5 common, 10 rare, 3 legendary; 2 secret) | Daily Hunt, numbered from 2026-12-07 | 06c mugwump-co worlds (2026-12-08) |
 | The Great Remainder | `great-remainder` | Playable | 6 of 6 | 19 (9 common, 9 rare, 1 legendary; 3 secret) | Daily Riddle, numbered from 2026-12-07 | 05c great-remainder acts (2026-12-08) |
 | Hold the Hill | `hold-the-hill` | Playable | 6 of 6 | 12 (5 common, 6 rare, 1 legendary; 2 secret) | Daily Hill, numbered from 2026-12-21 | 14 hold-the-hill (2026-12-21) |
+| Wombats & Other Problems | `wombats` | Playable (Primary, Middle School) | 6 of 6 | 12 (7 common, 4 rare, 1 legendary; 2 secret) | Daily Story, per level, numbered from 2026-12-22 | 15 wombats (2026-12-22) |
 
 ## Polish candidates
 

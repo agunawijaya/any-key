@@ -11,6 +11,16 @@
 the owner's comments at 15's checkpoint), prompt 15 in full (its rules all hold here: well-posed problems, story
 worlds, rich variety, the four help layers, independent checking, efficiency). This whole prompt.
 
+**First, four small carry-overs from 15** (the architect's review of its stage 2):
+- Sample 20 (the quay shortcut) draws a *lake shore* for a harbour quay wall: a prop that doesn't match its story.
+  Check every frame's props against its world and story text (add it to `check:wombats`).
+- Step results still show three decimals where `tidy.ts` promises two (`70 + 50 − 86.02 = 33.977 m`): one rounding
+  rule for every number in a step, the inputs and the result alike.
+- NOTES.md still lists the four "Open questions for the owner" that were answered at 15's checkpoint: replace them with
+  the answers.
+- The hero frames predate the story-props fix: re-shoot the Middle School ladder frame so it shows the ladder and the
+  wall.
+
 ## 1. Scope
 
 The **High School** and **University** levels from prompt 15's table, built on the existing engine, book and help.

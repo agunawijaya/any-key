@@ -1,0 +1,96 @@
+/*
+ * The book's two rooms. By day it lies open on a sunny table: warm white
+ * paper, clean pigments. By night it is read under a bedside lamp: the paper
+ * takes the lamp's amber, the room around it falls away into blue-brown dark,
+ * and the pigments deepen a little. The ink stays dark on the page in both,
+ * so the story reads at the same contrast.
+ */
+
+.book,
+.forceLight {
+  --wb-room: #e9dfcc;
+  --wb-room-2: #d8c8aa;
+  --wb-table: #c9a77c;
+  --wb-table-grain: #b58f62;
+  --wb-sun: rgb(255 244 214 / 0.65);
+  --wb-shadow: rgb(70 48 22 / 0.22);
+  --wb-paper: #faf4e6;
+  --wb-paper-2: #f1e6cd;
+  --wb-paper-edge: #e3d3b0;
+  --wb-cover: #3e6a5c;
+  --wb-cover-2: #2f5246;
+  --wb-ink: #33261b;
+  --wb-ink-soft: #6a5643;
+  --wb-highlight: rgb(240 211 90 / 0.55);
+  --wb-key: rgb(229 143 149 / 0.45);
+  --wb-ui: #33261b;
+  --wb-ui-soft: #6a5643;
+  --wb-accent: #b8462f;
+  --wb-good: #3f7f3b;
+  --wb-red: #d2493a;
+  --wb-rose: #e58f95;
+  --wb-orange: #ea8a3a;
+  --wb-ochre: #d6a443;
+  --wb-lemon: #f0d35a;
+  --wb-green: #6d9f4a;
+  --wb-sap: #8aa856;
+  --wb-teal: #3f9a96;
+  --wb-blue: #3f6fb0;
+  --wb-sky: #86b8dc;
+  --wb-violet: #8a6bb0;
+  --wb-brown: #8a6346;
+  --wb-sienna: #b4643a;
+  --wb-grey: #8b8f98;
+  --wb-stone: #bdb19d;
+  --wb-white: #fffaf0;
+  --wb-skin1: #f5d6b8;
+  --wb-skin2: #e3ae86;
+  --wb-skin3: #c58459;
+  --wb-skin4: #8f5a3a;
+  --wb-skin5: #5c3a27;
+}
+
+:global(:root[data-theme="dark"]) .book,
+.forceDark {
+  --wb-room: #12100f;
+  --wb-room-2: #1d1814;
+  --wb-table: #3a2a1d;
+  --wb-table-grain: #2c1f15;
+  --wb-sun: rgb(255 190 110 / 0.28);
+  --wb-shadow: rgb(0 0 0 / 0.55);
+  --wb-paper: #efdfbd;
+  --wb-paper-2: #e2cda2;
+  --wb-paper-edge: #c9ae7d;
+  --wb-cover: #23403a;
+  --wb-cover-2: #172b27;
+  --wb-ink: #2a1d13;
+  --wb-ink-soft: #5d4733;
+  --wb-highlight: rgb(240 190 70 / 0.5);
+  --wb-key: rgb(214 110 110 / 0.42);
+  --wb-ui: #f1e2c4;
+  --wb-ui-soft: #c9b48f;
+  /* The accent is printed on the lamp-lit paper, so it stays a deep ink red at night. */
+  --wb-accent: #a33b22;
+  --wb-good: #2f6b2c;
+  --wb-red: #c63f31;
+  --wb-rose: #d67f86;
+  --wb-orange: #dc7a2c;
+  --wb-ochre: #c9932f;
+  --wb-lemon: #e6c444;
+  --wb-green: #5e8f3d;
+  --wb-sap: #7b9947;
+  --wb-teal: #348680;
+  --wb-blue: #355f9c;
+  --wb-sky: #74a3c7;
+  --wb-violet: #7a5c9f;
+  --wb-brown: #7a5539;
+  --wb-sienna: #a3552e;
+  --wb-grey: #7c7f88;
+  --wb-stone: #ad9f88;
+  --wb-white: #fff3da;
+  --wb-skin1: #ecc9a8;
+  --wb-skin2: #d8a079;
+  --wb-skin3: #b9774d;
+  --wb-skin4: #84512f;
+  --wb-skin5: #533220;
+}

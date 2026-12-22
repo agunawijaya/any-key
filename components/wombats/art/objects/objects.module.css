@@ -1,0 +1,169 @@
+/*
+ * Idle motions for the counted objects: small, slow, and different per thing,
+ * so a page of them feels alive without anything running away. Every motion
+ * pivots on the object's foot (50, 94 in its box), so nothing lifts off the
+ * page except the things that hop.
+ */
+
+.sprite {
+  overflow: visible;
+}
+
+/* Only the sprite's own wrapper pivots on the foot; groups inside a drawing keep their own origins. */
+.sprite > g {
+  transform-box: view-box;
+  transform-origin: 50px 94px;
+}
+
+.bob {
+  animation: bob 3.2s ease-in-out infinite;
+}
+
+.sway {
+  animation: sway 4s ease-in-out infinite;
+}
+
+.wiggle {
+  animation: wiggle 2.6s ease-in-out infinite;
+}
+
+.spin {
+  animation: spin 5s ease-in-out infinite;
+}
+
+/* Spinning things turn about their middle, not their foot. */
+.sprite > g.spin {
+  transform-origin: 50px 60px;
+}
+
+.pulse {
+  animation: pulse 3.6s ease-in-out infinite;
+}
+
+.hop {
+  animation: hop 2.8s cubic-bezier(0.3, 0, 0.4, 1) infinite;
+}
+
+.gone {
+  opacity: 0.38;
+}
+
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes wiggle {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  70% {
+    transform: rotate(-5deg);
+  }
+  80% {
+    transform: rotate(4deg);
+  }
+  90% {
+    transform: rotate(-2deg);
+  }
+}
+
+@keyframes spin {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.035);
+  }
+}
+
+@keyframes hop {
+  0%,
+  70%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  76% {
+    transform: translateY(0) scale(1.06, 0.94);
+  }
+  84% {
+    transform: translateY(-9px) scale(0.97, 1.03);
+  }
+  92% {
+    transform: translateY(0) scale(1.04, 0.96);
+  }
+}
+
+/* Blinks and small sways inside a drawing, named globally so object art can use them. */
+:global(.wb-blink) {
+  animation: blink 5s steps(1) infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+:global(.wb-sway) {
+  animation: sway 3s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 0 0;
+}
+
+:global(.wb-sway-slow) {
+  animation: sway 5s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+@keyframes blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  96% {
+    transform: scaleY(0.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .sprite > g,
+  :root:not([data-motion="full"]) :global(.wb-blink),
+  :root:not([data-motion="full"]) :global(.wb-sway),
+  :root:not([data-motion="full"]) :global(.wb-sway-slow) {
+    animation: none;
+  }
+}
+
+:root[data-motion="reduce"] .sprite > g,
+:root[data-motion="reduce"] :global(.wb-blink),
+:root[data-motion="reduce"] :global(.wb-sway),
+:root[data-motion="reduce"] :global(.wb-sway-slow) {
+  animation: none;
+}

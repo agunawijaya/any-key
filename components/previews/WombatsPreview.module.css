@@ -1,0 +1,40 @@
+.preview {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 400 / 175;
+  overflow: hidden;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #3e6a5c, #2f5246);
+}
+
+.page {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.paper {
+  fill: var(--wb-paper);
+}
+
+.gutter {
+  stroke: rgb(60 40 20 / 0.25);
+  stroke-width: 2;
+}
+
+.story {
+  font: 15px var(--wb-story), Georgia, serif;
+  fill: var(--wb-ink);
+}
+
+.sum {
+  font: 15px var(--wb-hand), cursive;
+  fill: var(--wb-ink-soft);
+}
+
+.answer {
+  font: 700 40px var(--wb-story), Georgia, serif;
+  fill: var(--wb-accent);
+}

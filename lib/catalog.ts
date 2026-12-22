@@ -13,9 +13,10 @@ import { solYSombraManifest } from "./sol-y-sombra/manifest";
 import { sticklerManifest } from "./stickler/manifest";
 import { tenTurnsManifest } from "./ten-turns/manifest";
 import { twoHumpsManifest } from "./two-humps/manifest";
+import { wombatsManifest } from "./wombats/manifest";
 
 /** Every game in the Hall, in the order the Hall shows them. */
-export const games: GameManifest[] = [musicManifest, sticklerManifest, landerManifest, outtaManifest, twoHumpsManifest, longMemoryManifest, overShortManifest, tenTurnsManifest, solYSombraManifest, dartDareManifest, flipwireManifest, greatRemainderManifest, mugwumpCoManifest, holdTheHillManifest];
+export const games: GameManifest[] = [musicManifest, sticklerManifest, landerManifest, outtaManifest, twoHumpsManifest, longMemoryManifest, overShortManifest, tenTurnsManifest, solYSombraManifest, dartDareManifest, flipwireManifest, greatRemainderManifest, mugwumpCoManifest, holdTheHillManifest, wombatsManifest];
 
 export const playableGames = games.filter((game) => game.status === "playable");
 

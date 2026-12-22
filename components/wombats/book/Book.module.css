@@ -1,0 +1,683 @@
+/*
+ * The book on its table. By day: a warm wooden table in a slant of sun, the
+ * book's cloth cover peeking round the pages, textured paper. By night: the
+ * same book in a pool of lamplight, the room fallen away. Paper texture and
+ * the lamp are CSS gradients; nothing here is a picture file.
+ */
+
+.table {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding: clamp(10px, 2vh, 28px) clamp(12px, 2.4vw, 40px);
+  background:
+    repeating-linear-gradient(92deg, transparent 0 38px, color-mix(in oklab, var(--wb-table-grain) 40%, transparent) 38px 40px, transparent 40px 90px),
+    radial-gradient(ellipse 120% 90% at 50% 40%, var(--wb-table), color-mix(in oklab, var(--wb-table) 70%, #000));
+  overflow: hidden;
+}
+
+/* The sun through a window by day; the bedside lamp's pool by night. */
+.lamp {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(118deg, transparent 0 18%, var(--wb-sun) 30%, transparent 46%),
+    linear-gradient(118deg, transparent 0 52%, color-mix(in oklab, var(--wb-sun) 70%, transparent) 60%, transparent 70%);
+}
+
+:global(:root[data-theme="dark"]) .lamp {
+  background: radial-gradient(ellipse 62% 70% at 50% 46%, var(--wb-sun), transparent 72%), radial-gradient(ellipse 100% 100% at 50% 50%, transparent 45%, rgb(0 0 0 / 0.65));
+}
+
+.book {
+  --book-w: min(96vw, calc((100dvh - var(--shell-bar-h, 72px) - 44px) * 1.78), 1720px);
+  position: relative;
+  width: var(--book-w);
+  aspect-ratio: 1.78;
+  max-height: calc(100dvh - var(--shell-bar-h, 72px) - 28px);
+  filter: drop-shadow(0 18px 26px var(--wb-shadow));
+}
+
+.cover {
+  position: absolute;
+  inset: -1.1% -1.2%;
+  border-radius: 10px 10px 14px 14px;
+  background: linear-gradient(90deg, var(--wb-cover-2), var(--wb-cover) 8%, var(--wb-cover) 92%, var(--wb-cover-2));
+  box-shadow: 0 2px 0 rgb(255 255 255 / 0.08) inset;
+}
+
+.spread {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-radius: 4px;
+  overflow: hidden;
+  /* Paper: a warm base, a faint fibre grain, and the darkening near the gutter where the pages curve away. */
+  background:
+    linear-gradient(90deg, transparent 46%, color-mix(in oklab, var(--wb-paper-edge) 70%, transparent) 49.6%, rgb(60 40 20 / 0.28) 50%, color-mix(in oklab, var(--wb-paper-edge) 70%, transparent) 50.4%, transparent 54%),
+    repeating-radial-gradient(circle at 30% 40%, transparent 0 2px, rgb(120 90 50 / 0.025) 2px 3px),
+    linear-gradient(180deg, var(--wb-paper), var(--wb-paper-2));
+  color: var(--wb-ink);
+}
+
+.spine {
+  position: absolute;
+  top: -1.2%;
+  bottom: -1.6%;
+  left: 50%;
+  width: 6px;
+  transform: translateX(-50%);
+  background: var(--wb-cover-2);
+  border-radius: 3px;
+  opacity: 0.6;
+}
+
+/* ---------- Turning a page ---------- */
+
+.sheet {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 50%;
+  transform-origin: left center;
+  background: linear-gradient(90deg, var(--wb-paper-2), var(--wb-paper) 30%);
+  box-shadow: -6px 0 18px rgb(60 40 20 / 0.2);
+  animation: turn 620ms cubic-bezier(0.45, 0.05, 0.25, 1) both;
+  z-index: 5;
+}
+
+@keyframes turn {
+  0% {
+    transform: perspective(2400px) rotateY(0deg);
+  }
+  100% {
+    transform: perspective(2400px) rotateY(-180deg);
+  }
+}
+
+.book[data-turning="true"] .page > * {
+  animation: inkIn 620ms ease-out both;
+}
+
+@keyframes inkIn {
+  0%,
+  45% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not([data-motion="full"]) .sheet {
+    display: none;
+  }
+  :root:not([data-motion="full"]) .book[data-turning="true"] .page > * {
+    animation-duration: 200ms;
+  }
+}
+
+:root[data-motion="reduce"] .sheet {
+  display: none;
+}
+
+/* ---------- The pages ---------- */
+
+.page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: clamp(14px, 2.6%, 34px) clamp(18px, 4.4%, 56px) clamp(26px, 4%, 44px);
+  font-family: var(--wb-story), Georgia, serif;
+  font-size: clamp(15px, calc(var(--book-w) * 0.0152), 26px);
+  line-height: 1.5;
+  font-variation-settings: "SOFT" 60, "WONK" 0;
+}
+
+.page[data-side="left"] {
+  padding-right: clamp(22px, 5%, 64px);
+}
+
+.page[data-side="right"] {
+  padding-left: clamp(22px, 5%, 64px);
+  gap: 0.6em;
+}
+
+.picture {
+  flex: 0 0 auto;
+  aspect-ratio: 1.45;
+  margin: 0 -2% 0.6em;
+  border-radius: 3px;
+  overflow: hidden;
+  /* The picture is painted onto the page: a soft vignette instead of a hard frame. */
+  mask-image: radial-gradient(ellipse 74% 92% at 50% 40%, #000 70%, transparent 100%);
+}
+
+.picture svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.story p {
+  margin: 0 0 0.55em;
+  text-wrap: pretty;
+}
+
+/* Primary pages are set like a picture book: big type, few words a line. */
+.story[data-level="primary"] {
+  font-size: 1.3em;
+  line-height: 1.45;
+}
+
+.story p:first-child::first-letter {
+  float: left;
+  font-size: 3.05em;
+  line-height: 0.82;
+  margin: 0.06em 0.08em 0 0;
+  font-weight: 600;
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+  color: var(--wb-accent);
+}
+
+.folio {
+  position: absolute;
+  bottom: clamp(8px, 1.6%, 18px);
+  margin: 0;
+  font-family: var(--wb-hand), cursive;
+  font-size: 0.8em;
+  color: var(--wb-ink-soft);
+}
+
+.page[data-side="left"] .folio {
+  left: clamp(18px, 4.4%, 56px);
+}
+
+.page[data-side="right"] .folio {
+  right: clamp(18px, 4.4%, 56px);
+}
+
+.runningHead {
+  margin: 0;
+  font-family: var(--wb-hand), cursive;
+  font-size: 0.82em;
+  letter-spacing: 0.02em;
+  color: var(--wb-ink-soft);
+  text-align: right;
+}
+
+/* ---------- Marks in the text ---------- */
+
+.mine {
+  font-family: var(--wb-hand), cursive;
+  font-size: 1.12em;
+  color: var(--wb-blue);
+  padding: 0 0.08em;
+  border-bottom: 1.5px dotted color-mix(in oklab, var(--wb-blue) 60%, transparent);
+}
+
+.given {
+  font-weight: 650;
+  font-variant-numeric: lining-nums;
+  border-radius: 0.3em;
+  transition: background 200ms;
+}
+
+.given[data-lit="true"] {
+  background: var(--wb-highlight);
+  box-shadow: 0 0 0 0.12em var(--wb-highlight);
+}
+
+.key {
+  transition: background 200ms;
+  border-radius: 0.25em;
+}
+
+.key[data-lit="true"] {
+  background: linear-gradient(transparent 52%, var(--wb-key) 52% 92%, transparent 92%);
+}
+
+.asked {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--wb-accent);
+  text-underline-offset: 0.18em;
+}
+
+/* ---------- The question page ---------- */
+
+.diagram {
+  display: block;
+  width: 100%;
+  max-height: 42%;
+  flex: 0 1 auto;
+  overflow: visible;
+}
+
+.diagramLabel text,
+.diagramText {
+  font-family: var(--wb-hand), cursive;
+  fill: var(--wb-ink);
+}
+
+.highlight {
+  fill: var(--wb-highlight);
+}
+
+.question {
+  font-size: 1.22em;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+/* Once solved, the diagram and the question step back to make room for the working. */
+.page[data-phase="solved"] .diagram {
+  max-height: 30%;
+}
+
+.page[data-phase="solved"] .question {
+  font-size: 0.98em;
+}
+
+.page[data-phase="solved"] .nextRow {
+  margin-top: 0.2em;
+}
+
+.wondering {
+  display: block;
+  width: 62%;
+  margin: auto auto 0;
+  overflow: visible;
+}
+
+.wonderMark {
+  font: 700 64px var(--wb-story), Georgia, serif;
+  fill: var(--wb-accent);
+  opacity: 0.85;
+}
+
+/* The answer line and what follows it sit in the middle of the page, not under the question's chin. */
+.work {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  margin-bottom: auto;
+  padding-top: 0.4em;
+}
+
+.question p {
+  margin: 0;
+}
+
+.tolerance {
+  margin: 0.3em 0 0 !important;
+  font-family: var(--wb-hand), cursive;
+  font-size: 0.82em;
+  font-weight: 400;
+  color: var(--wb-ink-soft);
+}
+
+.answerRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.answerInput {
+  width: 7.5em;
+  padding: 0.18em 0.4em 0.1em;
+  border: none;
+  border-bottom: 2.5px solid var(--wb-ink);
+  background: transparent;
+  font: inherit;
+  font-family: var(--wb-hand), cursive;
+  font-size: 1.6em;
+  color: var(--wb-blue);
+  text-align: center;
+}
+
+.answerInput:focus {
+  outline: none;
+  border-bottom-color: var(--wb-accent);
+  background: color-mix(in oklab, var(--wb-highlight) 40%, transparent);
+}
+
+.unitSelect,
+.unitFixed {
+  font-family: var(--wb-hand), cursive;
+  font-size: 1.15em;
+  color: var(--wb-ink);
+}
+
+.unitSelect {
+  padding: 0.15em 0.3em;
+  border: 1.5px solid color-mix(in oklab, var(--wb-ink) 40%, transparent);
+  border-radius: 6px;
+  background: var(--wb-paper);
+}
+
+.primary,
+.quiet,
+.choice {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 999px;
+  transition:
+    transform 120ms,
+    background 150ms;
+}
+
+.primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.38em 1em;
+  border: none;
+  background: var(--wb-accent);
+  color: #fffaf0;
+  font-family: var(--wb-story), serif;
+  font-weight: 600;
+  font-size: 0.92em;
+  box-shadow: 0 3px 0 color-mix(in oklab, var(--wb-accent) 60%, #000);
+}
+
+:global(:root[data-theme="dark"]) .primary {
+  background: #b8462f;
+}
+
+.primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--wb-accent) 60%, #000);
+}
+
+.primary kbd,
+.quiet kbd {
+  font: 0.7em/1 var(--font-geist-mono), monospace;
+  padding: 0.25em 0.4em;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.14);
+}
+
+.quiet {
+  padding: 0.3em 0.8em;
+  border: 1.5px solid color-mix(in oklab, var(--wb-ink) 35%, transparent);
+  background: transparent;
+  color: var(--wb-ink);
+  font-family: var(--wb-hand), cursive;
+  font-size: 0.95em;
+}
+
+.quiet:hover {
+  background: color-mix(in oklab, var(--wb-highlight) 50%, transparent);
+}
+
+.quiet kbd {
+  background: rgb(0 0 0 / 0.07);
+}
+
+.primary:focus-visible,
+.quiet:focus-visible,
+.choice:focus-visible,
+.unitSelect:focus-visible,
+.steps button:focus-visible {
+  outline: 3px solid var(--wb-blue);
+  outline-offset: 2px;
+}
+
+.helpRow,
+.nextRow {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: auto;
+}
+
+.nextRow {
+  justify-content: flex-end;
+}
+
+.feedback {
+  margin: 0;
+  padding: 0.4em 0.7em;
+  border-left: 3px solid var(--wb-orange);
+  background: color-mix(in oklab, var(--wb-orange) 12%, transparent);
+  font-size: 0.95em;
+}
+
+.hints {
+  margin: 0;
+  padding: 0 0 0 1.2em;
+  font-family: var(--wb-hand), cursive;
+  font-size: 1.02em;
+  color: var(--wb-ink-soft);
+}
+
+/* ---------- The walk ---------- */
+
+.walk {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+}
+
+.walkProgress {
+  margin: 0;
+  font-family: var(--wb-hand), cursive;
+  color: var(--wb-ink-soft);
+  font-size: 0.85em;
+}
+
+.walkPrompt {
+  margin: 0;
+  font-size: 1.12em;
+  font-weight: 650;
+}
+
+.walkClue,
+.walkNote {
+  margin: 0;
+  font-family: var(--wb-hand), cursive;
+  font-size: 0.95em;
+}
+
+.walkNote {
+  color: var(--wb-accent);
+}
+
+.choices {
+  display: grid;
+  gap: 0.4em;
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  padding: 0.34em 0.8em 0.34em 0.4em;
+  text-align: left;
+  border: 1.5px solid color-mix(in oklab, var(--wb-ink) 28%, transparent);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--wb-paper) 70%, #fff);
+  color: var(--wb-ink);
+  font-size: 0.95em;
+}
+
+.choice:hover:not(:disabled) {
+  background: color-mix(in oklab, var(--wb-highlight) 45%, var(--wb-paper));
+}
+
+.choice[data-picked="true"] {
+  border-color: var(--wb-green);
+  background: color-mix(in oklab, var(--wb-green) 18%, var(--wb-paper));
+}
+
+.choice[data-out="true"] {
+  opacity: 0.55;
+  text-decoration: line-through;
+}
+
+.choiceKey {
+  display: grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  flex: none;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--wb-ink) 10%, transparent);
+  font-family: var(--wb-hand), cursive;
+}
+
+.math {
+  font-family: var(--wb-story), serif;
+  font-variant-numeric: lining-nums tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- The solution ---------- */
+
+.solution {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45em;
+  min-height: 0;
+}
+
+.verdict {
+  margin: 0;
+  font-size: 1.25em;
+  font-weight: 700;
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+  color: var(--wb-accent);
+}
+
+.verdict[data-right="true"] {
+  color: var(--wb-good);
+}
+
+:global(:root[data-theme="dark"]) .verdict[data-right="true"] {
+  color: #2f6b2c;
+}
+
+:global(:root[data-theme="dark"]) .verdict[data-right="false"] {
+  color: #a13a24;
+}
+
+.verdict span {
+  font-size: 0.8em;
+  font-weight: 500;
+  color: var(--wb-ink);
+}
+
+.diagnosis {
+  margin: 0;
+  font-family: var(--wb-hand), cursive;
+  font-size: 1em;
+  color: var(--wb-ink-soft);
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: grid;
+  gap: 0.2em;
+}
+
+.steps li {
+  counter-increment: step;
+}
+
+.steps button {
+  display: grid;
+  grid-template-columns: 1.7em 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 0.4em;
+  width: 100%;
+  padding: 0.25em 0.45em;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--wb-ink);
+  font: inherit;
+  font-size: 0.95em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.steps button::before {
+  content: counter(step);
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  border: 1.5px solid var(--wb-ink);
+  font-family: var(--wb-hand), cursive;
+  font-size: 0.9em;
+}
+
+.steps li[data-focus="true"] button {
+  background: color-mix(in oklab, var(--wb-highlight) 60%, transparent);
+}
+
+.stepSay {
+  grid-column: 2;
+}
+
+.steps .math {
+  grid-column: 2;
+  font-size: 1.05em;
+}
+
+.idea {
+  margin: 0.1em 0 0;
+  font-size: 0.9em;
+  padding-top: 0.4em;
+  border-top: 1.5px dashed color-mix(in oklab, var(--wb-ink) 25%, transparent);
+  font-style: italic;
+  font-size: 0.95em;
+}
+
+.idea span {
+  font-style: normal;
+  font-family: var(--wb-hand), cursive;
+  color: var(--wb-accent);
+  margin-right: 0.3em;
+}
+
+/* ---------- Small screens: one page above the other ---------- */
+
+@media (max-width: 820px) {
+  .book {
+    --book-w: calc(100vw - 36px);
+    aspect-ratio: auto;
+    max-height: none;
+  }
+  .table {
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+  }
+  .spread {
+    position: relative;
+    grid-template-columns: 1fr;
+    background: linear-gradient(180deg, var(--wb-paper), var(--wb-paper-2));
+  }
+  .spine,
+  .sheet {
+    display: none;
+  }
+  .page {
+    font-size: 16px;
+  }
+}

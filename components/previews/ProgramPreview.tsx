@@ -14,6 +14,7 @@ import { SolYSombraPreview } from "./SolYSombraPreview";
 import { SticklerPreview } from "./SticklerPreview";
 import { TenTurnsPreview } from "./TenTurnsPreview";
 import { TwoHumpsPreview } from "./TwoHumpsPreview";
+import { WombatsPreview } from "./WombatsPreview";
 
 /** Each program brings its own living preview; the halls just place it. */
 export function ProgramPreview({ id }: { id: string }) {
@@ -46,6 +47,8 @@ export function ProgramPreview({ id }: { id: string }) {
       return <MugwumpCoPreview />;
     case "hold-the-hill":
       return <HoldTheHillPreview />;
+    case "wombats":
+      return <WombatsPreview />;
     default: {
       const game = gameById(id);
       return game ? <ComingSoonPreview game={game} /> : null;
