@@ -813,6 +813,10 @@ export class Studio {
       tracks: this.tracks.filter((t) => t.notes.length > 0),
       passes: this.parts.map((part) => ({ at: part.start, length: part.len })),
       grid: this.bars.map((bar) => ({ at: bar.start, len: bar.len })),
+      chords: this.spans.map((span) => {
+        const at = swingTime(span.at);
+        return { at, dur: swingTime(span.at + span.dur) - at, chord: span.chord };
+      }),
       tempos: this.tempoMap(bpm),
       toSongBeat: this.toSongBeat,
       fromSongBeat: this.fromSongBeat,

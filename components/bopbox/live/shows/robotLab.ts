@@ -1,19 +1,23 @@
 import { remixInfo } from "@/lib/music/arrange";
 import { pulse, strike, Lane, type Performance, type TrackCues } from "@/lib/music/perform/cues";
 import { splitKit, splitMallets } from "@/lib/music/perform/hands";
-import { mix } from "@/lib/kit/color";
+import { mix, withAlpha } from "@/lib/kit/color";
 import { reach } from "../figure";
 import { Lens, v3, type V3 } from "../lens";
 import { add, blob, capsule, clamp, curve, ellipse, lerp, poly, pt, roundRect, seededRandom, type Light, type Painter, type Pt } from "../paint";
 import { blinking } from "../players";
 import { Scene, type FrameInfo, type Region, type Theme, type World } from "../stage";
+import { buildRemixStory, chapterAt, type RemixStory } from "./remixStory";
+import { RemixScreen, SCREEN_H, SCREEN_W } from "./remixScreen";
 
 /*
  * AI Remix: a robot producer at a laptop. Every note of the remix's lead
  * is a key tap (the lower notes with the left hand, the higher with the
  * right), the antenna blinks on each kick, the chest ring breathes with the
  * bass, and above the laptop floats the remix itself: a piano roll of every
- * part, scrolling past a playhead, in each part's colour.
+ * part, scrolling past a playhead, in each part's colour. The big screen on
+ * the wall shows the process instead of the result: how this remix was put
+ * together, step by step, from the arrangement's own data (remixScreen.ts).
  *
  * Night (dark) is a studio lit by its screens; day (light) a bright room
  * with a big window and a plant on the sill.
@@ -28,6 +32,10 @@ const PALETTES: Record<Theme, Palette> = {
 
 const EYE = "#5cf2ff";
 
+/** The wall screen: centred on a point 2 m wide, turned square to the camera so its type reads without keystone. */
+const SCREEN_CENTRE = v3(232, 126, 140);
+const SCREEN_WIDTH_CM = 200;
+
 export class RobotLab extends Scene {
   readonly caption: string;
   private lens = new Lens(v3(40, 190, -300), v3(30, 112, 30), 620);
@@ -36,6 +44,8 @@ export class RobotLab extends Scene {
   private bass?: Lane;
   private parts: TrackCues[];
   private ids: string[];
+  private story: RemixStory;
+  private screen: RemixScreen;
 
   constructor(perf: Performance) {
     super(perf);
@@ -47,7 +57,17 @@ export class RobotLab extends Scene {
     this.parts = perf.tracks.filter((c) => !c.track.patch.drums);
     this.ids = perf.tracks.map((c) => c.track.id);
     const genre = remixInfo(perf.arrangement.songId)?.genre;
-    this.caption = `The robot producer${genre ? ` making ${genre}` : ""}: a tap for every note of the lead.`;
+    this.caption = `The robot producer${genre ? ` making ${genre}` : ""}, showing its working.`;
+    this.story = buildRemixStory(perf);
+    this.screen = new RemixScreen(perf, this.story);
+  }
+
+  /** The wall screen's rectangle in world units. */
+  private screenRect() {
+    const c = this.p3(SCREEN_CENTRE.x, SCREEN_CENTRE.y, SCREEN_CENTRE.z);
+    const w = SCREEN_WIDTH_CM * c.k;
+    const h = (w * SCREEN_H) / SCREEN_W;
+    return { x: c.x - w / 2, y: c.y - h / 2, w, h };
   }
 
   private p3 = (x: number, y: number, z: number) => this.lens.project(v3(x, y, z));
@@ -55,8 +75,9 @@ export class RobotLab extends Scene {
 
   protected world(): World {
     const a = this.p3(-46, 75, 10);
-    const b = this.p3(112, 75, 10);
-    return { x0: a.x, x1: b.x, y0: this.p3(0, 206, 46).y, y1: this.p3(0, 58, 0).y };
+    const screen = this.screenRect();
+    // A little room behind the stool, so a width-bound view doesn't cut the robot's back.
+    return { x0: a.x - 24, x1: screen.x + screen.w + 10, y0: this.p3(0, 206, 46).y, y1: this.p3(0, 58, 0).y };
   }
 
   protected light(theme: Theme): Light {
@@ -100,19 +121,15 @@ export class RobotLab extends Scene {
     ctx.fillStyle = pal.plant;
     for (let i = 0; i < 6; i++) ctx.fill(ellipse(pot.x + (i - 2.5) * 3, pot.y - 13 - (i % 2) * 4, 2.6, 6, (i - 2.5) * 0.3));
     if (theme === "dark") {
-      // Coloured light from the screens washes the back wall: cyan from the hologram, magenta from the right.
-      for (const [x, y, c] of [
-        [40, 170, "rgba(92, 242, 255, 0.16)"],
-        [120, 120, "rgba(255, 79, 160, 0.14)"],
-      ] as const) {
-        const at = this.p3(x, y, 150);
-        const g = ctx.createRadialGradient(at.x, at.y, 0, at.x, at.y, 90);
-        g.addColorStop(0, c);
-        g.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = g;
-        ctx.fillRect(at.x - 90, at.y - 90, 180, 180);
-      }
+      // The hologram's cyan washes the back wall; the wall screen's own light is painted live, in its step's colour.
+      const at = this.p3(40, 170, 150);
+      const g = ctx.createRadialGradient(at.x, at.y, 0, at.x, at.y, 90);
+      g.addColorStop(0, "rgba(92, 242, 255, 0.16)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(at.x - 90, at.y - 90, 180, 180);
     }
+    this.screenCase(ctx, theme);
     // The desk.
     ctx.fillStyle = pal.desk;
     ctx.fill(this.quad([v3(-40, 75, 0), v3(130, 75, 0), v3(130, 75, 75), v3(-40, 75, 75)]));
@@ -124,12 +141,59 @@ export class RobotLab extends Scene {
   protected paintScene(p: Painter, frame: FrameInfo) {
     const pal = PALETTES[frame.theme];
     const muted = this.ids.every((id) => frame.muted.has(id));
+    this.wallScreen(p.ctx, frame);
     // The body sits behind the laptop; the arms reach over its keys.
     const arms = this.robot(p, frame, pal, muted);
     this.laptop(p, frame, pal, muted);
     this.speaker(p, frame, muted);
     arms();
+    this.screenLight(p.ctx, frame);
     this.hologram(p.ctx, frame, muted);
+  }
+
+  /** The wall screen's case and its shadow: they never change, so they live in the cached backdrop. */
+  private screenCase(ctx: CanvasRenderingContext2D, theme: Theme) {
+    const { x, y, w, h } = this.screenRect();
+    const rim = w * 0.022;
+    if (theme === "light") {
+      ctx.fillStyle = "rgba(40, 60, 90, 0.16)";
+      ctx.fill(roundRect(x - rim + 5, y - rim + 7, w + rim * 2, h + rim * 2, rim * 1.4));
+    }
+    ctx.fillStyle = theme === "dark" ? "#05060c" : "#22252f";
+    ctx.fill(roundRect(x - rim, y - rim, w + rim * 2, h + rim * 2, rim * 1.4));
+    ctx.strokeStyle = theme === "dark" ? "#2a2e44" : "#3c4150";
+    ctx.lineWidth = 0.8;
+    ctx.stroke(roundRect(x - rim, y - rim, w + rim * 2, h + rim * 2, rim * 1.4));
+    // A power light under the glass, bottom right.
+    ctx.fillStyle = EYE;
+    ctx.fillRect(x + w - rim * 2, y + h + rim * 0.45, rim * 0.8, rim * 0.18);
+  }
+
+  private wallScreen(ctx: CanvasRenderingContext2D, frame: FrameInfo) {
+    const { x, y, w } = this.screenRect();
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(w / SCREEN_W, w / SCREEN_W);
+    this.screen.draw(ctx, frame);
+    ctx.restore();
+  }
+
+  /** At night the wall screen lights the room: the wall round it, the desk, the robot's face. */
+  private screenLight(ctx: CanvasRenderingContext2D, frame: FrameInfo) {
+    if (frame.theme !== "dark") return;
+    const { x, y, w, h } = this.screenRect();
+    const color = this.screen.glowColor(frame.t, frame.theme);
+    const cx = x + w * 0.3;
+    const cy = y + h * 0.75;
+    const r = w * 1.15;
+    const g = ctx.createRadialGradient(cx, cy, w * 0.15, cx, cy, r);
+    g.addColorStop(0, withAlpha(color, 0.16));
+    g.addColorStop(1, withAlpha(color, 0));
+    ctx.save();
+    ctx.globalCompositeOperation = "screen";
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+    ctx.restore();
   }
 
   /** Laptop on the desk, turned towards the robot and us: keys in front, the screen glowing. */
@@ -271,18 +335,20 @@ export class RobotLab extends Scene {
     const throb = playing && this.bass ? pulse(this.bass, t, 0.3) : 0;
     p.part(ellipse(ringC.x, ringC.y, 5 * k, 5 * k), pal.visor, { rim: false });
     p.line(ellipse(ringC.x, ringC.y, 3.4 * k, 3.4 * k), EYE, (0.8 + throb * 1.2) * k, 0.5 + throb * 0.5);
-    // Head: a rounded box with a dark visor, two eyes looking at the hologram.
+    // Head: a rounded box with a dark visor. It turns up to the wall screen as it works, down to the keys to start each step.
+    const look = this.gaze(t);
     const neck = at(3, 46 - bob);
-    const head = at(5 + (playing ? Math.sin(beat * Math.PI * 0.5) * 0.8 : 0), 62 - bob * 1.6);
+    const head = at(5 + look * 1.6 + (playing ? Math.sin(beat * Math.PI * 0.5) * 0.8 : 0), 62 - bob * 1.6 + look * 0.8);
     p.part(capsule(neck, head, 3 * k, 3 * k), pal.joint, { rim: false });
     const hw = 15 * k;
     const hh = 12 * k;
     p.part(roundRect(head.x - hw, head.y - hh, hw * 2, hh * 2, 6 * k), pal.shell);
     p.part(roundRect(head.x - hw + 3.2 * k, head.y - hh + 4.6 * k, hw * 2 - 4.4 * k, hh * 2 - 8.6 * k, 4 * k), pal.visor, { rim: false });
-    const lookX = 3 * k;
+    const lookX = (2 + look * 1.8) * k;
+    const lookY = (1.4 - look * 2.6) * k;
     const blink = blinking(wall, 0.6);
     for (const s of [-1, 1]) {
-      const e = pt(head.x + lookX + s * 6 * k, head.y - 0.6 * k);
+      const e = pt(head.x + lookX + s * 6 * k, head.y - 0.6 * k + lookY);
       if (blink) p.line(curve([pt(e.x - 2.6 * k, e.y), pt(e.x + 2.6 * k, e.y)]), EYE, 1.2 * k);
       else {
         p.flat(ellipse(e.x, e.y, 3 * k, 3.6 * k), "rgba(92,242,255,0.25)");
@@ -317,6 +383,15 @@ export class RobotLab extends Scene {
         p.part(capsule(pt(ik.end.x + 2 * k, ik.end.y), pt(ik.end.x + 4.4 * k, ik.end.y + 2 * k), 0.9 * k, 0.8 * k), pal.shell);
       }
     };
+  }
+
+  /** 1 when the robot watches the wall screen, 0 when it looks down at the laptop's keys. */
+  private gaze(t: number) {
+    const { step, progress } = chapterAt(this.story, t);
+    if (!step) return 1;
+    const seconds = progress * (step.to - step.from);
+    // Down to type the step's command for the first second or so, then up to watch it run.
+    return clamp((seconds - 0.9) / 0.35);
   }
 
   regions(): Region[] {

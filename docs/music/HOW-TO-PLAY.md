@@ -51,7 +51,7 @@ The **Original Score** style is special. For Gounod's march, Sousa's march and M
 | = | Hip-hop | Trap: 808 slides, hi-hat rolls, a flute on the tune |
 | 8 | Solo | Just the tune, on the instrument you choose from the menu that appears (18 to choose from) |
 | 9 | PC Speaker ’81 | The beep of the 1981 speaker: its slightly sharp pitch, its clipped notes and its 26-key piano on a blue screen. Notes that fall off that piano light an "off the edge" sign |
-| 0 | AI Remix | A different genre for every tune, arranged by Claude: phonk, cumbia, chiptune, trance and more |
+| 0 | AI Remix | A different genre for every tune: phonk, cumbia, chiptune, trance and more. The remixes were arranged by Claude ahead of time, as rules in code; Live's wall screen shows how each one was put together |
 | - | Original Score | The composer's own orchestration, or our setting where none survives |
 
 ### Views
@@ -80,7 +80,7 @@ Every style has its own performers, and every move they make is a note you can h
 | Hip-hop | A breaker: toprock while the beat builds, down to the floor when the tune comes in, a freeze on the clap that ends each phrase |
 | Solo | The player of the instrument you picked, alone on a stage. The piano is seen from above, so you can watch each finger on its key |
 | PC Speaker ’81 | The 1981 computer itself: its screen marks the key that is sounding, and a cut-away shows the little speaker's cone moving |
-| AI Remix | A robot producer at a laptop, tapping out the lead, with the whole remix floating above as a piano roll |
+| AI Remix | A robot producer at a laptop, tapping out the lead, with the whole remix floating above as a piano roll. The big screen on the wall shows how this tune's remix was made, in six steps timed to the music: listening to the tune (key, tempo, metre, range), choosing the genre and why, reshaping the melody, building the beat, harmony and bass, and the mix. Then it stays on the finished remix, its waveform and a meter for every part. Every number and note on it comes from the arrangement you are hearing; it acts out the rules the remix was written with, nothing is being generated as you watch |
 
 Light and dark are two different shows: light is the matinee (daylight, a festival, a wedding tent), dark is the evening (spotlights, lasers, coloured lamps). With *Less motion*, lasers and beams stop sweeping and nothing flashes; the performers still play, because their movements are the music's own timing.
 

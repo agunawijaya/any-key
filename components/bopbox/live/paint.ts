@@ -121,6 +121,12 @@ export function poly(points: Pt[], path = new Path2D()): Path2D {
   return path;
 }
 
+/** One of the app's self-hosted faces by its CSS variable (`--font-geist-mono`), with a generic family behind it. */
+export function cssFont(variable: string, fallback: "monospace" | "sans-serif") {
+  const family = typeof document === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue(variable).trim();
+  return family ? `${family}, ${fallback}` : fallback;
+}
+
 // ---------- Light and paint ----------
 
 export type Light = {

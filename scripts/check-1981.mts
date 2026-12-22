@@ -24,9 +24,9 @@ for (const song of songs) {
     const probes: (number | null)[] = [];
     for (let b = -2; b < a.length + 2; b += 0.37) probes.push(round(a.toSongBeat(b)));
     for (let s = 0; s <= song.length; s += 0.41) probes.push(round(a.fromSongBeat(s)));
-    // Fields added for the full versions (grid, tempo map, version) are not part of the 1981 sound.
-    const { toSongBeat: _t, fromSongBeat: _f, grid: _g, tempos: _tp, version: _v, ...rest } = a;
-    void [_t, _f, _g, _tp, _v];
+    // Fields added for the full versions (grid, tempo map, version) and the chord spans the robot's screen reads are not part of the 1981 sound.
+    const { toSongBeat: _t, fromSongBeat: _f, grid: _g, tempos: _tp, version: _v, chords: _c, ...rest } = a;
+    void [_t, _f, _g, _tp, _v, _c];
     // How an instrument is pictured (`family`) is not part of the sound either.
     const data = JSON.stringify({ ...rest, probes }, (key, value) => (key === "family" ? undefined : value));
     fingerprints[`${song.id}/${style}/${style === "solo" ? instrument : ""}`] = createHash("sha256").update(data).digest("hex").slice(0, 16);

@@ -269,6 +269,52 @@ What the checker can't see and the sheets still show: a gown's skirt over a seat
 
 The horizontal scrollbar in the styles panel came from a hovered style card, not from the instrument list: `.styleCard:hover` tilts the card (`rotate(-1deg)`), its corner sticks out about 1 px, and `.controls` has `overflow-y: auto`, which makes `overflow-x` auto too. Measured 243/242 (scrollWidth/clientWidth) at 1280, 1440 and 291/290 at 1920 on William Tell's Original Score. The instrument chips already wrapped and truncated (`.mixerName`, full name in the button's title). The fix widens the right column to `clamp(272px, 20vw, 340px)` (264–288 px in the laptop range), taking the width from the centre column, and gives `.controls` a little inline padding and `overflow-x: hidden`. A Playwright test checks that the page and all three panels have scrollWidth equal to clientWidth at 1280×720 with the busiest band and a card hovered.
 
+## The AI Remix robot's wall screen (prompt 13b, 22 December 2026)
+
+The robot's laptop screen faced the robot and was too small to read, so the robot lab now has a large screen on the wall to the right of the desk, turned square to the camera. It shows how this tune's remix was made, in six chapters timed to the music, then stays on the finished remix (see *The robot lab's wall screen* in [ARCHITECTURE.md](ARCHITECTURE.md)). The laptop and the floating piano-roll hologram are unchanged: the hologram shows the result, the screen the process.
+
+### Facts the screen relies on
+
+- **The Live view is a wide letterbox.** At 1280×720 the canvas is 695×239 px; at 1920×1080 it is 874×453. The right third of the robot lab was empty wall, so the screen goes there. The world was widened to include it, which leaves the scene's size unchanged at 1280. At 1920 the view is now bound by width, and the scene is about 10 % smaller. At 1280 the screen is about 245 px wide, and its smallest type (12 units in a 240-unit screen) is about 11 px.
+- **The caption bar sits over the top of the view,** so the screen's top edge is kept below it.
+- **No remix moves its lead to another octave.** Every lead sits in the original's register, so the reshaping step always reads "same register". What changes is the rhythm and metre: every remix but the Space Waltz is in 4/4, so a 2/4, 3/4 or 6/8 tune is regrouped.
+- **The Space Waltz has no drum kit** (its timpani are a pitched part), so its beat step says so instead of drawing an empty grid.
+- **Remixes run from 23.6 s (the Musette) to 97.6 s (Sakura).** The chapters are whole bars: the fewest bars lasting 5.5 s, so six chapters take about 33 s. A remix too short for that gets fewer bars per chapter, the most that still fit six into its first 75 %, so Pop Goes the Weasel gets two bars (3.2 s) per chapter. The Musette has only one bar (2.1 s) per chapter, the one tune where the steps go by quickly.
+- **The beat's log line describes the groove's most common bar.** The busiest bar was a snare roll in three remixes ("snare 48").
+- **`transposeChord` in the Studio doesn't rename the chord** (its `symbol` stays the original's), so the screen names chords from root and quality. The Studio now exports its chord spans as `Arrangement.chords`; nothing else in `lib/music` changed.
+
+### What is real and what is acted
+
+Everything shown comes from the arrangement and the tune:
+
+- the key, tempo, metre and range;
+- the genre and its reason, from `REMIX_GENRES`;
+- the opening phrase as written and as the remix's lead plays it;
+- the drum pattern of the bar that is playing;
+- the chord symbols and the bass line;
+- each track's name, colour and meter, driven by its own notes;
+- the waveform, made from the notes' loudness.
+
+The one acted part is the four candidate genres in step 2. The losers are three other tunes' remix genres, and their bar lengths are drawn, not scored, so no number is shown for them. The remixes were arranged ahead of time by Claude as rules in code. The screen acts out those rules with the real data and never claims to be generating anything live. HOW-TO-PLAY says so on the AI Remix row of the styles table and in the Live table.
+
+### Contact sheets
+
+William Tell's Surf Rock remix at 1920×1080. The after sheets show listening, choosing a genre, building the beat, harmony and bass, mixing, and the live view that stays. The before sheets show six moments of the same tune.
+
+| | Light | Dark |
+|---|---|---|
+| Before | [before-light](media/live/remix-screen/before-light.jpg) | [before-dark](media/live/remix-screen/before-dark.jpg) |
+| After | [after-light](media/live/remix-screen/after-light.jpg) | [after-dark](media/live/remix-screen/after-dark.jpg) |
+
+The 13a checker (`tests/unit/bopbox-live-rig.test.ts`) still reports zero everywhere; the robot is not a `Figure`. The only other show touched is the PC Speaker ’81, whose font lookup moved into `paint.ts` as `cssFont` for both screens to share. `tests/unit/bopbox-remix-screen.test.ts` checks, for every tune at both lengths, that the screen reads the right genre, tempo, metre, key, tracks, chords and drum rows from the arrangement.
+
+### Cost of the prompt
+
+| Part | Who | Tokens |
+|---|---|---|
+| Data wiring (`remixStory.ts`, `Arrangement.chords`) and its test | One Sonnet subagent | about 102 000 |
+| Placing the screen, drawing it, the robot's gaze, the review rounds, the docs | The Opus session | not measurable from inside the session; roughly 250 000 of context over the run |
+
 ## Regression checks
 
 | Check | What it locks | Tolerance | Fails the run? |

@@ -1,4 +1,5 @@
 import type { Meter } from "../score";
+import type { Chord } from "../theory";
 
 export type Role = "melody" | "counter" | "chords" | "bass" | "drums" | "pad" | "arp" | "perc";
 
@@ -81,6 +82,8 @@ export type Arrangement = {
   passes: { at: number; length: number }[];
   /** Every bar, in arrangement beats: bars change length when the meter does. */
   grid: { at: number; len: number }[];
+  /** The chord under each stretch of the arrangement, in arrangement beats (styles built in the Studio only). */
+  chords?: { at: number; dur: number; chord: Chord }[];
   /** Tempo changes in arrangement beats; the first one is at 0 (a piece may open slower or faster than `bpm`). */
   tempos: { at: number; bpm: number }[];
   /** Arrangement beat → score beat (for the sheet and numbered views); null outside the tune. */

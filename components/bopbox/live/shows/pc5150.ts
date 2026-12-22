@@ -2,7 +2,7 @@ import type { Lane, Performance } from "@/lib/music/perform/cues";
 import { mix } from "@/lib/kit/color";
 import { isBlackKey } from "@/lib/music/theory";
 import { songById } from "@/lib/music/songs";
-import { ellipse, poly, pt, roundRect, seededRandom, type Light, type Painter } from "../paint";
+import { cssFont, ellipse, poly, pt, roundRect, seededRandom, type Light, type Painter } from "../paint";
 import { Scene, type FrameInfo, type Region, type Theme, type World } from "../stage";
 
 /*
@@ -214,7 +214,7 @@ export class Pc5150 extends Scene {
       const width = Math.min(36, title.length + 2);
       cell(20 - width / 2, 23, CGA.red, width, 1);
       ctx.fillStyle = CGA.white;
-      ctx.font = `${chh * 0.82}px ${monoFont()}`;
+      ctx.font = `${chh * 0.82}px ${cssFont("--font-geist-mono", "monospace")}`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
       ctx.fillText(title, x0 + 20 * cw, y0 + 23.5 * chh, 34);
@@ -256,8 +256,3 @@ export class Pc5150 extends Scene {
   }
 }
 
-/** The app's monospace face for the 40-column screen's title, with the system's as a fallback. */
-function monoFont() {
-  const family = typeof document === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue("--font-geist-mono").trim();
-  return family ? `${family}, monospace` : "monospace";
-}
