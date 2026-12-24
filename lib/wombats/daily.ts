@@ -2,7 +2,7 @@ import { createRng } from "../kit/rng";
 import { dailyDate, shareString } from "../kit/daily";
 import { frameWorldsOf } from "./generate";
 import { wombatsManifest } from "./manifest";
-import { GENERATORS } from "./registry";
+import { GENERATORS, LEVEL_NAMES } from "./registry";
 import type { Outcome, PageRecord } from "./session";
 import type { Level } from "./types";
 import { DEFAULT_WORDS, type PlayerWords } from "./words";
@@ -38,7 +38,7 @@ export const dailyWords = (words: PlayerWords): PlayerWords => ({ ...words, thin
 
 const MARK: Record<Outcome, string> = { "first-try": "🟩", "after-tries": "🟨", "with-walk": "🟦", shown: "⬜" };
 
-const LEVEL_NAME: Record<Level, string> = { primary: "Primary", middle: "Middle School", high: "High School", university: "University" };
+const LEVEL_NAME = LEVEL_NAMES;
 
 /** "Wombats · Daily #12 / Middle School · 5/5 · no hints / 🟩🟩🟨🟩🟩". */
 export function dailyShare(number: number, level: Level, records: PageRecord[]): string {

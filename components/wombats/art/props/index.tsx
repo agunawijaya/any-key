@@ -1,6 +1,8 @@
 import type { Prop } from "@/lib/wombats/types";
 import { PROPS_A } from "./set-a";
 import { PROPS_B } from "./set-b";
+import { PROPS_C } from "./set-c";
+import { PROPS_D } from "./set-d";
 
 /*
  * Every prop's drawing, by kind, and the piece that places one in a story
@@ -8,7 +10,7 @@ import { PROPS_B } from "./set-b";
  * up in the lab rather than as a broken page.
  */
 
-const ART = { ...PROPS_A, ...PROPS_B };
+const ART = { ...PROPS_A, ...PROPS_B, ...PROPS_C, ...PROPS_D };
 
 export const hasPropArt = (kind: Prop["kind"]) => kind in ART;
 

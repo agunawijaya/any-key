@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { prettyWork, readAnswer } from "@/lib/wombats/numbers";
+import { forReader } from "@/lib/wombats/tidy";
 import type { Problem } from "@/lib/wombats/types";
 import type { Stage } from "@/lib/wombats/walk";
 import styles from "./Book.module.css";
@@ -21,6 +22,15 @@ type Props = {
   onRight: () => void;
   onSlip: (stage: Stage["kind"]) => void;
 };
+
+/**
+ * A worked-out step is right when it is the step's value to a part in a
+ * thousand, or the same number the book prints (two decimals, three
+ * significant figures below one): 22.586 and 22.59 both do for 22.5858.
+ */
+function workedOut(typed: number, value: number): boolean {
+  return Math.abs(typed - value) <= 1e-3 * Math.max(1e-9, Math.abs(value)) || forReader(typed) === forReader(value) || Math.abs(typed - Number(value.toFixed(2))) < 1e-9;
+}
 
 export function WalkStage({ stage, index, count, onRight, onSlip }: Props) {
   const [picked, setPicked] = useState<Set<number>>(new Set());
@@ -83,7 +93,7 @@ export function WalkStage({ stage, index, count, onRight, onSlip }: Props) {
       setNote("Type the number you get.");
       return;
     }
-    if (Math.abs(value - stage.value) <= 1e-6 * Math.max(1, Math.abs(stage.value)) || Math.abs(value - Number(stage.value.toFixed(2))) < 1e-9) {
+    if (workedOut(value, stage.value)) {
       setNote(null);
       onRight();
     } else {

@@ -60,15 +60,22 @@ export function walkStages(problem: Problem): Stage[] {
     },
   ];
   problem.steps.forEach((step, i) => {
-    stages.push({ kind: "fill", prompt: problem.steps.length > 1 ? `Step ${i + 1}: put the numbers in.` : "Put the numbers in.", step: i, options: rng.shuffle(fillOptions(step)) });
+    const lead = step.show ? ` ${step.show}.` : "";
+    stages.push({ kind: "fill", prompt: problem.steps.length > 1 ? `Step ${i + 1}:${lead} Put the numbers in.` : `${lead.trim()} Put the numbers in.`.trim(), step: i, options: rng.shuffle(fillOptions(step)) });
     stages.push({ kind: "work", prompt: `Work it out: ${step.work}`, step: i, work: step.work, value: step.value });
   });
   return stages;
 }
 
-/** The step's own arithmetic and two near misses: the operation swapped, or the numbers the other way round. */
+/**
+ * The step's own arithmetic and two near misses: the generator's own wrong
+ * lines when it wrote some, else the operation swapped or the numbers the
+ * other way round.
+ */
 function fillOptions(step: Step): Option[] {
   const right = { label: step.work, right: true };
+  const written = (step.wrong ?? []).filter(([work]) => work !== step.work && differs(work, step.value)).map(([label, why]) => ({ label, right: false, why }));
+  if (written.length) return [right, ...written.slice(0, 3)];
   const swaps: [RegExp, string, string][] = [
     [/ \+ /, " − ", "That takes away. Does the story make it grow?"],
     [/ − /, " + ", "That adds. Does the story make it shrink?"],

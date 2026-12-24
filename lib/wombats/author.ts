@@ -1,5 +1,5 @@
 import type { Rng } from "../kit/rng";
-import { money, moneyWords, shown, clockTime } from "./numbers";
+import { money, moneyWords, shown, clockTime, fractionText } from "./numbers";
 import { storyThing, type StoryThing, OBJECTS } from "./objects";
 import type { Arrangement, Equation, MakeContext, Paragraph, Person, Pronoun, Quantity, Run, Step, Mistake, RelationChoice } from "./types";
 import { withUnit, type UnitId } from "./units";
@@ -35,6 +35,10 @@ export function quantityText(q: Quantity, currency: "dollar" | "pound" = "dollar
   if (q.unit === "cent" || q.unit === "penny") return moneyWords(q.value, q.unit === "cent" ? "dollar" : "pound");
   if (q.unit === "dollar" || q.unit === "pound") return money(Math.round(q.value * 100), q.unit === "dollar" ? "dollar" : currency, true);
   if (q.unit === "clock") return clockTime(q.value);
+  if (q.fraction) {
+    const text = fractionText(q.value, q.fraction);
+    return q.unit === "none" || q.unit === "item" || q.unit === "ratio" ? text : withUnit(text, q.unit, q.value);
+  }
   if (q.unit === "none" || q.unit === "item" || q.unit === "ratio") return shown(q.value);
   return withUnit(shown(q.value), q.unit, q.value);
 }

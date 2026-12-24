@@ -74,9 +74,9 @@ const build: Generator = {
     const story: Paragraph[] = {
       packing: [para`${w.moments[0]}, ${c.friend.run} packed ${c.thing.plural} ${w.at}: ${holds}.`, para`${c.friend.They} ended up with ${listOf(counted)}.`],
       stockroom: [para`${c.local.name}, ${c.local.role}, counted the stock of ${c.thing.plural}. ${holds[0].toUpperCase() + holds.slice(1)}.`, para`On the shelf there were ${listOf(counted)}.`],
-      collection: [para`${c.youRun}, you sort your collection of ${c.thing.plural} into ${h ? `${big[1]} and ` : ""}${small[1]}: ${holds}.`, para`When you finish there are ${listOf(counted)}.`],
-      harvest: [para`${w.moments[2]}, ${c.friend.run} and ${c.local.name} tied up the ${c.thing.plural}: ${holds}.`, para`In the end they had ${listOf(counted)}.`],
-      delivery: [para`A delivery for ${c.local.name} arrived ${w.at}: ${holds}.`, para`The note lists ${listOf(counted)}.`],
+      collection: [para`${c.youRun}, you sort a bag of ${c.thing.plural} into ${h ? `${big[1]} and ` : ""}${small[1]}: ${holds}.`, para`When you finish there are ${listOf(counted)}.`],
+      harvest: [para`${w.moments[2]}, ${c.friend.run} and ${c.local.name} tied up the ${c.thing.plural} for the basket: ${holds}.`, para`In the end they had ${listOf(counted)}.`],
+      delivery: [para`A van delivery for ${c.local.name} arrived ${w.at}: ${holds}.`, para`The note lists ${listOf(counted)}.`],
     }[frame as "packing"];
     const question = {
       packing: para`How many ${asked(c.thing.plural)} is that ${key("altogether")}?`,
@@ -119,7 +119,7 @@ const build: Generator = {
         groups: countable
           ? [{ object: c.thing.id, label: c.thing.name, count: 10, groups: t, arrangement: "bags" }, { object: c.thing.id, label: c.thing.name, count: o, arrangement: "loose" }]
           : [],
-        props: countable ? undefined : [plainProp({ packing: "shipping-crate", stockroom: "cupboard", collection: "counter-bag", harvest: "shopping-bag", delivery: "delivery-van" }[frame as "packing"] as PropKind)],
+        props: countable ? undefined : [plainProp({ packing: h ? "shipping-crate" : "shopping-bag", stockroom: h ? "shipping-crate" : "soil-sacks", collection: "counter-bag", harvest: "shopping-bag", delivery: "delivery-van" }[frame as "packing"] as PropKind)],
         caption: countable ? undefined : `${h ? `${h} of 100, ` : ""}${t} of 10 and ${o} on their own`,
         people: c.people,
       },
@@ -204,7 +204,7 @@ const digitWorth: Generator = {
       ]),
       keyWords: ["worth", "digit"],
       value: worth,
-      scene: { groups: [], props: [propWith("number-cards", undefined, shown(n))], caption: `The number ${shown(n)}, with the ${digit} picked out`, people: c.people },
+      scene: { groups: [], props: [propWith(frame === "scoreboard" ? "scoreboard" : "number-cards", undefined, shown(n))], caption: `The number ${shown(n)}, with the ${digit} picked out`, people: c.people },
     });
   },
 };
@@ -383,7 +383,7 @@ const rounding: Generator = {
       crowd: [para`${w.moments[1]}, a gate clicker counted ${count} people going in ${w.at}.`, rule],
       stock: [para`${c.local.name}, ${c.local.role}, counted ${count} ${c.thing.plural} in the back room.`, rule],
       steps: [para`${c.friend.run} wore a step counter all week, and it said ${count} steps by Friday.`, para`The school chart only shows steps to the nearest ${given(baseQ, shown(base))}.`],
-      seeds: [para`${c.youRun}, you counted ${count} ${c.thing.name} seeds in the seed tin.`, para`The label on the tin gives the number to the nearest ${given(baseQ, shown(base))}.`],
+      seeds: [para`${c.youRun}, you counted ${count} ${c.thing.name} seeds in the seed bag.`, para`The label on the bag gives the number to the nearest ${given(baseQ, shown(base))}.`],
       pages: [para`${c.friend.run}'s notebook has ${count} pages.`, para`The shop's price list rounds page counts to the nearest ${given(baseQ, shown(base))}.`],
     }[frame as "crowd"];
     const question = {
@@ -422,7 +422,7 @@ const rounding: Generator = {
       value: rounded,
       scene: {
         groups: [],
-        props: [propWith({ crowd: "scoreboard", stock: "cupboard", steps: "bar-chart", seeds: "counter-bag", pages: "receipt" }[frame as "crowd"] as PropKind, undefined, shown(n))],
+        props: [propWith({ crowd: "banner", stock: "banner", steps: "bar-chart", seeds: "counter-bag", pages: "price-tag" }[frame as "crowd"] as PropKind, undefined, shown(n))],
         caption: `${shown(n)}, rounded to the nearest ${shown(base)}`,
         people: c.people,
       },

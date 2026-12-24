@@ -214,7 +214,7 @@ const numberPuzzle: Generator = {
           : para`A ${key("voucher")} takes ${given(b, shownB)} off the whole order, and the bill comes to ${given(cc, shownC)}.`,
       ],
       taxi: [
-        para`A taxi from ${w.places[0]} charges a ${key("flag-fall")} of ${given(b, shownB)}, plus ${given(a, `${moneyText(p.a)} for every kilometre`)}.`,
+        para`A taxi from ${w.places[0]} charges a ${key("flag-fall")} of ${given(b, shownB)}, plus ${given(a, `${moneyText(p.a)} for every kilometre`)} driven.`,
         para`${c.friend.run} pays ${given(cc, shownC)} for the ride.`,
       ],
     };

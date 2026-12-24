@@ -399,7 +399,7 @@ function flightDraft(kit: Kit): Draft {
   const flightMinutes = quantity("flightMinutes", "length of the flight in minutes", flightHours * 60, "min", "between");
   const trip = quantity("trip", "time for the whole trip", flightHours * 60 + wait, "min", "asked");
   const told = withAside(ctx, [flight, stop, flightMinutes, trip], [
-    para`${c.local.name}, ${c.local.role}, takes a small plane from ${w.places[0]}. The flight lasts ${num(flight)} hours, and there is a wait of ${given(stop)} on the ground before it takes off.`,
+    para`${c.local.name}, ${c.local.role}, takes a small plane from ${w.places[0]}. The flight lasts ${num(flight)} hours, and there is a wait of ${given(stop)} on the ground before it leaves.`,
     para`${c.local.They} ${c.local.does("keep")} a log of every trip in minutes.`,
   ]);
   return withAnswer({
@@ -596,7 +596,7 @@ function sprinterDraft(kit: Kit): Draft {
   const speed = quantity("speed", "speed in m/s", metresPerSecond, "ms");
   const answer = quantity("answer", "speed in km/h", kmh, "kmh", "asked");
   const told = withAside(ctx, [speed, answer], [
-    para`${c.local.name}, ${c.local.role}, sprints down the straight ${w.at}, and a radar gun reads ${given(speed)}.`,
+    para`${c.local.name}, ${c.local.role}, sprints down the finishing straight of the track ${w.at}, and a radar gun reads ${given(speed)}.`,
     para`The radar gun reports metres a second, but the car park sign next to it is in kilometres an hour.`,
   ]);
   return withAnswer({
@@ -907,7 +907,7 @@ function paneDraft(kit: Kit): Draft {
   const highCm = quantity("highCm", "height in centimetres", clean(heightValue * 100), "cm", "between");
   const area = quantity("area", "area in square centimetres", clean(widthValue * heightValue * SQUARE_FACTOR), "cm2", "asked");
   const told = withAside(ctx, [width, height, wideCm, highCm, area], [
-    para`A glass pane for the window of ${w.places[1]} is ${given(width)} wide and ${given(height)} high.`,
+    para`A glass pane for the window frame of ${w.places[1]} is ${given(width)} wide and ${given(height)} high.`,
     para`${c.local.name}, ${c.local.role}, has to fill in the order form, which asks for the area in square centimetres.`,
   ]);
   return withAnswer({
@@ -1097,7 +1097,7 @@ const FACTOR_CASES: Record<"imperial" | "metric", Record<FactorFrame, FactorCase
       fromWord: ["cubic metre", "cubic metres"],
       toWord: "litres",
       thing: "volume",
-      prop: (x) => ({ kind: "paddling-pool", label: `${x} m³` }),
+      prop: (x) => ({ kind: "fish-tank", label: `${x} m³` }),
       story: ({ c, w }, x, factor) => [
         para`The water tank ${w.at} holds ${given(x, `${x.value} m³`)} of water. The label on the tank says that one cubic metre is ${given(factor, `${factor.value} litres`)}.`,
         para`${c.friend.run} reads litres on the tap's meter, so ${c.friend.they} ${c.friend.does("need")} the tank's capacity in litres.`,

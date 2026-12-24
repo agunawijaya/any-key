@@ -38,7 +38,8 @@ async function finishWalk(page: Page, by: "mouse" | "keyboard") {
     if (work) {
       const value = evaluate(work[1]);
       const input = page.getByLabel(/^The value of/);
-      await input.fill(String(Number(value.toFixed(4))));
+      // Six figures, so a tiny value (1.5 × 10⁻⁵) isn't rounded away.
+      await input.fill(String(Number(value.toPrecision(6))));
       if (by === "keyboard") await input.press("Enter");
       else await page.getByRole("button", { name: /^Check/ }).click();
       await page.waitForTimeout(150);
@@ -92,6 +93,23 @@ test("a whole Story Time by mouse, every page through the guided walk, ends on t
   await expect(page.getByText(/walked through it/).first()).toBeVisible();
   await expect(page.getByRole("button", { name: /Another story/ })).toBeVisible();
 });
+
+for (const level of ["High School", "University"]) {
+  test(`${level} pages play through the guided walk, algebra lines and all`, async ({ page }) => {
+    test.setTimeout(240_000);
+    await open(page);
+    // The radio sits under its styled label, so the label is what a player clicks.
+    await page.getByRole("group", { name: "Level" }).getByText(level, { exact: true }).click();
+    await expect(page.getByRole("radio", { name: new RegExp(`^${level}`) })).toBeChecked();
+    await page.getByRole("button", { name: /^Story Time/ }).click();
+    for (let i = 0; i < 3; i++) {
+      await expect(page.getByText(new RegExp(`page ${i + 1} of 10`))).toBeVisible();
+      await expect(page.locator("svg[role=img]").first()).toBeVisible();
+      await playPageThroughWalk(page, "mouse");
+    }
+    await expect(page.getByText(/page 4 of 10/)).toBeVisible();
+  });
+}
 
 test("a Story Time by keyboard alone", async ({ page }) => {
   test.setTimeout(240_000);

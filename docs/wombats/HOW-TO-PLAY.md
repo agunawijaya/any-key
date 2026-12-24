@@ -48,14 +48,31 @@ question and your answer on the right.
 2. **Type your answer.** A whole number, a decimal, a sum of money (4.05), a time (3:45 pm), a fraction (3/4) or a
    signed number, depending on what is asked; the box tells you if it cannot read what you typed, and says how.
    Where the answer has a unit you can choose between a few; the right number in the wrong unit gets a nudge to
-   check the unit.
-3. **How close counts.** Primary answers are exact. In Middle School, where rounding is natural, the question says
-   how close counts ("Within 1% counts as right"). You can hide that line in Settings.
+   check the unit. Very small and very large numbers can be typed in standard form: `1.5e-5` or `1.5×10^-5`. A few
+   questions are a choice instead (which offer is better): pick an option with the mouse or its number key.
+3. **How close counts.** Primary answers are exact. From Middle School on, where rounding is natural, the question
+   says how close counts ("Within 1% counts as right"), and an answer rounded the way the question asks is always
+   right. You can hide that line in Settings.
 4. **Turn the page** when the page is solved. Every page ends with the worked solution, so you see how it goes even
    if you got it first time.
 
-Most Middle School pages have a diagram (a triangle, a box, a bar of percent) beside the question from the start. In
-Primary the diagram appears once the page is solved.
+Most pages from Middle School on have a diagram (a triangle, a box, a graph with a shaded area, a circuit, a strip
+glowing from its weld, the speeds across a pipe) beside the question from the start. In Primary the diagram appears
+once the page is solved.
+
+### The four levels
+
+| Level | What it covers |
+|---|---|
+| **Primary** | The four operations, money, time, measures, fractions, sharing, patterns |
+| **Middle School** | Percentages, ratio, negative numbers, equations, area and volume, angles, Pythagoras, averages and chance, unit conversion |
+| **High School** | Simultaneous equations, quadratics, growth and decay, sequences, trigonometry, circles, vectors, motion, forces, energy and power, heat, waves, electricity, probability and statistics |
+| **University** | Rates and optimisation, areas and volumes by integration, differential equations (cooling, populations), fluid mechanics (pipe flow, Bernoulli), heat transfer (fins, transient heating), mechanics (drag, oscillation), linear systems and distributions |
+
+High School and University stories state every constant they use (a conductivity, a viscosity, g) with its unit,
+from a cited table, so you never need to look one up. Their worked solutions show the algebra (the derivative, the
+rearranged formula) before the arithmetic, and every number in the working is rounded the same way, two decimals or
+three significant figures, so following the working by hand lands on the book's answer.
 
 ### Hints
 
@@ -122,8 +139,8 @@ On the game menu, the **Level** choice has a third option, **Let the book decide
 Time starts with a **placement**: eight pages that start easy and move a rung up after each right answer and a rung
 down after each page you had to be walked through or shown. It ends where it stands, and that is your level.
 
-From then on, Story Time is adaptive. The book has four rungs: Primary with numbers up to 9, Primary up to 99,
-Primary up to 443, and Middle School.
+From then on, Story Time is adaptive. The book has six rungs: Primary with numbers up to 9, Primary up to 99,
+Primary up to 443, Middle School, High School and University.
 
 - **Up:** right first time three pages in a row, and you move up a rung.
 - **Down:** two struggles in a row (walked through it, or shown) and you move down.
@@ -197,6 +214,9 @@ turn and the idle motions go still.
 | A Week of Stories | Rare | Finish seven Daily Stories |
 | WELL DONE | Common | Score 90% or more in the 1981 program |
 | Moving Up | Common | Finish a Story Time in Middle School |
+| Zero at the Wall | Rare | Solve the pipe problem: the water at the wall doesn't move |
+| Under the Curve | Rare | Find an area or a volume by integration, right first time |
+| Graduate | Legendary | Finish a Story Time at University |
 
 There are two more, and they are secret. They stay hidden in the Keyring until you find them.
 

@@ -5,7 +5,9 @@ import { prettyWork } from "@/lib/wombats/numbers";
 import { ShareButton } from "@/components/kit/ShareButton";
 import { dailyShare } from "@/lib/wombats/daily";
 import { RUNGS } from "@/lib/wombats/ladder";
+import { LEVEL_NAMES } from "@/lib/wombats/registry";
 import { standing, tally, type Outcome, type StoryTime } from "@/lib/wombats/session";
+import type { Level } from "@/lib/wombats/types";
 import styles from "./Inventory.module.css";
 
 /*
@@ -93,7 +95,7 @@ export function Inventory({ story, onAgain, onMenu, unlocked }: Props) {
   );
 }
 
-const levelName = (level: string) => ({ primary: "Primary", middle: "Middle School", high: "High School", university: "University" })[level] ?? level;
+const levelName = (level: Level) => LEVEL_NAMES[level];
 
 function Score({ score }: { score: number }) {
   const r = 46;

@@ -1,7 +1,7 @@
 import { asked, between, castFor, equation, given, key, mistake, para, quantity, relations, step } from "../../author";
 import type { Diagram, Draft, Generator, MakeContext, PropKind, Quantity } from "../../types";
 import { worldOf, type World } from "../../worlds";
-import { nearMistakes, plainProp } from "./support";
+import { containerProp, nearMistakes, plainProp } from "./support";
 
 /*
  * Sharing and grouping with whole numbers. A share or a group of a given size
@@ -44,9 +44,12 @@ function draft({ value, ...rest }: Parts): Draft {
 
 type Cast = ReturnType<typeof castFor>;
 
-/** A container from the world that isn't also the thing being packed ("baskets in a basket"). */
-function containerFor(ctx: MakeContext, w: World, c: Cast) {
-  const others = w.containers.filter((box) => box.one !== c.thing.name);
+/**
+ * A container from the world that isn't also the thing being packed
+ * ("baskets in a basket"). When the picture will draw the container, it is one the picture has.
+ */
+function containerFor(ctx: MakeContext, w: World, c: Cast, drawn: boolean) {
+  const others = w.containers.filter((box) => box.one !== c.thing.name && (!drawn || containerProp(box.one)));
   return ctx.rng.pick(others.length ? others : w.containers);
 }
 
@@ -105,13 +108,13 @@ const sharedEach: Generator = {
     const d = divisionNumbers(ctx);
     const c = castFor(ctx, { smallThing: true });
     const w = worldOf(ctx.world);
-    const box = containerFor(ctx, w, c);
+    const box = containerFor(ctx, w, c, d.total > COUNTABLE);
     const q = commonQuantities(d, "how many shares", "between");
     const each = quantity("each", "how many in each share", d.quotient, "item", "asked");
     const things = c.thing.plural;
     const tell = {
       "tea-tin": () => [
-        para`A tin ${w.at} held ${given(q.total, `${d.total} ${things}`)}.`,
+        para`A tea tin in the cupboard ${w.at} held ${given(q.total, `${d.total} ${things}`)}.`,
         para`${c.friend.run} ${key("shared")} them ${key("equally")} between ${given(q.size, `${d.size} guests`)}. Whatever couldn't be shared evenly stayed in the tin.`,
       ],
       cousins: () => [
@@ -127,7 +130,7 @@ const sharedEach: Generator = {
         para`There were ${given(q.size, `${d.size} players`)}, and everyone had to get the same, so the extras went back in the bag.`,
       ],
       friends: () => [
-        para`A wombat dropped ${given(q.total, `${d.total} ${things}`)} through ${w.places[1]}.`,
+        para`A wombat dropped a bag of ${given(q.total, `${d.total} ${things}`)} through ${w.places[1]}.`,
         para`${c.friend.run} split them ${key("equally")} between ${given(q.size, `${d.size} friends`)}, ${c.friend.them} included, and put the leftovers back.`,
       ],
     }[frame as "tea-tin"];
@@ -162,7 +165,7 @@ const sharedEach: Generator = {
       ]),
       keyWords: ["shared", "equally", "each", "between", "same number"],
       value: d.quotient,
-      scene: looseScene(c, d.total, true, holderOf({ "tea-tin": "plate", cousins: "shopping-bag", crates: "shipping-crate", team: "counter-bag", friends: "plate" }, frame)),
+      scene: looseScene(c, d.total, true, holderOf({ "tea-tin": "cupboard", cousins: "shopping-bag", crates: containerProp(box.one) ?? "shipping-crate", team: "counter-bag", friends: "shopping-bag" }, frame)),
       diagram: handedAndLeft(d),
     });
   },
@@ -182,13 +185,13 @@ const leftOver: Generator = {
     const d = divisionNumbers(ctx);
     const c = castFor(ctx, { smallThing: true });
     const w = worldOf(ctx.world);
-    const box = containerFor(ctx, w, c);
+    const box = containerFor(ctx, w, c, d.total > COUNTABLE);
     const q = commonQuantities(d, "the size of a share or a group", "asked");
     const things = c.thing.plural;
     const usesThing = frame !== "coaches" && frame !== "teams";
     const tell = {
       "tea-tin": () => [
-        para`A tin ${w.at} held ${given(q.total, `${d.total} ${things}`)}.`,
+        para`A tea tin in the cupboard ${w.at} held ${given(q.total, `${d.total} ${things}`)}.`,
         para`${c.friend.run} ${key("shared")} them ${key("equally")} between ${given(q.size, `${d.size} guests`)}, and nobody was allowed a part of a thing.`,
       ],
       cousins: () => [
@@ -204,7 +207,7 @@ const leftOver: Generator = {
         para`Each coach carries exactly ${given(q.size, `${d.size}`)}, and the ${key("full")} coaches left one after another.`,
       ],
       teams: () => [
-        para`${given(q.total, `${d.total} players`)} turned up ${w.at} on a wet afternoon.`,
+        para`${given(q.total, `${d.total} players`)} turned up ${w.at} for a match on a wet afternoon.`,
         para`A team needs exactly ${given(q.size, `${d.size} players`)}, and ${c.local.name}, ${c.local.role}, made as many ${key("full")} teams as possible.`,
       ],
     }[frame as "tea-tin"];
@@ -237,7 +240,7 @@ const leftOver: Generator = {
       ]),
       keyWords: ["shared", "equally", "left over", "left behind", "full", "exactly"],
       value: d.left,
-      scene: looseScene(c, d.total, usesThing, holderOf({ "tea-tin": "plate", cousins: "shopping-bag", boxes: "shipping-crate", coaches: "bus", teams: "scoreboard" }, frame)),
+      scene: looseScene(c, d.total, usesThing, holderOf({ "tea-tin": "cupboard", cousins: "shopping-bag", boxes: containerProp(box.one) ?? "shipping-crate", coaches: "bus", teams: "scoreboard" }, frame)),
       diagram: handedAndLeft(d, true),
     });
   },
@@ -257,7 +260,7 @@ const fullBoxes: Generator = {
     const d = divisionNumbers(ctx);
     const c = castFor(ctx, { smallThing: true });
     const w = worldOf(ctx.world);
-    const box = containerFor(ctx, w, c);
+    const box = containerFor(ctx, w, c, d.total > COUNTABLE);
     const q = commonQuantities(d, "how many in a box", "between");
     const boxes = quantity("boxes", "full boxes", d.quotient, "item", "asked");
     const things = c.thing.plural;
@@ -271,7 +274,7 @@ const fullBoxes: Generator = {
         para`Anything that didn't fill a bag was eaten on the spot.`,
       ],
       teams: () => [
-        para`${given(q.total, `${d.total} players`)} turned up ${w.at}.`,
+        para`${given(q.total, `${d.total} players`)} turned up ${w.at} for a match.`,
         para`A team needs exactly ${given(q.size, `${d.size} players`)}, and a team that isn't ${key("full")} can't play.`,
       ],
       bus: () => [
@@ -280,7 +283,7 @@ const fullBoxes: Generator = {
       ],
       trays: () => [
         para`${c.other.name}, ${c.other.role}, baked ${given(q.total, `${d.total} ${things}`)}.`,
-        para`A tray holds ${given(q.size, `${d.size}`)}, and ${c.other.they} only counts a tray when it's full to the edge.`,
+        para`A plate holds ${given(q.size, `${d.size}`)}, and ${c.other.they} only counts a plate when it's full to the edge.`,
       ],
     }[frame as "packing"];
     const question = {
@@ -288,7 +291,7 @@ const fullBoxes: Generator = {
       bags: para`How many ${asked("full bags")} did ${c.friend.name} make?`,
       teams: para`How many ${asked("full teams")} can play?`,
       bus: para`How many buses leave ${key("full")}?`,
-      trays: para`How many ${asked("full trays")} are there?`,
+      trays: para`How many ${asked("full plates")} are there?`,
     }[frame as "packing"];
     const handed = d.size * d.quotient;
     const steps = [countingStep(d), step("Count how many full boxes those fill.", `${handed} ÷ ${d.size}`, d.quotient, "item", "boxes")];
@@ -313,7 +316,7 @@ const fullBoxes: Generator = {
       ]),
       keyWords: ["full", "each", "exactly", "only", "every seat"],
       value: d.quotient,
-      scene: looseScene(c, d.total, frame === "packing" || frame === "bags" || frame === "trays", holderOf({ packing: "shipping-crate", bags: "shopping-bag", teams: "scoreboard", bus: "bus", trays: "plate" }, frame)),
+      scene: looseScene(c, d.total, frame === "packing" || frame === "bags" || frame === "trays", holderOf({ packing: containerProp(box.one) ?? "shipping-crate", bags: "shopping-bag", teams: "scoreboard", bus: "bus", trays: "plate" }, frame)),
       diagram: handedAndLeft(d),
     });
   },
@@ -333,7 +336,7 @@ const boxesNeeded: Generator = {
     const d = divisionNumbers(ctx);
     const c = castFor(ctx, { smallThing: true });
     const w = worldOf(ctx.world);
-    const box = containerFor(ctx, w, c);
+    const box = containerFor(ctx, w, c, d.total > COUNTABLE);
     const q = commonQuantities(d, "how many in a box", "between");
     const needed = d.quotient + 1;
     const boxes = quantity("boxes", "boxes needed", needed, "item", "asked");
@@ -352,7 +355,7 @@ const boxesNeeded: Generator = {
         para`A carton holds ${given(q.size, `${d.size}`)}, and ${c.friend.they} wanted to carry ${key("all")} of them home.`,
       ],
       benches: () => [
-        para`${given(q.total, `${d.total} guests`)} came to the show ${w.at}.`,
+        para`${given(q.total, `${d.total} guests`)} came to the show ${w.at}, under a big banner.`,
         para`Every bench seats ${given(q.size, `${d.size}`)}, and ${key("nobody")} would stand.`,
       ],
       pots: () => [
@@ -394,7 +397,7 @@ const boxesNeeded: Generator = {
       ]),
       keyWords: ["every one", "all", "nobody", "left behind", "needed", "at most"],
       value: needed,
-      scene: looseScene(c, d.total, frame === "pack-all" || frame === "cartons" || frame === "pots", holderOf({ "pack-all": "shipping-crate", minibuses: "bus", cartons: "shipping-crate", benches: "banner", pots: "soil-sacks" }, frame)),
+      scene: looseScene(c, d.total, frame === "pack-all" || frame === "cartons" || frame === "pots", holderOf({ "pack-all": containerProp(box.one) ?? "shipping-crate", minibuses: "bus", cartons: "shipping-crate", benches: "banner", pots: "soil-sacks" }, frame)),
       diagram: handedAndLeft(d),
     });
   },
@@ -415,7 +418,7 @@ function arrayNumbers(ctx: MakeContext): Array2D {
 
 function arrayScene(c: Cast, a: Array2D, usesThing: boolean, frame: string): Draft["scene"] {
   if (usesThing && a.total <= COUNTABLE * 2) return { groups: [{ object: c.thing.id, label: c.thing.name, count: a.columns, groups: a.rows, arrangement: "shelves" }], people: c.people };
-  const place = holderOf({ "lined-up": "mat", seats: "room-floor", tiles: "tiled-floor", orchard: "garden-bed", windows: "gable-roof" }, frame);
+  const place = holderOf({ "lined-up": "mat", seats: "room-floor", tiles: "tiled-floor", orchard: "field-paths", windows: "gable-roof" }, frame);
   return { groups: [], props: [place], caption: `${a.rows} rows of ${a.columns}`, people: c.people };
 }
 
@@ -436,11 +439,11 @@ const arrayTotal: Generator = {
     const all = quantity("total", "how many altogether", a.total, "item", "asked");
     const things = c.thing.plural;
     const tell = {
-      "lined-up": () => [para`${c.friend.run} lined up ${things} in ${given(rows, `${a.rows} rows`)}.`, para`There were ${given(columns)} in ${key("every row")}.`],
-      seats: () => [para`The seats ${w.at} are set out in ${given(rows, `${a.rows} rows`)}.`, para`${c.local.name}, ${c.local.role}, counted ${given(columns, `${a.columns} seats`)} in ${key("each row")}.`],
+      "lined-up": () => [para`${c.friend.run} lined up ${things} on a mat in ${given(rows, `${a.rows} rows`)}.`, para`There were ${given(columns)} in ${key("every row")}.`],
+      seats: () => [para`The seats ${w.at} are set out across the floor in ${given(rows, `${a.rows} rows`)}.`, para`${c.local.name}, ${c.local.role}, counted ${given(columns, `${a.columns} seats`)} in ${key("each row")}.`],
       tiles: () => [para`${c.local.name}, ${c.local.role}, is tiling a floor in ${given(rows, `${a.rows} rows`)}.`, para`${key("Every row")} takes ${given(columns, `${a.columns} tiles`)}.`],
-      orchard: () => [para`${c.friend.run} planted a ${ctx.rng.pick(["peach", "plum", "cherry", "lemon"])} orchard with ${given(rows, `${a.rows} rows`)} of trees.`, para`${key("Each row")} has ${given(columns, `${a.columns} trees`)}.`],
-      windows: () => [para`A tall building ${w.at} has ${given(rows, `${a.rows} floors`)}.`, para`${key("Every floor")} has ${given(columns, `${a.columns} windows`)} in a line.`],
+      orchard: () => [para`${c.friend.run} planted a ${ctx.rng.pick(["peach", "plum", "cherry", "lemon"])} orchard in a field with ${given(rows, `${a.rows} rows`)} of trees.`, para`${key("Each row")} has ${given(columns, `${a.columns} trees`)}.`],
+      windows: () => [para`A tall building ${w.at} has a sloping roof and ${given(rows, `${a.rows} floors`)}.`, para`${key("Every floor")} has ${given(columns, `${a.columns} windows`)} in a line.`],
     }[frame as "lined-up"];
     const question = {
       "lined-up": para`How many ${asked(things)} are there ${key("altogether")}?`,
@@ -492,11 +495,11 @@ const arrayMissing: Generator = {
     const on = frame === "windows" ? "on" : "in";
     const rowsWord = frame === "windows" ? "floors" : "rows";
     const opening = {
-      "lined-up": () => para`${c.friend.run} laid out ${given(all, `${a.total} ${things}`)} in neat lines.`,
-      seats: () => para`There are ${given(all, `${a.total} seats`)} ${w.at}.`,
+      "lined-up": () => para`${c.friend.run} laid out ${given(all, `${a.total} ${things}`)} on a mat in neat lines.`,
+      seats: () => para`There are ${given(all, `${a.total} seats`)} on the floor ${w.at}.`,
       tiles: () => para`${c.local.name}, ${c.local.role}, has ${given(all, `${a.total} tiles`)} for a floor.`,
-      orchard: () => para`${c.friend.run} planted ${given(all, `${a.total} trees`)} in a square-ish orchard.`,
-      windows: () => para`A tall building ${w.at} has ${given(all, `${a.total} windows`)}.`,
+      orchard: () => para`${c.friend.run} planted ${given(all, `${a.total} trees`)} in a square-ish orchard field.`,
+      windows: () => para`A tall building ${w.at} has a sloping roof and ${given(all, `${a.total} windows`)}.`,
     }[frame as "lined-up"]();
     const detail = asksRows
       ? para`There are ${given(columns, `${a.columns} ${noun}`)} ${on} ${key(`every ${rowWord}`)}, and ${key(`every ${rowWord}`)} is full.`

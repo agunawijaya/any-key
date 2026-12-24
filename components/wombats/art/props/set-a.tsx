@@ -365,7 +365,7 @@ const POOL_STRIPES = Array.from({ length: 10 }, (_, i) => ({ from: i * 18, to: (
 export const PROPS_A: PropArtMap = {
   "ladder-wall": ({ label }) => (
     <>
-      <Ground rx={132} />
+      <Ground x={150} y={190} rx={132} />
       {/* The wall: brick courses up to a coping stone; its face is where the ladder rests. */}
       <Wash color="sienna" opacity={0.75} d="M192 22h76v168h-76z" />
       <Wash color="red" opacity={0.3} pool={false} d="M218 164h26v13h-26zM192 112h13v13h-13zM231 73h26v13h-26zM205 47h26v13h-26zM244 138h24v13h-24z" />
@@ -390,7 +390,7 @@ export const PROPS_A: PropArtMap = {
 
   ramp: ({ label }) => (
     <>
-      <Ground rx={134} />
+      <Ground x={150} y={190} rx={134} />
       {/* The house wall and its door at the top of the ramp. */}
       <Wash color="stone" opacity={0.7} d="M206 26h80v94h-80z" />
       <Ink d="M206 120V26h80v94" />
@@ -415,7 +415,7 @@ export const PROPS_A: PropArtMap = {
 
   slide: ({ label }) => (
     <>
-      <Ground rx={132} />
+      <Ground x={150} y={190} rx={132} />
       {/* The steps up: two posts and their rungs, standing straight up from the ground. */}
       <Tube d="M232 190V30c0-6 4-9 10-8" color="blue" width={4.6} />
       <Tube d="M208 190V30c0-6-4-9-10-8" color="blue" width={4.6} />
@@ -437,7 +437,7 @@ export const PROPS_A: PropArtMap = {
 
   "tent-rope": ({ label }) => (
     <>
-      <Ground rx={134} />
+      <Ground x={150} y={190} rx={134} />
       {/* The tent's long side running back, then the front with its door tied open. */}
       <Wash color="orange" opacity={0.7} d="M116 50L58 42 10 168l26 22z" />
       <Ink d="M116 50L58 42 10 168l26 22" width={1.4} />
@@ -462,7 +462,7 @@ export const PROPS_A: PropArtMap = {
 
   "flagpole-rope": ({ label }) => (
     <>
-      <Ground rx={130} />
+      <Ground x={150} y={190} rx={130} />
       {/* The flag: a sun on green, flying out to the right. */}
       <g className="wb-sway">
         <Wash color="green" d="M200 24c22-6 40 6 70 0v44c-30 6-48-6-70 0z" />
@@ -490,7 +490,7 @@ export const PROPS_A: PropArtMap = {
 
   "kite-string": ({ label }) => (
     <>
-      <Ground rx={128} />
+      <Ground x={150} y={190} rx={128} />
       {/* How high the kite flies: a dashed drop straight down to the ground. */}
       <Guide d="M232 60V190" />
       {/* The kite: a diamond of red and lemon, with crossed spars and a ribbon tail. */}
@@ -515,7 +515,7 @@ export const PROPS_A: PropArtMap = {
 
   zipwire: ({ label }) => (
     <>
-      <Ground rx={134} />
+      <Ground x={150} y={190} rx={134} />
       {/* The tower: two posts braced with a cross, a deck and a hand rail. */}
       <Tube d="M34 190V36M74 190V36" color="brown" width={4} linecap="butt" />
       <Tube d="M34 180L74 100M74 180L34 100" color="ochre" width={2.4} linecap="butt" />
@@ -541,7 +541,7 @@ export const PROPS_A: PropArtMap = {
 
   "mast-rope": ({ label }) => (
     <>
-      <Ground rx={136} />
+      <Ground x={150} y={190} rx={136} />
       {/* The water the boat sits in. */}
       <Wash color="sky" opacity={0.6} d="M14 172c20-4 40 4 60 0s40-4 60 0 40 4 60 0 40-4 60 0 26 2 34 0v18H14z" />
       <Ink d="M14 172c20-4 40 4 60 0s40-4 60 0 40 4 60 0 40-4 60 0 26 2 34 0" width={1.2} strokeOpacity={0.6} />
@@ -564,7 +564,7 @@ export const PROPS_A: PropArtMap = {
 
   "toboggan-slope": ({ label }) => (
     <>
-      <Ground rx={136} />
+      <Ground x={150} y={190} rx={136} />
       {/* The hill: snow on a straight slope, steep at the back. */}
       <Wash color="white" d="M10 190C10 130 22 72 42 50c4-5 10-6 14-2L280 190z" />
       <Wash color="sky" opacity={0.4} pool={false} d="M12 190c2-50 12-100 30-126-6 30-4 80 8 126z" />
@@ -590,7 +590,7 @@ export const PROPS_A: PropArtMap = {
 
   "field-paths": ({ label }) => (
     <>
-      <Ground rx={140} />
+      <Ground x={150} y={190} rx={140} />
       <Slab q={FIELD} top="sap" />
       {/* A hedge along the far side and a tree in the corner. */}
       <Wash color="green" d="M50 50c4-8 12-8 16-2 4-6 12-6 16 0 4-6 12-6 16 0 4-6 12-6 16 0 4-6 12-6 16 0 4-6 12-6 16 0 4-6 12-6 16 0 4-6 12-6 16 0 4-6 12-6 16 0 4-6 12-6 16 0 4-6 12-6 16 0 4-6 12-6 16 0 4-6 12-4 12 2z" />
@@ -607,7 +607,7 @@ export const PROPS_A: PropArtMap = {
 
   "park-paths": ({ label }) => (
     <>
-      <Ground rx={140} />
+      <Ground x={150} y={190} rx={140} />
       <Slab q={PARK} top="green" />
       {/* Round trees above the shortcut, a duck pond below it. */}
       <Wash color="sky" d="M182 140c0-6 12-10 26-10s24 4 24 10-10 10-24 10-26-4-26-10z" />
@@ -630,7 +630,7 @@ export const PROPS_A: PropArtMap = {
 
   "lake-shore": ({ label }) => (
     <>
-      <Ground rx={140} />
+      <Ground x={150} y={190} rx={140} />
       <Slab q={LAKE_LAWN} top="sap" />
       {/* The lake with its sandy shore. */}
       <path d="M56 118c-4-24 20-42 54-44 22-2 34 8 56 4 30-6 64-2 72 18 8 18-6 34-24 42-24 10-52 12-80 14-36 2-74-10-78-34z" fill="none" stroke={PIGMENT.ochre} strokeOpacity={0.8} strokeWidth={10} strokeLinejoin="round" />
@@ -655,7 +655,7 @@ export const PROPS_A: PropArtMap = {
 
   "garden-bed": ({ label }) => (
     <>
-      <Ground rx={132} />
+      <Ground x={150} y={190} rx={132} />
       {/* A raised bed of boards: the far side, the soil, then the near boards. */}
       <Wash color="brown" opacity={0.6} d="M246 140l28-30v40l-28 32z" />
       <Wash color="sienna" opacity={0.7} d="M50 140h196l28-30H78z" />
@@ -685,7 +685,7 @@ export const PROPS_A: PropArtMap = {
 
   "paddock-fence": ({ label }) => (
     <>
-      <Ground rx={140} />
+      <Ground x={150} y={190} rx={140} />
       <Slab q={PADDOCK} top="sap" depth={9} />
       <Tufts at={[[100, 120], [170, 100], [210, 130], [80, 90], [140, 140], [230, 90]]} />
       {/* A water trough inside. */}
@@ -712,7 +712,7 @@ export const PROPS_A: PropArtMap = {
 
   "running-track": ({ label }) => (
     <>
-      <Ground rx={142} />
+      <Ground x={150} y={190} rx={142} />
       {/* A grass base, the red track and the green infield. */}
       <Wash color="brown" opacity={0.6} d={stadium(84, 8)} />
       <Ink d={stadiumFront(84, 8)} />
@@ -733,7 +733,7 @@ export const PROPS_A: PropArtMap = {
 
   patio: ({ label }) => (
     <>
-      <Ground rx={136} />
+      <Ground x={150} y={190} rx={136} />
       <Slab q={PATIO} top="stone" side="grey" />
       {/* Square paving slabs, a few laid in a slightly different stone. */}
       {[[0, 0], [2, 1], [4, 0], [1, 2], [3, 3], [0, 3], [4, 2]].map(([i, j]) => (
@@ -751,7 +751,7 @@ export const PROPS_A: PropArtMap = {
 
   "room-floor": ({ label }) => (
     <>
-      <Ground rx={138} />
+      <Ground x={150} y={190} rx={138} />
       {/* The back wall with a window, and the left wall cut away to see in. */}
       <Wash color="lemon" opacity={0.55} d="M62 18h176v70H62z" />
       <Wash color="rose" opacity={0.5} d="M26 164l36-76V18L26 60z" />
@@ -769,7 +769,7 @@ export const PROPS_A: PropArtMap = {
 
   carpet: ({ label }) => (
     <>
-      <Ground rx={136} />
+      <Ground x={150} y={190} rx={136} />
       {/* The rug's thickness, then its field, border and centre medallion. */}
       <Wash color="red" opacity={0.9} d={polygon([RUG[0], RUG[1], [RUG[1][0], RUG[1][1] + 4], [RUG[0][0], RUG[0][1] + 4]])} />
       <Wash color="red" d={polygon(RUG)} />
@@ -793,7 +793,7 @@ export const PROPS_A: PropArtMap = {
 
   "tiled-floor": ({ label }) => (
     <>
-      <Ground rx={138} />
+      <Ground x={150} y={190} rx={138} />
       <Slab q={TILES} top="white" side="grey" />
       {/* Teal and white tiles in a chequer; three at the back are still to be laid. */}
       {Array.from({ length: 7 * 5 }, (_, n) => {
@@ -814,7 +814,7 @@ export const PROPS_A: PropArtMap = {
 
   "wall-paint": ({ label }) => (
     <>
-      <Ground rx={136} />
+      <Ground x={150} y={190} rx={136} />
       {/* The wall: bare plaster on the right, fresh teal on the left with roller stripes. */}
       <Wash color="stone" opacity={0.55} d="M34 30h212v152H34z" />
       <Wash color="teal" d="M34 30h118c-4 18 6 38 0 60-5 24 4 46-2 70-1 8 0 16 2 22H34z" />
@@ -837,7 +837,7 @@ export const PROPS_A: PropArtMap = {
 
   "picture-frame": ({ label }) => (
     <>
-      <Ground rx={110} />
+      <Ground x={150} y={190} rx={110} />
       {/* The easel's legs, the back one first. */}
       <Tube d="M150 70l20 118" color="brown" width={3} />
       <Tube d="M146 48L96 190M154 48l50 142" color="ochre" width={4} />
@@ -860,7 +860,7 @@ export const PROPS_A: PropArtMap = {
 
   banner: ({ label }) => (
     <>
-      <Ground rx={136} />
+      <Ground x={150} y={190} rx={136} />
       {/* Two poles and the cloth tied between them. */}
       <Tube d="M34 190V24M266 190V24" color="brown" width={4} linecap="butt" />
       <Dot x={34} y={22} r={4} />
@@ -886,7 +886,7 @@ export const PROPS_A: PropArtMap = {
 
   mat: ({ label }) => (
     <>
-      <Ground rx={132} />
+      <Ground x={150} y={190} rx={132} />
       {/* An exercise mat lying flat, its far end still rolled up. */}
       <Wash color="violet" opacity={0.9} d={polygon([YOGA_MAT[0], YOGA_MAT[1], [YOGA_MAT[1][0], YOGA_MAT[1][1] + 4], [YOGA_MAT[0][0], YOGA_MAT[0][1] + 4]])} />
       <Wash color="violet" d={polygon(YOGA_MAT)} />
@@ -902,7 +902,7 @@ export const PROPS_A: PropArtMap = {
 
   "round-pond": ({ label }) => (
     <>
-      <Ground rx={140} />
+      <Ground x={150} y={190} rx={140} />
       <Wash color="sap" opacity={0.6} d="M14 132c0-30 62-52 136-52s136 22 136 52-62 50-136 50S14 162 14 132z" />
       {/* Reeds at the back, behind the stones. */}
       <Ink d="M70 98c-2-16 0-28 4-38M78 98c2-14 6-24 10-30M62 98c-4-12-6-22-4-32" width={1.4} />
@@ -929,7 +929,7 @@ export const PROPS_A: PropArtMap = {
 
   "round-table": ({ label }) => (
     <>
-      <Ground rx={84} />
+      <Ground x={150} y={190} rx={84} />
       {/* A single pedestal on three splayed feet. */}
       <Tube d="M150 186l-54 2M150 186l54 2M150 186l-6-10" color="brown" width={4} />
       <Tube d="M150 100v84" color="brown" width={12} linecap="butt" />
@@ -948,7 +948,7 @@ export const PROPS_A: PropArtMap = {
 
   pizza: ({ label }) => (
     <>
-      <Ground rx={132} />
+      <Ground x={150} y={190} rx={132} />
       {/* The wooden board with its handle. */}
       <Wash color="brown" d="M262 128h22c4 0 6 2 6 5s-2 5-6 5h-22z" />
       <Ink d="M262 128h22c4 0 6 2 6 5s-2 5-6 5h-22" width={1.3} />
@@ -975,7 +975,7 @@ export const PROPS_A: PropArtMap = {
 
   wheel: ({ label }) => (
     <>
-      <Ground x={WHEEL.cx} rx={70} />
+      <Ground x={WHEEL.cx} y={190} rx={70} />
       {/* One turn of the wheel rolled out along the ground. */}
       <Guide d={`M${WHEEL.cx} 190H282`} width={1.6} />
       <Ink d="M276 185l8 5-8 5" width={1.6} />
@@ -996,7 +996,7 @@ export const PROPS_A: PropArtMap = {
 
   roundabout: ({ label }) => (
     <>
-      <Ground rx={136} />
+      <Ground x={150} y={190} rx={136} />
       <Wash color="grey" d="M126 160h48v24h-48z" />
       <Ink d="M126 160v24h48v-24" width={1.4} />
       {/* The spinning disc, painted in four colours round and round. */}
@@ -1022,7 +1022,7 @@ export const PROPS_A: PropArtMap = {
     const minuteTip = polar(CLOCK.cx, CLOCK.cy, CLOCK.r * 0.8, CLOCK.r * 0.8, hands.minute);
     return (
       <>
-        <Ground rx={100} />
+        <Ground x={150} y={190} rx={100} />
         {/* A mantel clock: an arched wooden case on two little feet. */}
         <Wash color="brown" d="M66 182V96c0-50 38-78 84-78s84 28 84 78v86z" />
         <Ink d="M66 182V96c0-50 38-78 84-78s84 28 84 78v86z" />
@@ -1060,7 +1060,7 @@ export const PROPS_A: PropArtMap = {
 
   sail: ({ label }) => (
     <>
-      <Ground rx={136} />
+      <Ground x={150} y={190} rx={136} />
       <Wash color="sky" opacity={0.6} d="M14 174c20-4 40 4 60 0s40-4 60 0 40 4 60 0 40-4 60 0 26 2 34 0v16H14z" />
       <Ink d="M14 174c20-4 40 4 60 0s40-4 60 0 40 4 60 0 40-4 60 0 26 2 34 0" width={1.2} strokeOpacity={0.6} />
       {/* The mainsail: a right triangle between the mast and the boom, with its seams. */}
@@ -1081,7 +1081,7 @@ export const PROPS_A: PropArtMap = {
 
   "gable-roof": ({ label }) => (
     <>
-      <Ground rx={136} />
+      <Ground x={150} y={190} rx={136} />
       {/* The side wall and the long roof slope running back, then the gable end facing us. */}
       <Wash color="stone" opacity={0.7} d="M236 104l30-16v88l-30 14z" />
       <Ink d="M236 104l30-16v88l-30 14" />
@@ -1110,7 +1110,7 @@ export const PROPS_A: PropArtMap = {
 
   pennant: ({ label }) => (
     <>
-      <Ground x={60} rx={40} />
+      <Ground x={60} y={190} rx={40} />
       <Wash color="sap" opacity={0.6} pool={false} d="M40 190c6-8 34-8 40 0z" />
       <Tube d="M56 190V22" color="brown" width={4} linecap="butt" />
       <Dot x={56} y={20} r={4} color="lemon" />
@@ -1130,7 +1130,7 @@ export const PROPS_A: PropArtMap = {
 
   "fish-tank": ({ label }) => (
     <>
-      <Ground rx={128} />
+      <Ground x={150} y={190} rx={128} />
       {/* The tank's far glass: the back edge and right side seen through the water. */}
       <Ink d="M74 34h182v120M256 34l-34 26" width={1.2} strokeOpacity={0.5} />
       {/* The water and the gravel bed. */}
@@ -1159,7 +1159,7 @@ export const PROPS_A: PropArtMap = {
 
   "paddling-pool": ({ label }) => (
     <>
-      <Ground rx={140} />
+      <Ground x={150} y={190} rx={140} />
       {/* The blow-up ring: blue and white stripes round the front, two tubes high. */}
       {POOL_STRIPES.map((stripe) => (
         <Wash key={stripe.from} color={stripe.colour} pool={false} shift={0} d={rimPiece(POOL.cx, POOL.cy, POOL.rx, POOL.ry, POOL.depth, stripe.from, stripe.to)} />
@@ -1182,7 +1182,7 @@ export const PROPS_A: PropArtMap = {
 
   skip: ({ label }) => (
     <>
-      <Ground rx={128} />
+      <Ground x={150} y={190} rx={128} />
       {/* The rubble heaped inside, showing over the rim. */}
       <Wash color="sienna" d="M70 92l4-14 18 4-4 14zM96 90l10-10 12 12-10 8zM170 92l6-16 16 6-6 14zM120 92c4-10 14-14 24-12 8 2 14 8 16 12z" />
       <Ink d="M70 92l4-14 18 4-4 14zM96 90l10-10 12 12-10 8zM170 92l6-16 16 6-6 14zM120 92c4-10 14-14 24-12 8 2 14 8 16 12" width={1.3} />
@@ -1202,7 +1202,7 @@ export const PROPS_A: PropArtMap = {
 
   "delivery-van": ({ label }) => (
     <>
-      <Ground rx={136} />
+      <Ground x={150} y={190} rx={136} />
       {/* The van, facing right: a tall box behind, the cab and bonnet in front. */}
       <Wash color="white" d="M22 168V58c0-6 4-10 10-10h164c6 0 10 3 12 8l8 18h20c8 0 14 4 18 10l16 28c10 2 16 8 16 16v34c0 4-2 6-6 6H28c-4 0-6-2-6-6z" />
       <Wash color="teal" pool={false} d="M22 128h252v14H22z" />
@@ -1230,7 +1230,7 @@ export const PROPS_A: PropArtMap = {
 
   freezer: ({ label }) => (
     <>
-      <Ground rx={124} />
+      <Ground x={150} y={190} rx={124} />
       {/* A chest freezer: the lid on top, the long front and the end panel. */}
       <Wash color="sky" opacity={0.55} d="M232 100l32-28v86l-32 28z" />
       <Wash color="white" d="M46 88l32-28h186l-32 28z" />
@@ -1251,7 +1251,7 @@ export const PROPS_A: PropArtMap = {
 
   cupboard: ({ label }) => (
     <>
-      <Ground rx={110} />
+      <Ground x={150} y={190} rx={110} />
       {/* The case and its top moulding. */}
       <Wash color="sienna" d="M84 24h132v158H84z" />
       <Ink d="M84 24h132v158H84z" />
@@ -1281,7 +1281,7 @@ export const PROPS_A: PropArtMap = {
 
   "shipping-crate": ({ label }) => (
     <>
-      <Ground rx={128} />
+      <Ground x={150} y={190} rx={128} />
       {/* A slatted crate: top and end first, then the front with its battens and brace. */}
       <Wash color="ochre" d="M36 86l42-32h182l-42 32z" />
       <Ink d="M36 86l42-32h182l-42 32zM82 86l42-32M128 86l42-32M174 86l42-32" width={1.2} />
@@ -1301,7 +1301,7 @@ export const PROPS_A: PropArtMap = {
 
   "water-pipe": ({ label }) => (
     <>
-      <Ground rx={136} />
+      <Ground x={150} y={190} rx={136} />
       {/* The pipe rises out of the ground, runs along on two posts and ends at a tap. */}
       <Wash color="grey" opacity={0.6} d="M26 182h32v8H26z" />
       <Ink d="M26 190v-8h32v8" width={1.3} />
@@ -1326,7 +1326,7 @@ export const PROPS_A: PropArtMap = {
 
   plate: ({ label }) => (
     <>
-      <Ground rx={140} />
+      <Ground x={150} y={190} rx={140} />
       {/* A checked place mat under the plate. */}
       <Wash color="sky" opacity={0.5} d={polygon(PLACEMAT)} />
       <Ink d={gridLines(PLACEMAT, 12, 5)} width={1} strokeOpacity={0.25} />

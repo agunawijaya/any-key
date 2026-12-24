@@ -6,6 +6,7 @@ import type { Level } from "@/lib/wombats/types";
 import { listOf } from "@/lib/wombats/words";
 import { storyThing } from "@/lib/wombats/objects";
 import { dailyStory } from "@/lib/wombats/daily";
+import { LEVEL_NAMES, readyLevels } from "@/lib/wombats/registry";
 import { ALBUM_SIZE } from "./Album";
 import { ObjectSprite } from "./art/objects";
 import styles from "./Menu.module.css";
@@ -28,11 +29,14 @@ type Props = {
   still?: boolean;
 };
 
-const LEVELS: { id: Level | "adaptive"; name: string; note: string }[] = [
-  { id: "primary", name: "Primary", note: "Sums, money, time, fractions" },
-  { id: "middle", name: "Middle School", note: "Percentages to Pythagoras" },
-  { id: "adaptive", name: "Let the book decide", note: "It follows how you do" },
-];
+const LEVEL_NOTES: Record<Level, string> = {
+  primary: "Sums, money, time, fractions",
+  middle: "Percentages to Pythagoras",
+  high: "Quadratics to circuits",
+  university: "Calculus, pipes and fins",
+};
+
+const ADAPTIVE = { id: "adaptive" as const, name: "Let the book decide", note: "It follows how you do" };
 
 export function Menu({ progress, onStoryTime, onPractice, onDaily, onAlbum, onSettings, onWords, on1981, still }: Props) {
   const hydrated = useHydrated();
@@ -40,6 +44,7 @@ export function Menu({ progress, onStoryTime, onPractice, onDaily, onAlbum, onSe
   const level = progress.settings.level;
   const setLevel = (id: Level | "adaptive") => updateProgress((p) => ({ ...p, settings: { ...p.settings, level: id } }));
   const today = hydrated ? dailyStory("primary") : null;
+  const levelChoices = [...readyLevels().map((id) => ({ id, name: LEVEL_NAMES[id], note: LEVEL_NOTES[id] })), ADAPTIVE];
   const dailyDone = today ? Object.keys(progress.daily[today.key] ?? {}).length > 0 : false;
 
   return (
@@ -82,9 +87,9 @@ export function Menu({ progress, onStoryTime, onPractice, onDaily, onAlbum, onSe
           </button>
         </nav>
 
-        <fieldset className={`${styles.levels} ${styles.levels3}`}>
+        <fieldset className={`${styles.levels} ${styles.levelsAll}`} data-count={levelChoices.length}>
           <legend>Level</legend>
-          {LEVELS.map((l) => (
+          {levelChoices.map((l) => (
             <label key={l.id} className={styles.level} data-on={level === l.id}>
               <input type="radio" name="wb-level" checked={level === l.id} onChange={() => setLevel(l.id)} />
               <strong>{l.name}</strong>

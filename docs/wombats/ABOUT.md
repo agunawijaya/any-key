@@ -13,7 +13,7 @@ skippers, farmers and astronauts, drops them into one of fifteen story worlds, a
 is the picture, drawn in ink and watercolour: the people, the place, and the things counted out one by one, so seven
 wombats really are seven wombats. The right-hand page holds the question and your answer.
 
-It goes from counting to Pythagoras, and the numbers are chosen so that every problem has exactly one right answer
+It goes from counting to calculus, and the numbers are chosen so that every problem has exactly one right answer
 and the answer is something a teacher would accept: whole numbers where a child needs them, tidy decimals where
 the maths calls for them, and units that agree with each other. Some stories carry a fact the question never uses,
 because real problems do that, and some take two steps instead of one.
@@ -43,12 +43,15 @@ like "close, that is what you get if...", pointing at the step where it happened
   heard of arrives as a wrapped gift with the word on its tag, so nothing you type is turned away for being unknown.
 - **Problems written by code, never guessed.** Every problem comes from a generator that knows its relation, solves
   it, and writes out the steps. A separate checker solves each one a second time on its own and fails the build if
-  the two disagree. Ninety generators write the problems, and each can tell the same sum in many different
+  the two disagree. A hundred and sixty-two generators write the problems, and each can tell the same sum in many different
   frames.
 - **The guided walk, worked solutions and mistake diagnosis**, described above. The walk is the 1981 program's "what
   number do you start with?" help, grown up for every kind of problem.
-- **Primary and Middle School today**, with High School and University to come: algebra, trigonometry, physics,
-  calculus, flow in a pipe, a plate heated at one corner.
+- **Four levels, Primary to University**: counting and change at the start; algebra, trigonometry, waves, circuits
+  and chance at High School; calculus, differential equations, water in a pipe (twice as fast at the centre as on
+  average, and still at the wall) and a strip of steel glowing from its weld at University. Every science problem is
+  checked a second way, by numerical integration, an ODE stepper or a simulation, and read by a reviewer who did not
+  write it.
 - **Let the book decide.** A short placement of eight pages finds your level, and after that the book moves you up
   after a run of right answers and down after a run of struggles, shown honestly on a level meter beside the page.
 - **Modes**: Story Time (ten problems, then the inventory), Practice (endless pages on the topics you choose), the Daily

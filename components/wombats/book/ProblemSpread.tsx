@@ -65,6 +65,9 @@ export function ProblemSpread({ problem, currency, hints, walk, showTolerance, p
   const [diagnosis, setDiagnosis] = useState<string | undefined>(staging?.diagnosis);
   const [focus, setFocus] = useState(staging?.focus ?? 0);
   const input = useRef<HTMLInputElement>(null);
+  const choices = useRef<HTMLDivElement>(null);
+  /** Options already tried and wrong, in a choice answer: greyed so the next try is a real one. */
+  const [ruledOut, setRuledOut] = useState<number[]>([]);
   const nextButton = useRef<HTMLButtonElement>(null);
 
   const middle = problem.level !== "primary";
@@ -89,8 +92,9 @@ export function ProblemSpread({ problem, currency, hints, walk, showTolerance, p
     setPhase("solved");
   };
 
-  const check = () => {
-    const verdict = mark(problem, typed, unit);
+  /** Marks what was typed, or the option picked when the answer is a choice. */
+  const check = (entry = typed) => {
+    const verdict = mark(problem, entry, unit);
     if (verdict.kind === "unreadable") {
       setFeedback(verdict.reason);
       return;
@@ -114,7 +118,9 @@ export function ProblemSpread({ problem, currency, hints, walk, showTolerance, p
     if (hints === "offered" && hintsShown === 0 && problem.hints.length) setHintsShown(1);
     setFeedback(why ?? (tries === 1 ? "Not quite. Have another go." : "Still not it. A hint might help."));
     setTyped("");
-    input.current?.focus();
+    if (answer.kind === "choice") choices.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+    else input.current?.focus();
+    if (answer.kind === "choice") setRuledOut((out) => [...out, Number(entry)]);
   };
 
   const nextHint = () => {
@@ -125,7 +131,7 @@ export function ProblemSpread({ problem, currency, hints, walk, showTolerance, p
   // Focus the answer line on a fresh page, the Next button once solved.
   useEffect(() => {
     if (!active || staging) return;
-    if (phase === "ask") input.current?.focus({ preventScroll: true });
+    if (phase === "ask") (input.current ?? choices.current?.querySelector("button"))?.focus({ preventScroll: true });
     if (phase === "solved") nextButton.current?.focus({ preventScroll: true });
   }, [phase, active, staging]);
 
@@ -137,6 +143,7 @@ export function ProblemSpread({ problem, currency, hints, walk, showTolerance, p
       const typing = (event.target as HTMLElement)?.tagName === "INPUT";
       if (phase === "ask" && !typing && event.key.toLowerCase() === "h") nextHint();
       else if (phase === "ask" && !typing && event.key.toLowerCase() === "w") startWalk();
+      else if (phase === "ask" && answer.kind === "choice" && /^[1-9]$/.test(event.key) && Number(event.key) <= answer.options.length && !ruledOut.includes(Number(event.key) - 1)) check(String(Number(event.key) - 1));
       else if (typing && event.key === "Escape") {
         // The shell leaves keys typed into the answer line alone, so Esc there pauses by hand.
         (event.target as HTMLElement).blur();
@@ -169,7 +176,7 @@ export function ProblemSpread({ problem, currency, hints, walk, showTolerance, p
 
   return (
     <>
-      <div className={styles.page} data-side="left">
+      <div className={styles.page} data-side="left" data-level={problem.level}>
         <div className={styles.picture}>
           <Scene scene={problem.scene} still={still} title={`The story picture: ${problem.title}`} />
         </div>
@@ -195,6 +202,15 @@ export function ProblemSpread({ problem, currency, hints, walk, showTolerance, p
 
         {phase === "ask" && (
           <div className={styles.work}>
+            {answer.kind === "choice" ? (
+              <div ref={choices} className={styles.choices} role="group" aria-label="Choose an answer">
+                {answer.options.map((option, i) => (
+                  <button key={i} type="button" className={styles.choice} data-out={ruledOut.includes(i)} disabled={ruledOut.includes(i)} onClick={() => check(String(i))}>
+                    <span className={styles.choiceKey}>{i + 1}</span> {option}
+                  </button>
+                ))}
+              </div>
+            ) : (
             <form
               className={styles.answerRow}
               onSubmit={(event) => {
@@ -226,6 +242,7 @@ export function ProblemSpread({ problem, currency, hints, walk, showTolerance, p
                 Check <kbd>Enter</kbd>
               </button>
             </form>
+            )}
             {feedback && (
               <p className={styles.feedback} role="status">
                 {feedback}

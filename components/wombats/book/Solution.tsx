@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { answerText, stepValueText } from "@/lib/wombats/answer";
 import { prettyWork } from "@/lib/wombats/numbers";
 import type { Problem } from "@/lib/wombats/types";
@@ -23,17 +24,23 @@ type Props = {
 };
 
 export function Solution({ problem, right, diagnosis, focus, onFocus, currency }: Props) {
+  const list = useRef<HTMLOListElement>(null);
+  // The solution scrolls inside the page; the step being read stays in view as the arrows move through it.
+  useEffect(() => {
+    list.current?.children[focus]?.scrollIntoView({ block: "nearest" });
+  }, [focus]);
   return (
     <section className={styles.solution} aria-label="The worked solution">
       <p className={styles.verdict} data-right={right}>
         {right ? "Right!" : "Here's how it goes."} <span>The answer is {answerText(problem.answer, currency)}.</span>
       </p>
       {diagnosis && <p className={styles.diagnosis}>{diagnosis}</p>}
-      <ol className={styles.steps}>
+      <ol ref={list} className={styles.steps}>
         {problem.steps.map((s, i) => (
           <li key={i} data-focus={i === focus}>
             <button type="button" onClick={() => onFocus(i)} onMouseEnter={() => onFocus(i)} onFocus={() => onFocus(i)}>
               <span className={styles.stepSay}>{s.say}</span>
+              {s.show && <span className={styles.algebra}>{prettyWork(s.show)}</span>}
               <span className={styles.math}>
                 {prettyWork(s.work)} = <strong>{stepValueText(s)}</strong>
               </span>

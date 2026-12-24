@@ -544,7 +544,7 @@ const triangleArea: Generator = {
 
 const TRIANGLE_STORIES: Record<Exclude<TriangleFrame, "bed">, { thing: string; area: string }> = {
   sail: { thing: "a triangular sail", area: "sailcloth" },
-  gable: { thing: "the triangular end wall of a shed", area: "wall" },
+  gable: { thing: "the triangular end wall under the roof of a shed", area: "wall" },
   flag: { thing: "a triangular flag", area: "flag" },
 };
 

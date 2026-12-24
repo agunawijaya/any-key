@@ -131,7 +131,7 @@ const recipe: Generator = {
       answer: exactNumber(needed, unit, "whole", []),
       scene: {
         groups: [],
-        props: propOf({ pancakes: "recipe-card", soup: "measuring-jug", biscuits: "kitchen-scale", punch: "juice-jug", rolls: "mixing-bowl" }[frame as "pancakes"] as PropKind, `${shown(recipeAmount)} ${unit}`),
+        props: propOf({ pancakes: "recipe-card", soup: "measuring-jug", biscuits: "kitchen-scale", punch: "juice-jug", rolls: "kitchen-scale" }[frame as "pancakes"] as PropKind, `${shown(recipeAmount)} ${unit}`),
         caption: `${shown(recipeAmount)} ${unit} for ${serves}, how much for ${wanted}?`,
         people: c.people,
       },
@@ -191,7 +191,7 @@ const shareTotal: Generator = {
     const person = sharers[lucky];
     const tell = {
       prize: () => [para`The ${c.thing.name}-judging contest ${w.at} pays out ${priceRun(ctx, total)}.`, split],
-      tokens: () => [para`A box ${w.at} holds ${given(total, things(totalValue, c.thing).join(""))}.`, split],
+      tokens: () => [para`A bag ${w.at} holds ${given(total, things(totalValue, c.thing).join(""))}.`, split],
       rope: () => [para`${c.friend.run} cuts a rope ${given(total)} long into pieces.`, para`The pieces go to ${names} in the ratio ${ratioRuns(parts)}, in that order.`],
       paint: () => [para`${c.local.name}, ${c.local.role}, has ${given(total)} of paint to pour into pots.`, para`The pots go to ${names} in the ratio ${ratioRuns(parts)}, in that order.`],
       profit: () => [para`The stall ${w.at} made ${priceRun(ctx, total)} in profit.`, split],
@@ -291,16 +291,16 @@ const otherShare: Generator = {
     const ratioText = para`${given(firstQ)} : ${given(secondQ)}`;
     const knownText = unit === "l" ? given(knownQ) : given(knownQ, `${known} ${knownIsFirst ? first : second}`);
     const tell = {
-      sanctuary: () => [para`At the sanctuary ${w.at}, the ratio of ${first} to ${second} is ${ratioText}.`, para`${c.local.name}, ${c.local.role}, counts ${knownText}.`],
+      sanctuary: () => [para`In the sanctuary paddock ${w.at}, the ratio of ${first} to ${second} is ${ratioText}.`, para`${c.local.name}, ${c.local.role}, counts ${knownText}.`],
       paint: () => [para`${c.friend.run} mixes red and blue paint in the ratio ${ratioText}.`, para`${c.friend.They} ${c.friend.does("pour")} in ${given(knownQ)} of the ${knownIsFirst ? "red" : "blue"}.`],
-      shelf: () => [para`On a shelf ${w.at}, ${first} and ${second} are kept in the ratio ${ratioText}.`, para`There are ${knownText} on the shelf.`],
-      audience: () => [para`The audience ${w.at} has ${first} and ${second} in the ratio ${ratioText}.`, para`${c.local.name}, ${c.local.role}, counts ${knownText}.`],
+      shelf: () => [para`In a cupboard ${w.at}, ${first} and ${second} are kept in the ratio ${ratioText}.`, para`There are ${knownText} in the cupboard.`],
+      audience: () => [para`A survey of the audience ${w.at} found ${first} and ${second} in the ratio ${ratioText}.`, para`${c.local.name}, ${c.local.role}, counts ${knownText}.`],
       pond: () => [para`In the pond ${w.at}, the ratio of ${first} to ${second} is ${ratioText}.`, para`${c.friend.run} spots ${knownText}.`],
     }[frame as "pond"];
     const question = {
       sanctuary: para`How many ${asked(knownIsFirst ? second : first)} are there?`,
       paint: para`How much ${asked(knownIsFirst ? "blue paint" : "red paint")} ${c.friend.ask(false)} need to pour in?`,
-      shelf: para`How many ${asked(knownIsFirst ? second : first)} are on the shelf?`,
+      shelf: para`How many ${asked(knownIsFirst ? second : first)} are in the cupboard?`,
       audience: para`How many people are in the audience ${asked("altogether")}?`,
       pond: para`How many ${asked("animals")} are in the pond ${key("altogether")}?`,
     }[frame as "pond"];
@@ -474,15 +474,15 @@ const groundToMap: Generator = {
     const scaleText = given(scale, `1 : ${shown(scaleValue)}`);
     const tell = {
       poster: () => [para`${c.friend.run} is drawing a poster map of the road ${w.at} to a scale of ${scaleText}.`, para`The road is ${given(real)} long in real life.`],
-      "model-village": () => [para`${c.local.name}, ${c.local.role}, builds a model of the track past ${w.places[1]} to a scale of ${scaleText}.`, para`The real track is ${given(real)} long.`],
-      "garden-plan": () => [para`A plan of the nature trail ${w.at} uses a scale of ${scaleText}.`, para`The real trail is ${given(real)} long, and ${c.friend.run} has to draw it.`],
+      "model-village": () => [para`${c.local.name}, ${c.local.role}, builds a model map of the track past ${w.places[1]} to a scale of ${scaleText}.`, para`The real track is ${given(real)} long.`],
+      "garden-plan": () => [para`A map of the nature trail ${w.at} uses a scale of ${scaleText}.`, para`The real trail is ${given(real)} long, and ${c.friend.run} has to draw it.`],
       "game-board": () => [para`${c.friend.run} is designing the ${c.thing.name} board game whose map has a scale of ${scaleText}.`, para`The river it follows is ${given(real)} long in real life.`],
       postcard: () => [para`A postcard map of the coast path has a scale of ${scaleText}.`, para`${c.local.name} says the path is ${given(real)} long on the ground.`],
     }[frame as "poster"];
     const question = {
       poster: para`How long should the road be on the poster, in ${asked("centimetres")}?`,
       "model-village": para`How long is the model track, in ${asked("centimetres")}?`,
-      "garden-plan": para`How many ${asked("centimetres")} long is the trail on the plan?`,
+      "garden-plan": para`How many ${asked("centimetres")} long is the trail on the map?`,
       "game-board": para`How long should ${c.friend.run} draw the river, in ${asked("centimetres")}?`,
       postcard: para`How long is the path on the postcard map, in ${asked("centimetres")}?`,
     }[frame as "poster"];
@@ -583,7 +583,7 @@ const steadyPace: Generator = {
         para`${c.friend.run} wants to ride ${given(d2)} at that same speed.`,
       ],
       express: () => [
-        para`The ${c.thing.name} Express rushes ${first} in ${firstHours}.`,
+        para`The ${c.thing.name} Express train rushes ${first} in ${firstHours}.`,
         para`It will keep the same speed for a trip of ${given(d2)} to ${w.places[1]}.`,
       ],
     }[frame as "walk"];

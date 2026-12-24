@@ -287,8 +287,8 @@ const percentChange: Generator = {
     const tell = {
       ticket: () => [para`A ticket to ${w.places[0]} ${key("used to cost")} ${show(before)}.`, para`Now it costs ${show(after)}.`],
       "sale-tag": () => [para`${c.friend.run} saw ${article(c.thing.name)} marked ${show(before)} ${w.at}.`, para`A week later the tag said ${show(after)}.`],
-      colony: () => [para`Last spring ${c.local.name}, ${c.local.role}, counted ${show(before)} in the colony.`, para`This spring there are ${show(after)}.`],
-      crowd: () => [para`${w.moments[0]}, ${show(before)} turned up ${w.at}.`, para`By the end of the day, only ${given(after)} were ${key("left")}.`],
+      colony: () => [para`Last spring ${c.local.name}, ${c.local.role}, put ${show(before)} on the colony chart.`, para`This spring the chart shows ${show(after)}.`],
+      crowd: () => [para`${w.moments[0]}, ${show(before)} turned up ${w.at}, and the gate chart counted them.`, para`By the end of the day, only ${given(after)} were ${key("left")}.`],
       sunflower: () => [para`${c.friend.run} measured a sunflower in June and it was ${show(before)} tall.`, para`By August it stood ${show(after)} tall.`],
     }[frame as "ticket"];
     const question = {
@@ -397,7 +397,7 @@ const interest: Generator = {
         para`${c.friend.run} joins and pays in ${priceRun(ctx, principal)}, then ${c.friend.does("leave", true)} it alone for ${time}.`,
       ],
       fund: () => [
-        para`${c.local.name}, ${c.local.role}, sets up a fund for ${c.friend.run} with ${priceRun(ctx, principal)}.`,
+        para`${c.local.name}, ${c.local.role}, sets up a savings fund for ${c.friend.run} with ${priceRun(ctx, principal)}.`,
         para`Each year it earns ${given(rate)} of the ${key("original")} amount, never more, and nobody touches it for ${time}.`,
       ],
     }[frame as "savings"];
@@ -721,7 +721,7 @@ const portion: Generator = {
     const target = wantsRest ? restQ : percentQ;
     const portionText = kind === "fraction" ? fractionText : decimalText;
     const tell = {
-      quiz: () => [para`${c.friend.run} sat a quiz of ${given(wholeQ)} questions about ${c.thing.plural}.`, para`${c.friend.They} got ${given(partQ)} ${key("right")}.`],
+      quiz: () => [para`${c.friend.run} sat a quiz of ${given(wholeQ)} questions about ${c.thing.plural}.`, para`${c.friend.They} got ${given(partQ)} ${key("right")}, and the scoreboard showed it.`],
       votes: () => [
         para`${given(wholeQ)} people voted on a name for the new ${c.thing.name} ${w.at}.`,
         para`Only ${given(partQ)} ${key("voted for")} "Sir Waddles".`,
@@ -729,7 +729,7 @@ const portion: Generator = {
       pizza: () => [para`${c.friend.run} and friends ${key("ate")} ${given(shareQ, fractionText)} of a giant pizza.`],
       battery: () => [para`The battery in ${c.friend.run}'s torch has ${key("used up")} ${given(shareQ, decimalText)} of its charge.`],
       tank: () => [para`A water tank ${w.at} was full this morning.`, para`Since then, ${given(shareQ, fractionText)} of the water has been ${key("used")}.`],
-      homework: () => [para`${c.friend.run} has ${key("finished")} ${given(shareQ, decimalText)} of the ${c.thing.name} project.`],
+      homework: () => [para`${c.friend.run} has ${key("finished")} ${given(shareQ, decimalText)} of the ${c.thing.name} project, says the progress chart.`],
     }[frame as "quiz"];
     const question = {
       quiz: para`What ${asked("percent")} of the questions did ${c.friend.they} get ${key("right")}?`,
@@ -780,7 +780,7 @@ const portion: Generator = {
       scene: {
         groups: [],
         props: propOf(
-          { quiz: "scoreboard", votes: "bar-chart", pizza: "pizza", battery: "bar-chart", tank: "fish-tank", homework: "bar-chart" }[frame as "quiz"] as PropKind,
+          { quiz: "scoreboard", votes: "bar-chart", pizza: "pizza", battery: "battery-circuit", tank: "fish-tank", homework: "bar-chart" }[frame as "quiz"] as PropKind,
           kind === "count" ? `${counted} of ${everyone}` : portionText,
         ),
         caption: kind === "count" ? `${counted} out of ${everyone}` : portionText,

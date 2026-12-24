@@ -257,7 +257,7 @@ const afford: Generator = {
       scene: {
         groups: [{ object: c.thing.id, label: c.thing.name, count: sceneOf(countOf), arrangement: "row" }],
         props: {
-          "how-many": [propWith("piggy-bank", purseQ)],
+          "how-many": [propWith("coins", purseQ)],
           most: [propWith("coins", purseQ)],
           "left-after": [propWith("till", eachQ)],
           "pocket-money": [propWith("piggy-bank", purseQ)],

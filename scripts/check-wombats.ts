@@ -3,8 +3,11 @@ import { frameWorldsOf, makeProblem, type Preferences } from "../lib/wombats/gen
 import { WORLD_IDS, WORLDS } from "../lib/wombats/worlds";
 import { evaluate } from "../lib/wombats/numbers";
 import { GENERATORS } from "../lib/wombats/registry";
+import { within } from "../lib/wombats/answer";
+import { ORACLES } from "../lib/wombats/oracles";
+import { forReader } from "../lib/wombats/tidy";
 import { solveProblem } from "../lib/wombats/solve";
-import type { Generator, Problem } from "../lib/wombats/types";
+import type { Generator, Problem, PropKind } from "../lib/wombats/types";
 import { dimensionOf, UNITS, convert, type UnitId } from "../lib/wombats/units";
 import type { PlayerWords } from "../lib/wombats/words";
 
@@ -14,8 +17,11 @@ import type { PlayerWords } from "../lib/wombats/words";
  * givens and equations, never from the generator's own arithmetic. A
  * problem fails if it has no single answer, if its worked steps don't
  * reproduce the answer, if a number is out of a plausible range, if a known
- * mistake gives the right answer, or if its text is broken. Then a variety
- * report: how many different problems each generator writes.
+ * mistake gives the right answer, or if its text is broken. High School and
+ * University answers are also reached a second way, by each generator's
+ * oracle (lib/wombats/oracles), which integrates, steps an ODE or simulates
+ * where the generator used a formula. Then a variety report: how many
+ * different problems each generator writes.
  *
  *   npx tsx scripts/check-wombats.ts            every generator
  *   npx tsx scripts/check-wombats.ts primary.   only ids starting with that
@@ -49,9 +55,95 @@ const PLAUSIBLE: Partial<Record<ReturnType<typeof dimensionOf>, [number, number]
   clock: [0, 1440],
   speed: [0, 400],
   money: [0, 1e7],
-  temperature: [-90, 3000],
+  temperature: [-273.15, 3000],
   angle: [0, 360],
   percent: [0, 1000],
+  acceleration: [0, 1e4],
+  force: [0, 1e8],
+  energy: [0, 1e13],
+  power: [0, 1e10],
+  pressure: [0, 1e9],
+  current: [0, 1e4],
+  voltage: [0, 1e6],
+  resistance: [0, 1e9],
+  charge: [0, 1e6],
+  frequency: [0, 1e10],
+  flow: [0, 1e3],
+  density: [0.01, 25000],
+  rate: [0, 1e3],
+  "thermal-resistance": [1e-4, 100],
+  "angular-speed": [0, 1e4],
+  "temperature-change": [0, 3000],
+  "per-length": [0, 1e4],
+  conductivity: [0.01, 500],
+  "heat-capacity": [100, 5000],
+  "transfer-coefficient": [1, 1e5],
+  diffusivity: [1e-9, 1e-3],
+  "heat-flux": [0, 1e8],
+  stiffness: [0, 1e7],
+  viscosity: [1e-6, 1e3],
+};
+
+/** The fastest plausible speed above Middle School: light's. */
+const FAST = 3.1e8;
+
+/**
+ * The words a story must use for its picture to fit it: a ladder prop needs
+ * a ladder in the story, a quay wall needs a quay. A prop the story never
+ * mentions is a picture of some other problem.
+ */
+const PROP_WORDS: Record<PropKind, RegExp> = {
+  "ladder-wall": /ladder/, ramp: /ramp/, slide: /slide/, "tent-rope": /tent|rope/, "flagpole-rope": /flag/, "kite-string": /kite/, zipwire: /zip ?wire|cable/,
+  "mast-rope": /mast/, "toboggan-slope": /toboggan|slope|sled/,
+  "field-paths": /field|pitch|paddock/, "park-paths": /park|path/, "lake-shore": /lake|shore|pond|beach/, "garden-bed": /garden|bed|flower|vegetable/,
+  "paddock-fence": /paddock|fence|field|pen\b/, "running-track": /track|lap/, patio: /patio|terrace|yard|courtyard/,
+  "room-floor": /room|floor|hall/, carpet: /carpet|rug/, "tiled-floor": /tile/, "wall-paint": /wall|paint/, "picture-frame": /picture|frame|photo|painting/,
+  banner: /banner|sign/, mat: /\bmats?\b/,
+  "round-pond": /pond|pool/, "round-table": /table/, pizza: /pizza|pie|cake/, wheel: /wheel|tyre/, roundabout: /roundabout|ring|circle|round/, "clock-face": /clock|\d:\d\d|\bhours?\b|minutes?|\bam\b|\bpm\b/,
+  sail: /sail/, "gable-roof": /roof|gable/, pennant: /pennant|flag|bunting/,
+  "fish-tank": /tank|aquarium/, "paddling-pool": /pool/, skip: /skip/, "delivery-van": /\bvan|lorry|truck/, freezer: /freezer/, cupboard: /cupboard|cabinet|locker/,
+  "shipping-crate": /crate|container|box|trunk|carton/, "water-pipe": /pipe/, plate: /plate/,
+  "price-tag": /price|cost|\$|£|pay|paid|sale/, "sale-sign": /sale|discount|\boff\b|%/, till: /till|cash|pay|paid|change|shop|\$|£|¢|\d+p\b/, coins: /coin|\$|£|¢|pence|cents|money/,
+  "piggy-bank": /sav|piggy|bank|pocket money|money box/, "shopping-bag": /bag|shop|bought|buy|basket/, receipt: /receipt|bill|total|\$|£|¢|\d+p\b|pence|cents/, "bank-book": /bank|interest|sav|account|invest/,
+  map: /map/, signpost: /sign|road|km|kilometre|mile|town|village/, bus: /\b(mini)?bus|coach/, train: /train|rail/, ferry: /ferry|boat/, bicycle: /bike|bicycle|cycl/,
+  car: /\bcars?\b|drive|drove/, timetable: /timetable|leaves|departs|arrives|schedule/, calendar: /day|week|month|calendar|year/,
+  "measuring-jug": /jug|litre|\bml\b|millilitre|pour|\d ?l\b/, "kitchen-scale": /scale|weigh|gram|\bkg\b|kilogram|\d ?g\b/, "tape-measure": /tape|measur|metre|\bcm\b|\d ?m\b/,
+  thermometer: /thermometer|temperature|°|degree/, "mixing-bowl": /bowl|mix/, "juice-jug": /juice|jug|drink/, "paint-pots": /paint/, "soil-sacks": /soil|compost|sack/,
+  "recipe-card": /recipe/,
+  dice: /dice|\bdie\b/, spinner: /spinner/, "counter-bag": /bag|counter|marble|ball|bead|sweet|token|ticket|card/, "bar-chart": /chart|score|result|survey|mark|vote|\bpoll/,
+  scoreboard: /score|point|goal|match|game/, "number-cards": /card|number/, "balance-scale": /balance|scale|weigh/, "stacked-cups": /cup|stack/,
+  staircase: /stair|step/, "snail-wall": /snail|wall|climb/,
+  "quay-wall": /quay|harbour|dock|wharf/,
+  "welded-plate": /plate|weld/, "metal-bar": /\bbar\b|\brod\b/, "heat-sink": /\bfins?\b|heat sink|\bpin\b/, teacup: /\btea\b|\bcup|coffee|soup|cocoa|\bmug/,
+  radiator: /radiator|heater/, kettle: /kettle|boil/,
+  "pipe-section": /pipe/, "garden-hose": /hose|nozzle/, "draining-tank": /tank|drain|leak/, "cone-tank": /cone|funnel/,
+  "battery-circuit": /battery|circuit|resistor|bulb|lamp|volt/, "guitar-string": /string|guitar|violin|cello|harp/, loudspeaker: /speaker|sound|note|tone|echo/,
+  "spring-mass": /spring/, pendulum: /pendulum|swing/, rocket: /rocket/, "launched-ball": /ball|throw|thrown|kick|launch/, "crane-load": /crane|load|lift|hoist|winch/,
+  "sled-slope": /sled|sledge|slope|ramp|incline/, "speed-camera": /camera|speed/,
+  "petri-dish": /bacteria|dish|culture|yeast|cells?\b|mould/, "chalkboard-graph": /graph|curve|function|rate|maxim|minim|area|slope/, "fence-plot": /fence|enclos|\bpen\b|plot/,
+  "population-sign": /population|town|village|colony|herd|flock|birds|rabbits|deer|fish/,
+  "radio-mast": /radio|mast|transmitter|broadcast/,
+  "wave-buoy": /buoy|swell|waves? (on|at) sea|bob/,
+  "tuning-fork": /tuning fork/,
+  "roller-coaster": /roller coaster|coaster|ride/,
+  "wind-turbine": /wind turbine|turbine/,
+  "solar-panel": /solar panel|solar/,
+  "lift-car": /\blift\b|elevator|cage/,
+  "ferris-wheel": /big wheel|ferris|observation wheel/,
+  "arched-window": /arch(ed)? window|window|arch/,
+  "seating-rows": /rows? of seats|seats|row/,
+  "bouncing-ball": /bounc/,
+  "conveyor-belt": /conveyor|production line|factory/,
+  "traffic-junction": /junction|crossroads|roundabout|traffic/,
+  "flasks": /flask|beaker|solution|mixture/,
+  "floodlight": /floodlight|lamp|light/,
+  "fire-hose": /fire hose|firefighter|fire engine|hose/,
+  "tin-can": /\btins?\b|\bcans?\b/,
+  silo: /silo/,
+  globe: /globe/,
+  "skier-slope": /ski/,
+  cello: /cello|violin|viola|double bass/,
+  cake: /cake/,
 };
 
 const close = (a: number, b: number, share = 1e-6) => Math.abs(a - b) <= share * Math.max(1, Math.abs(a), Math.abs(b));
@@ -80,6 +172,26 @@ function faults(p: Problem): string[] {
 
   // The answer matches the quantity asked for.
   if (p.answer.kind === "number" && !close(p.answer.value, p.asked.value)) say(`answer ${p.answer.value} is not the asked quantity ${p.asked.value}`);
+  if (p.answer.kind === "choice" && (p.answer.correct < 0 || p.answer.correct >= p.answer.options.length || new Set(p.answer.options).size !== p.answer.options.length)) say("the choice answer's options are broken");
+
+  // Above Middle School, a second road to the answer: the generator's oracle.
+  if (p.level === "high" || p.level === "university") {
+    const oracle = ORACLES[p.generator];
+    if (!oracle) say("no oracle for this generator");
+    else {
+      try {
+        const verdict = oracle(p);
+        if (typeof verdict === "object" && "choice" in verdict) {
+          if (p.answer.kind !== "choice" || verdict.choice !== p.answer.correct) say(`the oracle picks option ${verdict.choice}`);
+        } else {
+          const { value, share = 1e-3 } = typeof verdict === "number" ? { value: verdict } : verdict;
+          if (!close(value, p.asked.value, share)) say(`the oracle finds ${p.asked.id} = ${value}, the problem says ${p.asked.value}`);
+        }
+      } catch (error) {
+        say(`the oracle failed: ${(error as Error).message}`);
+      }
+    }
+  }
   if (!byId.has(p.asked.id) || byId.get(p.asked.id)?.role !== "asked") say("the asked quantity is missing or not marked asked");
 
   // The independent solver agrees, and finds one answer only.
@@ -110,23 +222,43 @@ function faults(p: Problem): string[] {
       say(`step ${i + 1} work "${s.work}" does not read`);
       return;
     }
-    // Steps are written with rounded numbers (two decimals at most), so they need only agree to a part in five hundred.
-    if (!close(worked, s.value, 2e-3)) say(`step ${i + 1}: ${s.work} = ${worked}, step says ${s.value}`);
+    // Steps are written with rounded numbers (two decimals, three figures below one), so the arithmetic as written
+    // need only agree with the step's result to that rounding: closer in the lower levels, where chains are short.
+    const roughly = p.level === "primary" ? 2e-3 : p.level === "middle" ? 5e-3 : 1e-2;
+    if (!close(worked, s.value, roughly)) say(`step ${i + 1}: ${s.work} = ${worked}, step says ${s.value}`);
+
     const target = byId.get(s.finds);
     if (!target) say(`step ${i + 1} finds unknown quantity ${s.finds}`);
     else {
       if (dimensionOf(target.unit) !== dimensionOf(s.unit)) say(`step ${i + 1} is in ${s.unit}, ${s.finds} is in ${target.unit}`);
-      else if (!close(convert(s.value, s.unit, target.unit), target.value, 2e-3)) say(`step ${i + 1} gives ${s.finds} = ${s.value} ${s.unit}, quantity is ${target.value} ${target.unit}`);
+      else if (!close(convert(s.value, s.unit, target.unit), target.value, p.level === "high" || p.level === "university" ? 1e-2 : 2e-3)) say(`step ${i + 1} gives ${s.finds} = ${s.value} ${s.unit}, quantity is ${target.value} ${target.unit}`);
     }
   });
   const last = p.steps[p.steps.length - 1];
   if (last && last.finds !== p.asked.id) say("the last step does not find the answer");
+  // A later step carries an earlier result forward as it was printed, not as the generator held it (99.22 printed as 98.96).
+  if (p.level === "high" || p.level === "university") {
+    p.steps.forEach((s, i) => {
+      const literals = (s.work.match(/\d+(?:\.\d+)?/g) ?? []).map(Number).filter((n) => n !== 0);
+      for (const earlier of p.steps.slice(0, i)) {
+        const printed = forReader(earlier.value);
+        const stale = literals.find((n) => n !== printed && Math.abs(n - printed) <= 5e-3 * Math.abs(printed) && Math.abs(n - printed) > 1e-9 && countDecimals(n) >= countDecimals(printed));
+        if (stale !== undefined) say(`step ${i + 1} uses ${stale} where an earlier step printed ${printed}`);
+      }
+    });
+  }
+  // The working as printed ends on an answer the book accepts: a student who copies it is marked right.
+  if (last && p.answer.kind === "number" && dimensionOf(last.unit) === dimensionOf(p.answer.unit) && !within(convert(last.value, last.unit, p.answer.unit), p.answer.value, p.answer.tolerance))
+    say(`the printed working ends on ${last.value} ${last.unit}, which the book would mark wrong (answer ${p.answer.value})`);
 
   // Every number is finite and plausible; whole-number answers are whole.
   for (const q of p.quantities) {
     if (!Number.isFinite(q.value)) say(`${q.id} is not a number`);
     if (!q.signed && q.value < 0) say(`${q.id} is negative`);
-    const range = PLAUSIBLE[dimensionOf(q.unit)];
+    const plain = PLAUSIBLE[dimensionOf(q.unit)];
+    const above = p.level === "high" || p.level === "university";
+    // Above Middle School a speed may be a sound's or light's, and a time a mortgage's or a population's centuries.
+    const range = plain && above && dimensionOf(q.unit) === "speed" ? ([0, FAST] as [number, number]) : plain && above && dimensionOf(q.unit) === "time" ? ([0, 1e10] as [number, number]) : plain;
     const base = q.value * UNITS[q.unit as UnitId].toBase;
     if (range && !q.signed && (base < range[0] || base > range[1])) say(`${q.id} = ${q.value} ${q.unit} is implausible`);
   }
@@ -137,8 +269,16 @@ function faults(p: Problem): string[] {
   // Mistakes are wrong, and different from each other.
   const tol = p.answer.kind === "number" && p.answer.tolerance.kind === "relative" ? p.answer.tolerance.share : 1e-9;
   const answer = p.answer.kind === "number" ? p.answer.value : NaN;
-  p.mistakes.forEach((m, i) => {
-    if (close(m.value, answer, tol * 2)) say(`mistake ${i + 1} (${m.value}) gives the right answer`);
+  if (p.answer.kind === "choice") {
+    const options = p.answer.options.length;
+    const correct = p.answer.correct;
+    p.mistakes.forEach((m, i) => {
+      if (m.option === undefined || m.option === correct || m.option < 0 || m.option >= options) say(`mistake ${i + 1} doesn't name a wrong option`);
+      if (m.step < 0 || m.step >= p.steps.length) say(`mistake ${i + 1} points at no step`);
+    });
+  } else p.mistakes.forEach((m, i) => {
+    // Compared as the book marks (a share of the answer itself), so a small answer keeps mistakes close to it.
+    if (Math.abs(m.value - answer) <= tol * 2 * Math.max(Math.abs(answer), 1e-12)) say(`mistake ${i + 1} (${m.value}) gives the right answer`);
     if (p.mistakes.some((o, j) => j < i && close(o.value, m.value, 1e-9))) say(`mistake ${i + 1} repeats another`);
     if (m.step < 0 || m.step >= p.steps.length) say(`mistake ${i + 1} points at no step`);
   });
@@ -161,16 +301,29 @@ function faults(p: Problem): string[] {
     ...p.hints,
     p.idea,
     ...p.relations.flatMap((r) => [r.says, r.why ?? ""]),
-    ...p.steps.flatMap((s) => [s.say, s.work]),
+    ...p.steps.flatMap((s) => [s.say, s.work, s.show ?? ""]),
     ...p.mistakes.map((m) => m.why),
   ];
+  // A small number may run to more decimals when it has only three significant figures (0.0302), as tidy.ts writes it.
   for (const line of shownText) {
-    const raw = line.match(/\d\.\d{4,}/);
-    if (raw) say(`unrounded number "${raw[0]}…" in "${line.slice(0, 60)}"`);
+    const raw = (line.match(/\d+\.\d{4,}/g) ?? []).find((literal) => {
+      const n = Number(literal);
+      return n >= 1 || Number(n.toPrecision(3)) !== n;
+    });
+    if (raw) say(`unrounded number "${raw}" in "${line.slice(0, 60)}"`);
+  }
+  // Inside a step, one rule for every number: two decimals, or three significant figures below one.
+  for (const s of p.steps) {
+    for (const literal of `${s.work} ${s.say} ${s.show ?? ""}`.match(/\d+\.\d{3,}/g) ?? []) {
+      const n = Number(literal);
+      if (n >= 1 || Number(n.toPrecision(3)) !== n) say(`step number ${literal} is not rounded to the step rule`);
+    }
   }
 
-  // The picture shows the problem: counted things, or the story's own props.
+  // The picture shows the problem: counted things, or the story's own props, and each prop is one the story talks about.
   if (!p.scene.groups.length && !p.scene.props?.length) say("the scene has nothing to count and no props");
+  const told = [...p.story.map(plainText), plainText(p.question)].join(" ").toLowerCase();
+  for (const prop of p.scene.props ?? []) if (!PROP_WORDS[prop.kind].test(told)) say(`the picture draws ${prop.kind}, which the story never mentions`);
 
   // The walk has exactly one right relation, and the story states every given.
   if (p.relations.filter((r) => r.right).length !== 1) say("the walk needs exactly one right relation");
@@ -205,6 +358,8 @@ function faults(p: Problem): string[] {
   }
   return found;
 }
+
+const countDecimals = (n: number) => (String(n).split(".")[1] ?? "").length;
 
 /**
  * A wrong answer a player might really type: within a factor of forty of the

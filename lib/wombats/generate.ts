@@ -49,7 +49,7 @@ export function makeProblem(request: Request): Problem {
   const world = request.world ?? rng.fork("world").pick(worldsFor(generator, frame));
   const preferences = request.preferences ?? DEFAULT_PREFERENCES;
   const ctx: MakeContext = { rng: rng.fork("make"), words: request.words ?? DEFAULT_WORDS, world, ...preferences, recentAsides: request.recentAsides ?? [] };
-  const draft = tidyDraft(generator.make(ctx, frame));
+  const draft = tidyDraft(generator.make(ctx, frame), generator.level);
   const answer = draft.answer.kind === "number" && draft.answer.units.length === 0 ? { ...draft.answer, units: unitChoices(draft.answer.unit, preferences.units) } : draft.answer;
   return {
     ...draft,

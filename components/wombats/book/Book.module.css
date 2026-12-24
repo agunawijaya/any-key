@@ -171,6 +171,18 @@
   text-wrap: pretty;
 }
 
+/* High School and University stories state every number a solver needs, so they run longer: a wider, shorter picture and a slightly smaller type keep them on the page. */
+.page[data-level="high"] .picture,
+.page[data-level="university"] .picture {
+  aspect-ratio: 1.9;
+}
+
+.story[data-level="high"],
+.story[data-level="university"] {
+  font-size: 0.93em;
+  line-height: 1.38;
+}
+
 /* Primary pages are set like a picture book: big type, few words a line. */
 .story[data-level="primary"] {
   font-size: 1.3em;
@@ -548,6 +560,16 @@
   flex-direction: column;
   gap: 0.45em;
   min-height: 0;
+  /* A University solution runs to four steps with their algebra: it scrolls inside the page rather than past it. */
+  flex: 1 1 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--wb-ink) 30%, transparent) transparent;
+}
+
+/* Once solved, the diagram gives up some height to the working. */
+.page[data-phase="solved"] .diagram {
+  max-height: 32%;
 }
 
 .verdict {
@@ -599,7 +621,7 @@
 .steps button {
   display: grid;
   grid-template-columns: 1.7em 1fr;
-  grid-template-rows: auto auto;
+  grid-template-rows: auto;
   column-gap: 0.4em;
   width: 100%;
   padding: 0.25em 0.45em;
@@ -615,7 +637,7 @@
 
 .steps button::before {
   content: counter(step);
-  grid-row: span 2;
+  grid-row: span 3;
   display: grid;
   place-items: center;
   width: 1.5em;
@@ -637,6 +659,16 @@
 .steps .math {
   grid-column: 2;
   font-size: 1.05em;
+  white-space: normal;
+}
+
+/* The algebra before the arithmetic, from High School up: set in the story face, a shade softer. */
+.algebra {
+  grid-column: 2;
+  font-family: var(--wb-story), serif;
+  font-style: italic;
+  color: var(--wb-ink-soft);
+  font-variant-numeric: lining-nums;
 }
 
 .idea {

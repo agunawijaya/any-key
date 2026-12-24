@@ -60,3 +60,40 @@
   height: 160px;
   overflow: visible;
 }
+
+.diagramGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(540px, 1fr));
+  gap: 18px 24px;
+}
+
+.diagramArt {
+  width: 520px;
+  border-bottom: 1px dashed color-mix(in oklab, var(--wb-ink) 25%, transparent);
+}
+
+.storyGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 24px;
+}
+
+.storyCell {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed color-mix(in oklab, var(--wb-ink) 25%, transparent);
+  font: 12px/1.35 system-ui, sans-serif;
+}
+
+.storyArt {
+  width: 340px;
+}
+
+.storyCell figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

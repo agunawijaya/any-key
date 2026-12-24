@@ -1,7 +1,7 @@
 import { arrangementFor, between, castFor, equation, given, key, mistake, para, quantity, relations, step, things, asked } from "../../author";
 import type { Draft, Generator, MakeContext, Prop, PropKind } from "../../types";
 import { worldOf } from "../../worlds";
-import { nearMistakes, plainProp } from "./support";
+import { containerProp, nearMistakes, plainProp } from "./support";
 
 /*
  * The four operations, the 1981 program's whole repertoire. Its stories
@@ -39,11 +39,11 @@ const addition: Generator = {
     const total = quantity("total", `${c.thing.plural} altogether`, a + b, "item", "asked");
     const tell = {
       machine: () => [
-        para`On Monday, ${c.friend.run} built a machine that makes ${c.thing.plural}. That day it made ${given(first, things(a, c.thing).join(""))}.`,
+        para`On Monday, ${c.friend.run} built a machine that makes ${c.thing.plural} and packs them into crates. That day it made ${given(first, things(a, c.thing).join(""))}.`,
         para`On Tuesday it made ${given(more)} ${key("more")}.`,
       ],
       pocket: () => [
-        para`${w.moments[0]}, ${c.friend.run} checked ${c.friend.their} coat pocket and found ${given(first, things(a, c.thing).join(""))}.`,
+        para`${w.moments[0]}, ${c.friend.run} checked a bag in ${c.friend.their} coat pocket and found ${given(first, things(a, c.thing).join(""))}.`,
         para`Later ${c.local.name}, ${c.local.role}, gave ${c.friend.them} ${given(more)} ${key("more")}.`,
       ],
       shop: () => [
@@ -51,7 +51,7 @@ const addition: Generator = {
         para`Today ${c.friend.they} went back and bought ${given(more)} ${key("more")}.`,
       ],
       found: () => [
-        para`${c.youRun}, you keep a collection of ${c.thing.plural}, and it has ${given(first)} in it.`,
+        para`${c.youRun}, you keep a collection of ${c.thing.plural} in a bag, and it has ${given(first)} in it.`,
         para`${c.friend.run} gives you ${given(more)} ${key("more")} for your birthday.`,
       ],
       delivery: () => [
@@ -104,11 +104,11 @@ const subtraction: Generator = {
     const left = quantity("left", `${c.thing.plural} left`, a - b, "item", "asked");
     const story = {
       birthday: [
-        para`For ${c.friend.their} birthday, ${c.friend.run} was given ${given(start, things(a, c.thing).join(""))}.`,
+        para`For ${c.friend.their} birthday, ${c.friend.run} was given a bag holding ${given(start, things(a, c.thing).join(""))}.`,
         para`By Saturday ${c.friend.they} had ${key("lost")} ${given(gone)} of them.`,
       ],
       "gave-away": [
-        para`${c.youRun}, you made ${given(start, things(a, c.thing).join(""))} ${w.at}.`,
+        para`${c.youRun}, you made ${given(start, things(a, c.thing).join(""))} ${w.at} and packed them in a bag.`,
         para`On the way home you ${key("gave")} ${given(gone)} of them ${key("away")} to ${c.friend.run}.`,
       ],
       rolled: [
@@ -116,11 +116,11 @@ const subtraction: Generator = {
         para`${c.friend.They} tripped, and ${given(gone)} of them ${key("rolled away")} for ever.`,
       ],
       borrowed: [
-        para`${c.local.name}, ${c.local.role}, keeps ${given(start, things(a, c.thing).join(""))} on a shelf.`,
+        para`${c.local.name}, ${c.local.role}, keeps ${given(start, things(a, c.thing).join(""))} in a cupboard.`,
         para`${c.friend.run} ${key("borrowed")} ${given(gone)} and hasn't brought them back.`,
       ],
       eaten: [
-        para`${w.moments[1]}, there were ${given(start, things(a, c.thing).join(""))} on the table.`,
+        para`${w.moments[1]}, there were ${given(start, things(a, c.thing).join(""))} on a plate on the table.`,
         para`A suspiciously happy goat ${key("ate")} ${given(gone)} of them.`,
       ],
     }[frame as "birthday"];
@@ -165,7 +165,7 @@ const multiplication: Generator = {
     const { groups, each } = factors(ctx);
     const c = castFor(ctx, { smallThing: true });
     const w = worldOf(ctx.world);
-    const box = ctx.rng.pick(w.containers);
+    const box = ctx.rng.pick(groups * each > 64 ? w.containers.filter((b) => containerProp(b.one)) : w.containers);
     const g = quantity("groups", `${box.many}`, groups, "item");
     const e = quantity("each", `${c.thing.plural} in each ${box.one}`, each, "item");
     const total = quantity("total", `${c.thing.plural} in all`, groups * each, "item", "asked");
@@ -179,11 +179,11 @@ const multiplication: Generator = {
         para`Each ticket swaps for ${given(e)} ${c.thing.plural}, so ${c.friend.they} ${c.friend.does("trade")} in ${key("every one")} of them.`,
       ],
       spaceship: [
-        para`A small, polite spaceship landed by ${w.places[0]} and left ${given(g, `${groups} shiny pods`)}.`,
+        para`A small, polite spaceship landed by ${w.places[0]} and left a crate with ${given(g, `${groups} shiny pods`)} in it.`,
         para`When ${c.friend.run} opened them, ${given(e)} ${c.thing.plural} hopped out of ${key("each one")}.`,
       ],
       "dug-up": [
-        para`${c.local.name}, ${c.local.role}, dug up ${given(g, `${groups} old tins`)}.`,
+        para`${c.local.name}, ${c.local.role}, dug up a crate holding ${given(g, `${groups} old tins`)}.`,
         para`${key("Every tin")} was packed with ${given(e)} ${c.thing.plural}.`,
       ],
       shelves: [
@@ -205,7 +205,7 @@ const multiplication: Generator = {
       mistakes: nearMistakes(product, [mistake(groups + each, "That adds the groups and the number in one group. Each group has the same, so multiply."), mistake(product - each, "Close: that's one group short. Count every group.")]),
       keyWords: ["in each", "every", "each one", "in all"],
       value: product,
-      scene: { groups: product <= 64 ? [{ object: c.thing.id, label: c.thing.name, count: each, groups, arrangement: frame === "spaceship" ? "cans" : frame === "tickets" ? "plates" : frame === "dug-up" ? "cans" : arrangementFor(box.one) }] : [], props: holderOf({ parcel: "shipping-crate", tickets: "counter-bag", spaceship: "shipping-crate", "dug-up": "shipping-crate", shelves: "cupboard" }, frame, product > 64), caption: product > 64 ? `${groups} lots of ${each}` : undefined, people: c.people },
+      scene: { groups: product <= 64 ? [{ object: c.thing.id, label: c.thing.name, count: each, groups, arrangement: frame === "spaceship" ? "cans" : frame === "tickets" ? "plates" : frame === "dug-up" ? "cans" : arrangementFor(box.one) }] : [], props: holderOf({ parcel: containerProp(box.one) ?? "shipping-crate", tickets: "counter-bag", spaceship: "shipping-crate", "dug-up": "shipping-crate", shelves: containerProp(box.one) ?? "shipping-crate" }, frame, product > 64), caption: product > 64 ? `${groups} lots of ${each}` : undefined, people: c.people },
       diagram: { kind: "bar", parts: Array.from({ length: groups }, () => ({ value: each, label: String(each), ref: "each" })), whole: { value: product, label: "?", ref: "total" }, unknown: "whole" },
     });
   },
@@ -235,18 +235,18 @@ const division: Generator = {
       ],
       "tea-party": [
         para`${c.local.name}, ${c.local.role}, handed you a tin of ${given(all, things(whole, c.thing).join(""))}.`,
-        para`You ${key("share them out equally")} at a tea party for ${given(people, `${groups} guests`)}, you included.`,
+        para`You ${key("share them out equally")} on plates at a tea party for ${given(people, `${groups} guests`)}, you included.`,
       ],
       "seed-packet": [
         para`A packet holds ${given(all, `${whole} ${c.thing.name} seeds`)}. (Nobody knows what grows from them.)`,
-        para`${c.friend.run} plants ${given(people, `${groups} seeds`)} ${key("in each hole")}.`,
+        para`${c.friend.run} plants ${given(people, `${groups} seeds`)} ${key("in each hole")} of soft soil.`,
       ],
       workshop: [
         para`${c.friend.run} packed ${given(all, things(whole, c.thing).join(""))} ${w.at}.`,
         para`${c.friend.They} split them ${key("equally")} between ${given(people, `${groups} crates`)}.`,
       ],
       traps: [
-        para`You and ${c.friend.run} caught ${given(all, things(whole, c.thing).join(""))} near ${w.places[3]}.`,
+        para`You and ${c.friend.run} caught ${given(all, things(whole, c.thing).join(""))} near ${w.places[3]} and kept them in a bag.`,
         para`You had set ${given(people, `${groups} gentle traps`)}, and they ${key("each")} caught the same number.`,
       ],
     }[frame as "bag"];

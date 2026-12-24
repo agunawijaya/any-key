@@ -126,14 +126,14 @@ const afterChange: Generator = {
 
     const openings: Record<AfterFrame, Paragraph> = {
       night: para`${c.local.name}, ${c.local.role}, reads the thermometer outside ${w.places[0]} at dusk: ${given(start)}.`,
-      freezer: para`${c.friend.run} checks the cold store ${w.at}, where the dial reads ${given(start)}.`,
+      freezer: para`${c.friend.run} checks the walk-in freezer ${w.at}, where the dial reads ${given(start)}.`,
       hill: para`${c.friend.run} sets off from the foot of the hill, where the temperature is ${given(start)}.`,
       lab: para`${c.local.name}, ${c.local.role}, has a flask of liquid that stands at ${given(start)}.`,
       greenhouse: para`The thermostat in the greenhouse behind ${w.places[1]} reads ${given(start)} at breakfast time.`,
     };
     const decoys: Record<AfterFrame, Decoy> = {
       night: decoy("wind", "speed of the wind", between(ctx.rng, 12, 45), "kmh", (q) => para`A wind of ${given(q)} blew from the north all night.`),
-      freezer: decoy("tubs", "tubs of ice cream", between(ctx.rng, 20, 90), "item", (q) => para`The store holds ${given(q, `${q.value} tubs`)} of ice cream.`),
+      freezer: decoy("tubs", "tubs of ice cream", between(ctx.rng, 20, 90), "item", (q) => para`The freezer holds ${given(q, `${q.value} tubs`)} of ice cream.`),
       hill: decoy("height", "height of the hill", 10 * between(ctx.rng, 20, 90), "m", (q) => para`The hill is ${given(q)} high.`),
       lab: decoy("volume", "liquid in the flask", 50 * between(ctx.rng, 4, 20), "ml", (q) => para`The flask holds ${given(q)} of the liquid.`),
       greenhouse: decoy("plants", "tomato plants", between(ctx.rng, 6, 40), "item", (q) => para`It is home to ${given(q, `${q.value} tomato plants`)}.`),
@@ -198,7 +198,7 @@ function decoy(id: string, label: string, value: number, unit: Quantity["unit"],
 function afterProps(frame: AfterFrame, start: Quantity): Prop[] {
   const label = quantityText(start);
   if (frame === "freezer") return [{ kind: "freezer" }, { kind: "thermometer", label }];
-  if (frame === "lab") return [{ kind: "thermometer", label }, { kind: "measuring-jug" }];
+  if (frame === "lab") return [{ kind: "thermometer", label }];
   if (frame === "hill") return [{ kind: "thermometer", label }, { kind: "signpost" }];
   return [{ kind: "thermometer", label }];
 }
@@ -279,7 +279,7 @@ const gap: Generator = {
         para`Far below, a diver is hovering ${given(low, below(low.value))}, watching a fish.`,
       ],
       trench: [
-        para`A research platform hangs in the water ${given(high, below(high.value))}.`,
+        para`A research boat lowers a platform into the water, and it hangs ${given(high, below(high.value))}.`,
         para`A little submarine sits much deeper, ${given(low, below(low.value))}, and its pilot ${c.local.name} wants to bring it up to the platform.`,
       ],
     };
@@ -355,7 +355,7 @@ function liftTrip({ ctx, c }: Kit, high: Quantity, low: Quantity, floorsValue: n
   const floorText = (q: Quantity) => `floor ${shown(q.value)}`;
   const quantities = [high, low, pace, floors, time];
   const story = [
-    para`In the tall building where ${c.local.name}, ${c.local.role}, works, floor 0 is the ground floor and the basements have ${key("minus numbers")}.`,
+    para`In the tall building where ${c.local.name}, ${c.local.role}, works, the lift and the staircase both stop at every floor. Floor 0 is the ground floor, and the basements have ${key("minus numbers")}.`,
     para`The lift ${goingUp ? "starts" : "begins"} at ${given(from, floorText(from))} and ${goingUp ? "rises" : "sinks"} to ${given(to, floorText(to))}, taking ${given(pace, `${seconds} seconds`)} for every floor it passes.`,
   ];
   const wrong: Mistake[] = [
@@ -459,9 +459,9 @@ const depthChange: Generator = {
     };
     const opening: Record<DepthFrame, Paragraph> = {
       diver: para`${c.friend.run} is diving off a boat near ${w.places[0]}, now ${given(start, startText())}.`,
-      submarine: para`The research submarine ${key("Dolly")} is cruising ${given(start, startText())} under the harbour.`,
-      lift: para`The lift in a tall building starts at ${given(start, startText())}. Floor 0 is the ground floor, and the basements have ${key("minus numbers")}.`,
-      mine: para`In an old mine ${c.local.name}, ${c.local.role}, rides a cage that stands ${given(start, startText())}.`,
+      submarine: para`The research submarine ${key("Dolly")} is cruising ${given(start, startText())} under the harbour ferry.`,
+      lift: para`The lift in a tall building, beside the main staircase, starts at ${given(start, startText())}. Floor 0 is the ground floor, and the basements have ${key("minus numbers")}.`,
+      mine: para`In an old mine ${c.local.name}, ${c.local.role}, rides a cage on a winch, and it stands ${given(start, startText())}.`,
     };
     const story = [opening[f], move(legs[0], moves[0], false), move(legs[1], moves[1], true)];
     const quantities = [start, moves[0], mid, moves[1], position, ...(asDepth ? [depth] : [])];
@@ -496,7 +496,7 @@ const depthChange: Generator = {
       diver: [{ kind: "ferry" }],
       submarine: [{ kind: "ferry" }],
       lift: [{ kind: "staircase", label: `floor ${shown(startValue)}` }],
-      mine: [{ kind: "skip" }],
+      mine: [{ kind: "crane-load" }],
     };
     const withExtra = withClosingAside(ctx, quantities, story);
     return {
@@ -607,7 +607,7 @@ const balance: Generator = {
       step("The second entry works from the new balance.", `${shown(marks[1] / 100, 2)} ${signText(entries[1].pay)} ${dollars(entries[1].cents)}`, finalValue / 100, major, "final"),
       ...(clearing ? [step("To get back to zero, you need the opposite of the balance.", `0 − (${shown(finalValue / 100, 2)})`, -finalValue / 100, major, "clear")] : []),
     ];
-    const propFor: Record<BalanceFrame, Prop> = { bank: { kind: "bank-book" }, tab: { kind: "receipt" }, club: { kind: "piggy-bank" }, ledger: { kind: "coins" } };
+    const propFor: Record<BalanceFrame, Prop> = { bank: { kind: "bank-book" }, tab: { kind: "receipt" }, club: { kind: "coins" }, ledger: { kind: "coins" } };
     const aside = withClosingAside(ctx, quantities, story);
     const labelOf = (v: number) => money(v, ctx.currency, true);
     const asProps: Prop[] = [{ ...propFor[f], label: labelOf(startValue) }];
@@ -696,8 +696,8 @@ const extremes: Generator = {
     const listing = listOf(readings.map((q, i) => [`${names[i]}: `, given(q)]));
     const opening: Record<ExtremeFrame, string> = {
       mornings: `${c.friend.name} wrote down the temperature at dawn on five frosty mornings.`,
-      shelves: `A thermometer was left on each of the five shelves of the cold store.`,
-      stations: `Five weather stations stand along the mountain railway.`,
+      shelves: `A thermometer was left on each of the five shelves of the freezer.`,
+      stations: `Five weather stations are marked on a map of the mountain railway.`,
       tents: `An expedition pitched five tents at different spots on the ice.`,
     };
     const story = [

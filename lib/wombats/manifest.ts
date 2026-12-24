@@ -12,7 +12,7 @@ export const wombatsManifest: GameManifest = {
   sessionMinutes: [5, 20],
   tagline: "You bring the names. It writes the sums.",
   blurb:
-    "A storybook that writes maths problems with you. Give it a name, a friend and a few things, and it paints a little story around them and asks the question, from counting wombats to Pythagoras. Stuck? It walks you through, one step at a time.",
+    "A storybook that writes maths problems with you. Give it a name, a friend and a few things, and it paints a little story around them and asks the question, from counting wombats to calculus and water in a pipe. Stuck? It walks you through, one step at a time.",
   inspiredBy: { originalTitle: "Wombats", file: "WOMBAT.BAS", author: "Michail Potts", publisher: "Creative Computing", year: 1981 },
   palette: ["#3e6a5c", "#f1e6cd", "#d2493a"],
   daily: { epoch: "2026-12-22" },
@@ -44,6 +44,9 @@ export const wombatsManifest: GameManifest = {
     { id: "daily-week", title: "A Week of Stories", hint: "Finish seven Daily Stories", tier: "rare" },
     { id: "well-done-1981", title: "WELL DONE", hint: "Score 90% or more in the 1981 program", tier: "common" },
     { id: "middle-school", title: "Moving Up", hint: "Finish a Story Time in Middle School", tier: "common" },
+    { id: "zero-at-the-wall", title: "Zero at the Wall", hint: "Solve the pipe problem: the water at the wall doesn't move", tier: "rare" },
+    { id: "under-the-curve", title: "Under the Curve", hint: "Find an area or a volume by integration, right first time", tier: "rare" },
+    { id: "graduate", title: "Graduate", hint: "Finish a Story Time at University", tier: "legendary" },
     { id: "seen-it-coming", title: "Seen It Coming", hint: "Make a mistake the book can name, then get it right", tier: "common", secret: true },
     { id: "gift-wrapped", title: "Gift Wrapped", hint: "Put a thing in a story the book has never heard of", tier: "common", secret: true },
   ],

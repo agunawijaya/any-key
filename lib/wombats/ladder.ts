@@ -3,9 +3,10 @@ import type { Level, NumberSize } from "./types";
 /*
  * The difficulty ladder for adaptive play and the placement. Each rung is a
  * level and, in Primary, the largest number (the 1981 program's own knob):
- * Primary up to 9, up to 99, up to 443, then Middle School. 15b adds High
- * School and University above. Adaptive play climbs after a run of right
- * answers and steps down after struggles, and says so honestly on a meter.
+ * Primary up to 9, up to 99, up to 443, then Middle School, High School and
+ * University, where the numbers come from the story rather than a size knob.
+ * Adaptive play climbs after a run of right answers and steps down after
+ * struggles, and says so honestly on a meter.
  */
 
 export type Rung = { level: Level; numberSize: NumberSize; name: string };
@@ -15,6 +16,8 @@ export const RUNGS: readonly Rung[] = [
   { level: "primary", numberSize: 99, name: "Primary" },
   { level: "primary", numberSize: 443, name: "Primary · big numbers" },
   { level: "middle", numberSize: 99, name: "Middle School" },
+  { level: "high", numberSize: 99, name: "High School" },
+  { level: "university", numberSize: 99, name: "University" },
 ];
 
 /** Right first time this many in a row, and the book moves up a rung. */

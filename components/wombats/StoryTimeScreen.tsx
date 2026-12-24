@@ -44,7 +44,7 @@ export function StoryTimeScreen({ story: initial, progress, onAgain, onMenu, sti
     (result: ProblemResult) => {
       if (!problem) return;
       const next = finishProblem(story, problem, result);
-      const ids = updateProgress((p) => recordPage(p, next, problem.scene.groups.map((g) => g.object), problem.world, problem.topic, result));
+      const ids = updateProgress((p) => recordPage(p, next, problem.scene.groups.map((g) => g.object), problem.world, problem.topic, problem.generator, result));
       if (result.outcome !== "shown") playRight();
       playPageTurn();
       setUnlocked((u) => [...u, ...ids]);
@@ -99,8 +99,11 @@ export function StoryTimeScreen({ story: initial, progress, onAgain, onMenu, sti
   );
 }
 
+/** The pipe problem the owner set: centre speed twice the mean, nothing moving at the wall. */
+const PIPE_PROFILE = "university.fluids.pipe-profile";
+
 /** A finished page's lasting marks: stickers, the topic's tally, the ladder, the Daily, keycaps when the run ends. */
-function recordPage(p: Progress, story: StoryTime, objects: string[], world: string, topic: string, result: ProblemResult): Progress {
+function recordPage(p: Progress, story: StoryTime, objects: string[], world: string, topic: string, generator: string, result: ProblemResult): Progress {
   const known = objects.filter((id) => objectById(id));
   const stickers = {
     objects: Array.from(new Set([...p.stickers.objects, ...known])),
@@ -114,6 +117,8 @@ function recordPage(p: Progress, story: StoryTime, objects: string[], world: str
   if (objects.includes("gift")) awards.add("gift-wrapped");
   if (result.diagnosis && right) awards.add("seen-it-coming");
   if (stickers.worlds.length >= 15) awards.add("every-world");
+  if (right && generator === PIPE_PROFILE) awards.add("zero-at-the-wall");
+  if (result.outcome === "first-try" && topic === "integration") awards.add("under-the-curve");
   let next: Progress = { ...p, stickers, topics, recent: story.recent };
 
   if (story.climb) {
@@ -129,6 +134,7 @@ function recordPage(p: Progress, story: StoryTime, objects: string[], world: str
     if (story.mode === "story" && t.firstTry === story.length) awards.add("ten-for-ten");
     if (story.mode === "story" && t.hints === 0 && t.walks === 0) awards.add("no-help");
     if (standing(story).level === "middle" && story.mode === "story") awards.add("middle-school");
+    if (standing(story).level === "university" && story.mode === "story") awards.add("graduate");
     // A Daily Story counts once: replaying it is for fun and leaves the day's result alone.
     if (story.mode === "daily" && story.daily && !p.daily[story.daily.key]?.[story.level]) {
       const level = story.level;

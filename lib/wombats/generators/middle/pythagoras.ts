@@ -524,7 +524,7 @@ function howMuchShorter({ c, w }: Kit, frame: ShortcutFrame, t: Triangle): Draft
     keyWords: ["shortcut", "diagonally", "straight across", "pulled straight"],
     scene: {
       groups: [],
-      props: propOf({ park: "park-paths", school: "field-paths", quay: "lake-shore", garden: "garden-bed" }[frame] as PropKind, legA),
+      props: propOf({ park: "park-paths", school: "field-paths", quay: "quay-wall", garden: "garden-bed" }[frame] as PropKind, legA),
       caption: `${t.a} m and ${t.b} m at a right angle`,
       people: c.people,
     },

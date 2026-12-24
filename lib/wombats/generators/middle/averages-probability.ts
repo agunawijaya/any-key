@@ -133,7 +133,7 @@ function meanStory({ c, w }: Kit, kind: Kind, xs: Quantity[], count: Quantity): 
       para`A scoreboard hangs over the stall, and every round gets its own chalk mark.`,
     ],
     rain: [
-      para`${c.local.name}, ${c.local.role}, keeps a rain gauge ${w.at}. Over ${given(count, `${n} days`)} it collects ${list} mm of ${key("rain")}.`,
+      para`${c.local.name}, ${c.local.role}, keeps a rain gauge and chart ${w.at}. Over ${given(count, `${n} days`)} it collects ${list} mm of ${key("rain")}.`,
       para`The gauge is emptied every morning, so each figure is one day on its own.`,
     ],
     heights: [
@@ -224,7 +224,7 @@ const NEEDED: Record<Kind, NeededText> = {
   },
   rain: {
     story: ({ c, w }, list, count, target) => [
-      para`${c.local.name}, ${c.local.role}, is keeping a rain gauge ${w.at} for ${given(count, `${count.value} days`)}. So far the ${key("rain")} has been ${list} mm on the days before the last one.`,
+      para`${c.local.name}, ${c.local.role}, is keeping a rain gauge and chart ${w.at} for ${given(count, `${count.value} days`)}. So far the ${key("rain")} has been ${list} mm on the days before the last one.`,
       para`The forecast is for a ${key("mean")} of ${num(target)} mm a day over the whole spell.`,
     ],
     question: para`How many millimetres of ${asked("rain")} must fall on the last day for that to be true?`,
@@ -332,7 +332,7 @@ const NEW_MEAN: Record<Kind, NewMeanText> = {
   },
   rain: {
     story: ({ c, w }, before, count, after) => [
-      para`For ${given(count, `${count.value} days`)} the rain gauge ${w.at} has shown a ${key("mean")} of ${num(before)} mm a day, as ${c.local.name}, ${c.local.role}, keeps the log.`,
+      para`For ${given(count, `${count.value} days`)} the rain chart ${w.at} has shown a ${key("mean")} of ${num(before)} mm a day, as ${c.local.name}, ${c.local.role}, keeps the log.`,
       para`After one more day the mean over all the days so far is ${num(after)} mm.`,
     ],
     question: para`How many millimetres of ${asked("rain")} fell on that last day?`,
@@ -471,7 +471,7 @@ const SPREAD_STORY: Record<SpreadFrame, (kit: Kit, list: Run[], count: Quantity)
     para`The row looks like a very slow, very green staircase.`,
   ],
   "range-rain": ({ c, w }, list) => [
-    para`${c.local.name}, ${c.local.role}, keeps a rain gauge ${w.at}. Over the last few days it collected ${list} mm of ${key("rain")}, one figure for each day.`,
+    para`${c.local.name}, ${c.local.role}, keeps a rain gauge and chart ${w.at}. Over the last few days it collected ${list} mm of ${key("rain")}, one figure for each day.`,
     para`The gauge was emptied every morning.`,
   ],
 };

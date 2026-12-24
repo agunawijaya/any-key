@@ -439,6 +439,16 @@
   color: var(--wb-ink-soft);
 }
 
-.levels3 {
-  grid-template-columns: 1fr 1fr 1fr;
+/* Every level and the adaptive choice: three across, the last row's choices sharing the width. */
+.levelsAll {
+  grid-template-columns: repeat(6, 1fr);
+}
+
+.levelsAll > label {
+  grid-column: span 2;
+}
+
+/* Five choices: three on the first row, two sharing the second. */
+.levelsAll[data-count="5"] > label:nth-of-type(n + 4) {
+  grid-column: span 3;
 }

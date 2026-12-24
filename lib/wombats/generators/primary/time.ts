@@ -100,7 +100,7 @@ const later: Generator = {
       answer: clockAnswer(end),
       scene: {
         groups: [],
-        props: { film: [propWith("clock-face", startQ)], workshop: [propWith("clock-face", startQ), plainProp("banner")], oven: [propWith("clock-face", startQ)], walk: [propWith("clock-face", startQ), plainProp("signpost")], repair: [propWith("clock-face", startQ)] }[frame as "film"],
+        props: { film: [propWith("clock-face", startQ)], workshop: [propWith("clock-face", startQ)], oven: [propWith("clock-face", startQ)], walk: [propWith("clock-face", startQ)], repair: [propWith("clock-face", startQ)] }[frame as "film"],
         caption: `${at(start)}, and ${duration(length)} later`,
         people: c.people,
       },
@@ -176,10 +176,10 @@ const howLong: Generator = {
         groups: [],
         props: {
           film: [propWith("clock-face", startQ)],
-          shift: [propWith("timetable", undefined, `${at(start)} to ${at(end)}`)],
+          shift: [propWith("clock-face", startQ)],
           practice: [propWith("clock-face", endQ)],
-          journey: [propWith("clock-face", startQ), plainProp("signpost")],
-          market: [propWith("timetable", undefined, `${at(start)} to ${at(end)}`)],
+          journey: [propWith("clock-face", startQ)],
+          market: [propWith("clock-face", startQ)],
         }[frame as "film"],
         caption: `From ${at(start)} to ${at(end)}`,
         people: c.people,
@@ -238,7 +238,7 @@ const latestLeaving: Generator = {
       answer: clockAnswer(leave),
       scene: {
         groups: [],
-        props: { school: [propWith("clock-face", dueQ)], ferry: [propWith("ferry", dueQ)], "kick-off": [propWith("clock-face", dueQ), plainProp("scoreboard")], train: [propWith("train", dueQ)], delivery: [propWith("delivery-van", dueQ)] }[frame as "school"],
+        props: { school: [propWith("clock-face", dueQ)], ferry: [propWith("ferry", dueQ)], "kick-off": [propWith("clock-face", dueQ), plainProp("scoreboard")], train: [propWith("train", dueQ)], delivery: [propWith("clock-face", dueQ)] }[frame as "school"],
         caption: `Be there at ${at(due)}`,
         people: c.people,
       },
@@ -315,7 +315,7 @@ const earliestArrival: Generator = {
       answer: clockAnswer(earliest),
       scene: {
         groups: [],
-        props: { coaches: [propWith("bus", depart1Q)], ferries: [propWith("ferry", depart1Q)], trains: [propWith("train", depart1Q)], shuttles: [propWith("timetable", depart1Q)], trams: [propWith("train", depart1Q), plainProp("timetable")] }[frame as "coaches"],
+        props: { coaches: [propWith("bus", depart1Q)], ferries: [propWith("ferry", depart1Q)], trains: [propWith("train", depart1Q)], shuttles: [propWith("timetable", depart1Q)], trams: [propWith("timetable", depart1Q)] }[frame as "coaches"],
         caption: `Leaving at ${at(depart1)} and ${at(depart2)}`,
         people: c.people,
       },
@@ -342,7 +342,7 @@ const earliestArrival: Generator = {
 
 /** The vehicle waited for and the timetable it runs to. */
 function waitingProps(frame: string, now: Quantity): Prop[] {
-  const vehicle: Partial<Record<string, PropKind>> = { "bus-stop": "bus", "ferry-pier": "ferry", platform: "train", "tram-stop": "train" };
+  const vehicle: Partial<Record<string, PropKind>> = { "bus-stop": "bus", "ferry-pier": "ferry", platform: "train" };
   const kind = vehicle[frame];
   return [...(kind ? [plainProp(kind)] : []), propWith("timetable", now)];
 }

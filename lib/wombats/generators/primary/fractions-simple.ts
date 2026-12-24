@@ -2,7 +2,7 @@ import { asked, between, castFor, equation, given, key, mistake, para, quantity,
 import type { Draft, Generator, MakeContext, PropKind, Quantity } from "../../types";
 import { worldOf, type World } from "../../worlds";
 import { article, capitalise } from "../../words";
-import { nearMistakes, plainProp } from "./support";
+import { containerProp, nearMistakes, plainProp } from "./support";
 
 /*
  * Simple fractions: a half, a third, a quarter, a fifth, a tenth, and the
@@ -40,9 +40,12 @@ function sizeOfPart(ctx: MakeContext, d: number): number {
   return between(ctx.rng, Math.min(2, most), most);
 }
 
-/** A container from the world that isn't also the thing being counted ("baskets in a basket"). */
-function containerFor(ctx: MakeContext, w: World, c: ReturnType<typeof castFor>) {
-  const others = w.containers.filter((box) => box.one !== c.thing.name);
+/**
+ * A container from the world that isn't also the thing being counted
+ * ("baskets in a basket"). When the picture will draw the container, it is one the picture has.
+ */
+function containerFor(ctx: MakeContext, w: World, c: ReturnType<typeof castFor>, drawn: boolean) {
+  const others = w.containers.filter((box) => box.one !== c.thing.name && (!drawn || containerProp(box.one)));
   return ctx.rng.pick(others.length ? others : w.containers);
 }
 
@@ -87,18 +90,18 @@ const partOf: Generator = {
     const part = f.n * size;
     const c = castFor(ctx, { smallThing: true });
     const w = worldOf(ctx.world);
-    const box = containerFor(ctx, w, c);
+    const box = containerFor(ctx, w, c, amount > COUNTABLE);
     const all = quantity("all", `${c.thing.plural} altogether`, amount, "item");
     const fr = fractionQuantity(f);
     const one = quantity("one", `${c.thing.plural} in one ${f.piece}`, size, "item", "between");
     const asksPart = quantity("part", `${c.thing.plural} in the part`, part, "item", "asked");
     const tell = {
       eaten: () => [
-        para`${w.moments[0]}, ${c.friend.run} counted ${countOf(all, c.thing.plural)} ${w.at}.`,
+        para`${w.moments[0]}, ${c.friend.run} counted ${countOf(all, c.thing.plural)} on a plate ${w.at}.`,
         para`A very hungry goat ${key("ate")} ${fractionRun(fr, f)} of them.`,
       ],
       given: () => [
-        para`${c.friend.run} had ${countOf(all, c.thing.plural)}.`,
+        para`${c.friend.run} had a bag holding ${countOf(all, c.thing.plural)}.`,
         para`${c.friend.They} ${key("gave")} ${fractionRun(fr, f)} of them to ${c.local.name}, ${c.local.role}.`,
       ],
       "fell-out": () => [
@@ -106,7 +109,7 @@ const partOf: Generator = {
         para`On the way to ${w.places[1]}, ${fractionRun(fr, f)} of them ${key("fell out")}.`,
       ],
       keep: () => [
-        para`${c.youRun}, you were handed ${countOf(all, c.thing.plural)}.`,
+        para`${c.youRun}, you were handed a bag of ${countOf(all, c.thing.plural)}.`,
         para`You decide to ${key("keep")} ${fractionRun(fr, f)} of them and pass the rest on.`,
       ],
       sold: () => [
@@ -114,7 +117,7 @@ const partOf: Generator = {
         para`${fractionRun(fr, f, true)} of them were ${key("sold")} before lunch.`,
       ],
       wombat: () => [
-        para`A wombat wandered through ${w.places[2]} and knocked over ${countOf(all, c.thing.plural)}.`,
+        para`A wombat wandered through ${w.places[2]} and knocked over a bag holding ${countOf(all, c.thing.plural)}.`,
         para`${fractionRun(fr, f, true)} of them ${key("rolled")} into ${w.places[0]}.`,
       ],
     }[frame as "eaten"];
@@ -151,7 +154,7 @@ const partOf: Generator = {
       ]),
       keyWords: ["half", "third", "quarter", "fifth", "tenth", "of them", "eat", "sold", "keep"],
       value: part,
-      scene: sceneOf(c, [{ count: amount }], `${amount} ${c.thing.plural}: too many to draw them all`, holderOf({ eaten: "plate", given: "shopping-bag", "fell-out": "shipping-crate", keep: "counter-bag", sold: "plate", wombat: "paddock-fence" }, frame)),
+      scene: sceneOf(c, [{ count: amount }], `${amount} ${c.thing.plural}: too many to draw them all`, holderOf({ eaten: "plate", given: "shopping-bag", "fell-out": containerProp(box.one) ?? "shipping-crate", keep: "counter-bag", sold: "round-table", wombat: "shopping-bag" }, frame)),
       diagram: { kind: "fraction", parts: f.d, shaded: f.n, of: amount },
     });
   },
@@ -172,22 +175,22 @@ const wholeFromPart: Generator = {
     const part = f.n * size;
     const c = castFor(ctx, { smallThing: true });
     const w = worldOf(ctx.world);
-    const box = containerFor(ctx, w, c);
+    const box = containerFor(ctx, w, c, amount > COUNTABLE);
     const fr = fractionQuantity(f);
     const partQ = quantity("part", `${c.thing.plural} in the part`, part, "item");
     const one = quantity("one", `${c.thing.plural} in one ${f.piece}`, size, "item", "between");
     const all = quantity("all", `${c.thing.plural} altogether`, amount, "item", "asked");
     const tell = {
       collection: () => [
-        para`${c.friend.run} keeps a collection of ${c.thing.plural}.`,
+        para`${c.friend.run} keeps a collection of ${c.thing.plural} in a bag.`,
         para`${fractionRun(fr, f, true)} of them are ${key("red")}, and that makes ${countOf(partQ, "red ones")}.`,
       ],
       magpie: () => [
-        para`A cheeky magpie ${key("took")} ${fractionRun(fr, f)} of the ${c.thing.plural} ${w.at}.`,
+        para`A cheeky magpie ${key("took")} ${fractionRun(fr, f)} of the ${c.thing.plural} on the plate ${w.at}.`,
         para`${c.local.name}, ${c.local.role}, counted what it took: ${given(partQ, `${part} ${c.thing.plural}`)}.`,
       ],
       market: () => [
-        para`${c.other.name}, ${c.other.role}, ${key("sold")} ${fractionRun(fr, f)} of ${c.other.their} ${c.thing.plural} before lunch.`,
+        para`${c.other.name}, ${c.other.role}, ${key("sold")} ${fractionRun(fr, f)} of ${c.other.their} ${c.thing.plural} from a plate before lunch.`,
         para`That was ${countOf(partQ, c.thing.plural)}.`,
       ],
       cracked: () => [
@@ -195,7 +198,7 @@ const wholeFromPart: Generator = {
         para`There were ${countOf(partQ, "cracked ones")}.`,
       ],
       birthday: () => [
-        para`${c.youRun}, you ${key("gave away")} ${fractionRun(fr, f)} of your ${c.thing.plural} on your birthday.`,
+        para`${c.youRun}, you ${key("gave away")} ${fractionRun(fr, f)} of the ${c.thing.plural} in your bag on your birthday.`,
         para`That was ${countOf(partQ, c.thing.plural)}.`,
       ],
     }[frame as "collection"];
@@ -230,7 +233,7 @@ const wholeFromPart: Generator = {
       ]),
       keyWords: ["half", "third", "quarter", "fifth", "tenth", "of", "altogether", "to begin with"],
       value: amount,
-      scene: sceneOf(c, [{ count: part }], `${part} ${c.thing.plural}, and they are only part of the lot`, holderOf({ collection: "counter-bag", magpie: "plate", market: "plate", cracked: "shipping-crate", birthday: "shopping-bag" }, frame)),
+      scene: sceneOf(c, [{ count: part }], `${part} ${c.thing.plural}, and they are only part of the lot`, holderOf({ collection: "counter-bag", magpie: "plate", market: "plate", cracked: containerProp(box.one) ?? "shipping-crate", birthday: "shopping-bag" }, frame)),
       diagram: { kind: "fraction", parts: f.d, shaded: f.n },
     });
   },
@@ -263,19 +266,19 @@ const restOfAmount: Generator = {
         para`A suspiciously happy goat ${key("ate")} ${fractionRun(fr, f)} of them.`,
       ],
       lent: () => [
-        para`${c.friend.run} owned ${countOf(all, c.thing.plural)}.`,
+        para`${c.friend.run} owned a bag of ${countOf(all, c.thing.plural)}.`,
         para`${c.friend.They} ${key("lent")} ${fractionRun(fr, f)} of them to ${c.local.name}, ${c.local.role}, and never saw them again.`,
       ],
       rain: () => [
-        para`${w.moments[1]}, ${c.local.name}, ${c.local.role}, laid out ${countOf(all, c.thing.plural)} to dry.`,
+        para`${w.moments[1]}, ${c.local.name}, ${c.local.role}, laid out ${countOf(all, c.thing.plural)} on a table to dry.`,
         para`The rain ${key("ruined")} ${fractionRun(fr, f)} of them.`,
       ],
       stall: () => [
-        para`${c.youRun}, you started the morning with ${countOf(all, c.thing.plural)} to sell.`,
+        para`${c.youRun}, you started the morning with ${countOf(all, c.thing.plural)} for sale.`,
         para`By noon you had ${key("sold")} ${fractionRun(fr, f)} of them.`,
       ],
       wombat: () => [
-        para`A wombat dug a hole under ${w.places[3]} and ${key("buried")} ${fractionRun(fr, f)} of the ${given(all, `${amount} ${c.thing.plural}`)}.`,
+        para`A wombat dug a hole in the flower bed by ${w.places[3]} and ${key("buried")} ${fractionRun(fr, f)} of the ${given(all, `${amount} ${c.thing.plural}`)}.`,
         para`${c.other.name}, ${c.other.role}, watched it happen and did nothing.`,
       ],
     }[frame as "goat"];
@@ -312,7 +315,7 @@ const restOfAmount: Generator = {
       ]),
       keyWords: ["half", "third", "quarter", "fifth", "tenth", "of them", "left", "ate", "sold"],
       value: left,
-      scene: sceneOf(c, [{ count: left }, { count: part, gone: true }], `${amount} ${c.thing.plural}, and some of them gone`, holderOf({ goat: "plate", lent: "shopping-bag", rain: "cupboard", stall: "price-tag", wombat: "garden-bed" }, frame)),
+      scene: sceneOf(c, [{ count: left }, { count: part, gone: true }], `${amount} ${c.thing.plural}, and some of them gone`, holderOf({ goat: "round-table", lent: "shopping-bag", rain: "round-table", stall: "price-tag", wombat: "garden-bed" }, frame)),
       diagram: { kind: "bar", parts: [{ value: left, label: "?", ref: "left" }, { value: part, label: String(part), ref: "part" }], whole: { value: amount, label: String(amount), ref: "all" }, unknown: 0 },
     });
   },
@@ -347,10 +350,10 @@ const whichFraction: Generator = {
     const tell = {
       "eaten-left": () => [para`A big plate ${w.at} held ${countOf(all, c.thing.plural)}.`, para`${c.friend.run} and ${c.friend.their} cousins ${key("ate")} ${countOf(some, "of them")}.`],
       "sold-left": () => [para`${c.local.name}, ${c.local.role}, had ${countOf(all, c.thing.plural)} to sell.`, para`By closing time ${countOf(some, "of them")} had been ${key("sold")}.`],
-      "marbles-left": () => [para`${c.youRun}, you started the game with ${countOf(all, c.thing.plural)}.`, para`You ${key("lost")} ${countOf(some, "of them")} to ${c.friend.run}.`],
+      "marbles-left": () => [para`${c.youRun}, you started the game with a bag of ${countOf(all, c.thing.plural)}.`, para`You ${key("lost")} ${countOf(some, "of them")} to ${c.friend.run}.`],
       "painted-share": () => [para`${c.friend.run} had ${countOf(all, c.thing.plural)} and a pot of green paint.`, para`${c.friend.They} painted ${countOf(some, "of them")}.`],
-      "red-share": () => [para`${c.other.name}, ${c.other.role}, sorted ${countOf(all, c.thing.plural)} into a big pile.`, para`${countOf(some, "of them")} were ${key("red")}.`],
-      "team-share": () => [para`A delivery brought ${countOf(all, c.thing.plural)} ${w.at}.`, para`${countOf(some, "of them")} were ${key("chipped")}.`],
+      "red-share": () => [para`${c.other.name}, ${c.other.role}, sorted a bag of ${countOf(all, c.thing.plural)} into a big pile.`, para`${countOf(some, "of them")} were ${key("red")}.`],
+      "team-share": () => [para`A delivery brought a crate holding ${countOf(all, c.thing.plural)} ${w.at}.`, para`${countOf(some, "of them")} were ${key("chipped")}.`],
     }[frame as "eaten-left"];
     const question = {
       "eaten-left": para`What ${asked("fraction")} of the ${c.thing.plural} is ${key("left")}?`,

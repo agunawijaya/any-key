@@ -9,6 +9,18 @@ import type { Mistake, Prop, PropKind, Quantity } from "../../types";
 /** A prop with a note drawn on it, taken from a number the story gives (never the answer). */
 export const propWith = (kind: PropKind, given?: Quantity, text?: string): Prop => ({ kind, label: text ?? (given ? quantityText(given) : undefined) });
 
+/** The prop that stands for a container of the story's world, for those the picture can draw. */
+const CONTAINER_PROPS: [RegExp, PropKind][] = [
+  [/crate|box|trunk/, "shipping-crate"],
+  [/cupboard|locker/, "cupboard"],
+  [/bag|basket/, "shopping-bag"],
+  [/sack/, "soil-sacks"],
+  [/plate/, "plate"],
+  [/skip/, "skip"],
+];
+
+export const containerProp = (container: string): PropKind | undefined => CONTAINER_PROPS.find(([word]) => word.test(container))?.[1];
+
 /** The same, for a prop that needs no note. */
 export const plainProp = (kind: PropKind): Prop => ({ kind });
 

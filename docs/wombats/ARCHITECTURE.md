@@ -16,7 +16,9 @@ test can make the same problem again.
 | Folder | What lives there |
 |---|---|
 | `lib/wombats/` | The engine: types, authoring helpers, generate, solve, walk, answer, session, ladder, daily, words, worlds, objects, units, numbers, asides, tidy, registry, manifest, progress, and the 1981 engine |
-| `lib/wombats/generators/<level>/` | One file per topic; each exports its generators. `primary/` and `middle/` today |
+| `lib/wombats/generators/<level>/` | One file per topic; each exports its generators: `primary/`, `middle/`, `high/`, `university/` (a big topic splits into helper files beside its topic file) |
+| `lib/wombats/oracles/<level>/` | High School and University only: one file per topic, a second road to every answer, keyed by generator id. `numeric.ts` holds the numerical tools. Never imported by the game |
+| `lib/wombats/data/` | `materials.ts`: the cited table of material constants the science stories state |
 | `components/wombats/` | The game: `Wombats.tsx` (the screens), the menu pages, the inventory, the level meter, the sound |
 | `components/wombats/book/` | The open book: `Book`, `ProblemSpread`, `Scene`, `Diagram`, `StoryText`, `Walk`, `Solution` |
 | `components/wombats/art/` | The drawing kit and everything drawn with it: ink, objects, props, people, backdrops |
@@ -38,7 +40,8 @@ flowchart LR
     objects["objects.ts<br/>object library"]
     units["units.ts + numbers.ts<br/>units, formats, evaluate"]
     asides["asides.ts<br/>distractor facts"]
-    gens["generators/primary, middle<br/>one file per topic"]
+    gens["generators/primary, middle,<br/>high, university"]
+    oracles["oracles/high, university<br/>a second road to the answer"]
     registry["registry.ts<br/>topics + all generators"]
     generate["generate.ts<br/>makeProblem, chooseNext"]
     tidy["tidy.ts<br/>round what the player reads"]
@@ -80,6 +83,7 @@ flowchart LR
   progress --> shell
   generate -. solved again by .-> solve
   solve --> check
+  oracles --> check
   gens --> check
   t1981 --> check81
   t1981 --> term
@@ -245,6 +249,33 @@ and huge answers are both found), closes in on each root by bisection, and recor
 left to solve. A quantity that must be positive (everything not marked `signed`) rules out negative roots. If an
 equation has more than one root in range, the problem is not well posed and the solver says so.
 
+When no pending equation has a single unknown (simultaneous equations, a break-even point), `solveBlock` looks for
+two or three pending equations in as many unknowns and solves them together by Newton's method (`newton`, with a
+Gauss–Jordan `solveLinear` for each step) from 48 deterministic starting points spread over the range, keeping every
+distinct solution. More than one in range makes the problem ambiguous, as a second root does.
+
+## Oracles: a second road above Middle School
+
+The solver proves the stated numbers satisfy the stated equations; it cannot tell when the equations themselves are
+wrong (a fin formula with a slip in it). For High School and University, where a wrong answer teaches false physics,
+every generator also has an **oracle** (`lib/wombats/oracles/<level>/<topic>.ts`, ADR 0038): a function that reads
+only the problem's stated quantities (`the(p, id)` in their own unit, `si(p, id)` in SI; both refuse `asked` and
+`between` quantities) and reaches the asked value another way. The tools are in `oracles/numeric.ts`:
+
+| Tool | Used for |
+|---|---|
+| `integrate` (Simpson), `derivative`, `secondDerivative` | Areas, volumes and work where the generator used an antiderivative; rates where it differentiated |
+| `bisectRoot`, `extremum` | Searching where the generator solved by algebra: break-even, best dimensions, the time a level is reached |
+| `rk4`, `rk4Until` | Stepping an ODE where the generator used its closed form: cooling, logistic growth, drag, draining |
+| `shoot` | A fin's boundary-value problem, solved by shooting on the root slope |
+| `slabTemperature` | Transient conduction by an explicit finite-difference grid |
+| `monteCarlo` | Seeded sampling for areas and chance |
+
+Some oracles simply simulate: a body stepped in small time steps under its forces, crests counted as a wave slides
+past, interest applied month by month, a pulse marched to a cliff and back. An oracle returns the asked value in the
+asked unit, `{ value, share }` when a numerical method needs a looser agreement (never looser than 0.005), or
+`{ choice }` for a choice answer. Oracles never import generator code, and the game never imports oracles.
+
 ### What `check:wombats` verifies
 
 `scripts/check-wombats.ts` makes thousands of seeded problems from every generator (2,000 per generator by default,
@@ -268,6 +299,10 @@ words, the three number sizes, both currencies and both unit systems. Each probl
 | **World consistency** | A story told in one world that names another world's places |
 | **Text** | `undefined`, `NaN`, double spaces, a space before punctuation, "a" before a vowel, a missing capital or full stop, a question without a question mark |
 | **Diagram references** | A diagram `ref` that names no quantity |
+| **The oracle** (High School, University) | No oracle for the generator, or the oracle reaches a different value (a part in a thousand unless it asks for a looser share) or picks another option |
+| **The printed working** (High School, University) | A step's printed result not what its printed sum gives (within 1%); a later step using an earlier result other than as printed (a number within 0.5% of it but not equal); a last step that lands on a value the book would mark wrong |
+| **The step rule** | A number in a step with more figures than the one rule allows: two decimals, or three significant figures below one |
+| **Props match the story** | A prop whose words (`PROP_WORDS`, one regular expression per prop) the story and question never use: a lake shore for a harbour quay |
 | **Variety** | A generator with fewer than four frames, or fewer than 300 distinct problem texts (half the seed count when fewer seeds are run), or a duplicate generator id |
 
 After the run it prints a variety report: problems, distinct problems, frames and worlds per generator. A distinct
@@ -281,7 +316,10 @@ script is registered in `package.json` it is `npm run check:wombats`.
 Generators compute in full precision, because the checker needs it, and write steps with whatever number falls out.
 `tidy.ts` is the last pass before a problem leaves the engine. `tidyDraft` runs over the story, the question, the
 hints, the idea, the relations, every step's `say` and `work` and every mistake's `why`, and rewrites any number with
-more than three decimals the way a person would write it (two decimals above one, three significant figures below).
+more than two decimals the way a person would write it (`forReader`: two decimals, or three significant figures
+below one). One rule covers every number in a step, the inputs and the result alike. Above Middle School each step's
+value is then set to what its printed `work` evaluates to, so a student copying the working gets the book's numbers;
+generators write later steps with the earlier results as printed.
 Mistakes are rounded the way their answer is written (whole cents for money, the question's decimals for a
 decimal), and any mistake that rounds onto the answer or onto another mistake is dropped, because it could not be
 told apart. The checker fails on a long decimal that gets past it.
@@ -332,7 +370,17 @@ stateDiagram-v2
 the reason why), `asked` (the asked quantity and two others the story already gives), and `relation` (the problem's
 relation choices and the key words to light), then a `fill` and a `work` for every step. Options are shuffled with
 `createRng(`${seed}/walk`)`, so the walk is the same every time for a given problem. A `fill` offers the step's own
-arithmetic and up to two near misses (the operation swapped, the numbers the other way round) with a reason each.
+arithmetic and up to two near misses with a reason each: the generator's own `Step.wrong` lines first (wrong ways of
+putting the numbers in that a student really writes: the diameter for the radius, degrees in radian mode), then the
+operation swapped or the numbers the other way round. Above Middle School a step may carry `show`, a line of algebra
+("dA/dx = 120 − 4x", "Re = vD/ν") shown before its arithmetic in the walk and the worked solution.
+
+The arithmetic a step's `work` may contain (`evaluate` in `numbers.ts`): `+ − × ÷ ^ √ ( )`, `π` and `e`, implicit
+products ("2π", "3x"), `sin cos tan` taking radians so a step writes `sin(35°)`, `sin⁻¹ cos⁻¹ tan⁻¹` answering in
+degrees as a calculator in degree mode, `ln log exp`, `sinh cosh tanh`, `erf erfc`, `ceil floor`, standard form as
+`1.5 × 10^-5`, and named variables, so a graph's curve is written in the same notation and plotted by the same reader.
+Very small and very large numbers are shown in standard form (below 10⁻³ and from 10⁸) and may be typed that way
+(`1.5e-5`, `1.5×10^-5`).
 Nothing moves on until a stage is right, and each stage a player stumbles on is recorded as a slip, which the
 inventory later names.
 
@@ -365,7 +413,7 @@ well done at 90, very well done at 95
 
 ## The ladder
 
-`ladder.ts` has four rungs: Primary at 9, at 99 and at 443, and Middle School (15b will add more above). Adaptive play
+`ladder.ts` has six rungs: Primary at 9, at 99 and at 443, Middle School, High School and University. Adaptive play
 carries a `Climb` (rung, streak, struggles, highest). `climbAfter`: three `first-try` pages in a row climb one rung;
 `after-tries` clears the streak without counting a struggle; two struggles in a row (`with-walk` or `shown`) drop a
 rung. `placementAfter` is simpler: any right answer climbs a rung and any walked or shown page drops one, for eight
@@ -439,11 +487,11 @@ The whole game is drawn in code: SVG, CSS and nothing raster.
 | **Palette and the two rooms** | `theme.module.css` | The `--wb-*` variables for the day room (`.book`, `.forceLight`) and the night room (`:root[data-theme="dark"] .book`, `.forceDark`): paper, ink, pigments, skin tones. The night room is a separate design (lamp-amber paper, deeper pigments), not an inversion; ink stays dark on the page in both |
 | **Objects** | `art/objects/{core,set-a,set-b}.tsx`, `art/objects/index.tsx` | Each object is a component drawing into a 100 × 100 box, standing on y = 94, facing right. `ObjectSprite` places it with its idle motion. The idle (`bob`, `sway`, `wiggle`, `spin`, `blink`, `pulse`, `hop`) is named in `objects.ts` and animated in `objects.module.css`. A word with no drawing draws the gift box |
 | **The library** | `lib/wombats/objects.ts` | An object's id, name, plural, tags, worlds it appears in, whether it is small enough to hold in a hand, its idle motion, and whether it was in the 1981 cast. To add one: an entry here and a drawing in a set file |
-| **Props** | `art/props/{set-a,set-b}.tsx`, `art/props/index.tsx`; names in `PROP_KINDS` | A prop is drawn into a 300 × 200 box, standing on y = 190, with a hand-lettered `label`. A prop without a drawing draws nothing, and shows up in the lab |
+| **Props** | `art/props/{set-a,set-b,set-c,set-d}.tsx`, `art/props/index.tsx`; names in `PROP_KINDS` | A prop is drawn into a 300 × 200 box, standing on y = 190, with a hand-lettered `label`. A prop without a drawing draws nothing, and shows up in the lab |
 | **People** | `art/people.tsx` | A person is drawn from a number, their `look` (hashed from the name): skin, hair, build and clothes are separate draws, so no trait drags another, and the pronoun plays no part. Costumes (`COSTUMES`) come from the world and the cast member's role (`costumeFor`). People are 100 tall, with a large picture-book head, and breathe slightly |
 | **Backdrops** | `art/backdrops.tsx` | A table of places, one per world, each a sky wash, a floor and two or three signs of where we are, in a 600 × 300 box with the floor at y = 236 |
 | **Scene layout** | `book/Scene.tsx` | The stage, the arrangement of counted things and holders |
-| **Diagrams** | `book/Diagram.tsx` | One drawing per diagram kind |
+| **Diagrams** | `book/Diagram.tsx` (the dispatch and the school kinds), `DiagramGraph.tsx` (graphs: curves as expressions, shading, solids of revolution, tangents), `DiagramPhysics.tsx` (vectors, circuits, forces), `DiagramFlow.tsx` (heat in strips, bars, fins and walls; pipes), `DiagramWaves.tsx` (waves, standing waves, echoes), `DiagramChance.tsx` (trees, charts, matrices), `DiagramKit.tsx` (labels, arrows, dimension lines) | One drawing per diagram kind. Every label goes through `Label` with the quantity's `ref`, so the worked solution lights it and replaces its "?" with the found value. A diagram is drawn from the story's own object and numbers, never the answer: `?sheet=stories` in the lab checks it |
 | **Book chrome** | `book/Book.module.css` | The table, the lamp, the covers, the page, the sheet turn, the walk, the solution and the answer line |
 | **Menu pages** | `Menu.module.css`, `Album.module.css` | Title page, contents, bookplate, settings, album |
 | **Inventory and level meter** | `Inventory.module.css`, `LevelMeter.module.css` | The ruled card, the score ring, the bookmark ribbon |
@@ -501,9 +549,9 @@ with a score of 90 or more as a win. `updateProgress(change)` applies a change a
 
 | Command | What it proves |
 |---|---|
-| `npx tsx scripts/check-wombats.ts [prefix]` | Every generator, thousands of problems, each solved again independently; the variety report. `WOMBATS_SEEDS=500` for a quick run |
+| `npx tsx scripts/check-wombats.ts [prefix]` | Every generator, thousands of problems, each solved again independently (and above Middle School by its oracle); the variety report. `WOMBATS_SEEDS=500` for a quick run |
 | `npx tsx scripts/check-wombats-1981.ts` | The 1981 engine replays the recorded sessions event for event; the 443 arithmetic; whole divisions; the object roll |
-| `npx vitest run tests/unit/wombats` | `wombats.test.ts`: number reading, the solver, player words, reproducible problems, marking, the walk, the variety memory, the 1981 score, the ladder, the Daily, asides. `wombats-1981.test.ts`: the 1981 keyboard, the nonsense rule, the capital check, the 443 limit, the random numbers, the hints, the recorded sessions |
+| `npx vitest run tests/unit/wombats` | `wombats.test.ts`: number reading, the solver, player words, reproducible problems, marking, the walk, the variety memory, the 1981 score, the ladder, the Daily, asides. `wombats-1981.test.ts`: the 1981 keyboard, the nonsense rule, the capital check, the 443 limit, the random numbers, the hints, the recorded sessions. `wombats-science.test.ts`: the steps' notation (trig, logs, hyperbolics, implicit products), standard form shown and typed, the one rounding rule, simultaneous equations, the oracles' tools, every High School and University generator's oracle agreeing on a sample, the full ladder |
 | `npx next build` then `npx playwright test -c playwright.wombats.config.ts` | Story Time by mouse and by keyboard (finished through the guided walk, so the tests never need an answer in advance), three wrong answers handing over to the walk, Show me, the Daily and its share card, Practice, the Album, the 1981 screen, and every way out. Port 3223 |
 | `WOMBATS_E2E_URL=http://localhost:3210 npx playwright test -c playwright.wombats.config.ts` | The same, against a server already running (the shared dev server) |
 
@@ -515,21 +563,22 @@ Two pages, not linked from the game, for judging the art:
 
 - `/wombats/lab` is the lab: the object library, drawn on a day sheet and a night sheet. `?only=wombat,apple` narrows
   it, `?still=1` stops the idle motion for screenshots, `?sheet=people` shows the people, `?sheet=props`
-  shows the story props.
+  shows the story props, `?sheet=diagrams` every diagram kind and variant, and `?sheet=stories&only=high.heat`
+  each matching generator's diagram beside its own story, one problem per frame, for checking that the picture is
+  the story's object.
 - `/wombats/hero?shot=...#play` stages a moment of the real game screen: `primary-story`, `primary-add`,
-  `primary-left`, `middle-diagram`, `walk`, `solution`, `inventory`, `menu`, `words`. `?seed=` varies the numbers.
+  `primary-left`, `middle-diagram`, `walk`, `solution`, `inventory`, `menu`, `words`, and for 15b `welded-plate`,
+  `welded-plate-solution`, `pipe`, `calculus-graph`, `university-walk`, `high-bar`. `?seed=` varies the numbers.
   The shots are defined in `components/wombats/lab/HeroStage.tsx`, which builds a real run to the right page and opens
   the spread in a chosen phase through `SpreadStaging`; add a shot there.
 
 ## Known limits
 
-- Only Primary and Middle School exist; the ladder, the level pickers and the Daily list only those two levels.
-  High School and University (prompt 15b) add generators, rungs and levels. A topic whose generators are still being
-  written does not appear in the topic picker until it has one.
-- The solver finds one unknown per equation by scanning for sign changes, so a relation that cannot be written as a
-  chain of single-unknown residuals (a system of simultaneous equations, a differential equation) needs a small
-  extension: the High School and University generators will say what.
-- The checker proves a problem is well posed and its working is right, not that its story is funny or its pictures
-  suit the problem. Those are read by a person: the lab, the hero frames and the twenty sample problems in NOTES.md.
-- The walk's options are generic (the operation swapped, the numbers reversed); a generator cannot yet write its own
-  plausible wrong lines for the "put the numbers in" stage.
+- The checker proves a problem is well posed, its working right and its answer reached a second way; it cannot tell
+  whether a story is funny or a picture suits it. Those are read by people: the lab's stories sheet, the hero frames,
+  an independent reviewer's reading of forty random problems, and the twenty sample problems in NOTES.md.
+- Choice answers have a line in the book (`Answer.choice`, numbered options, keys 1 to 9) but few generators use
+  them; questions whose answer is an expression ("which is the derivative?") are left for later.
+- Diagrams are drawn to fit the page, not to scale: a circle is always the same size, a track's heights are squeezed
+  to fit.
+- `wombats-samples.ts` prints problems in full for reading by eye: `npx tsx scripts/wombats-samples.ts high.heat 2`.

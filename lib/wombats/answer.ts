@@ -1,4 +1,5 @@
-import { clockTime, formatAnswer, money, moneyWords, readAnswer, shown } from "./numbers";
+import { forReader } from "./tidy";
+import { clockTime, formatAnswer, fractionText, money, moneyWords, readAnswer, shown } from "./numbers";
 import type { Answer, Mistake, Problem, Step, Tolerance } from "./types";
 import { convert, dimensionOf, unitInfo, withUnit, type UnitId } from "./units";
 
@@ -31,18 +32,30 @@ export function mark(problem: Problem, typed: string, unit?: UnitId): Verdict {
   const answer = problem.answer;
   if (answer.kind === "choice") {
     const index = Number(typed);
-    return index === answer.correct ? { kind: "right", value: index } : { kind: "wrong", value: index };
+    if (index === answer.correct) return { kind: "right", value: index };
+    const mistake = problem.mistakes.find((m) => m.option === index);
+    return { kind: "wrong", value: index, ...(mistake ? { mistake } : {}) };
   }
   const read = readAnswer(typed, answer.form);
   if (read === null) return { kind: "unreadable", reason: readingHelp(answer) };
   const chosen = unit ?? answer.unit;
   const value = chosen === answer.unit || dimensionOf(chosen) !== dimensionOf(answer.unit) ? read : convert(read, chosen, answer.unit);
   if (dimensionOf(chosen) !== dimensionOf(answer.unit)) return { kind: "wrong", value: read, unitSlip: true };
-  if (within(value, answer.value, answer.tolerance)) return { kind: "right", value };
+  if (within(value, answer.value, answer.tolerance) || roundedAsAsked(value, answer)) return { kind: "right", value };
   // The right number in the wrong unit: kinder to say so than to call it wrong outright.
   if (chosen !== answer.unit && within(read, answer.value, answer.tolerance)) return { kind: "wrong", value, unitSlip: true };
   const mistake = problem.mistakes.find((m) => within(value, m.value, answer.tolerance.kind === "exact" ? { kind: "relative", share: 1e-6 } : answer.tolerance));
   return { kind: "wrong", value, ...(mistake ? { mistake } : {}) };
+}
+
+/**
+ * An answer rounded the way the question asked ("to 1 decimal place") is
+ * right even when the rounding takes it past the stated tolerance: 2.5 for
+ * 2.46 is honest rounding, not a mistake.
+ */
+function roundedAsAsked(value: number, answer: Extract<Answer, { kind: "number" }>): boolean {
+  if (answer.places === undefined) return false;
+  return Math.abs(value - answer.value) <= 0.5 * 10 ** -answer.places * (1 + 1e-9);
 }
 
 function readingHelp(answer: Extract<Answer, { kind: "number" }>): string {
@@ -63,10 +76,12 @@ function readingHelp(answer: Extract<Answer, { kind: "number" }>): string {
 /** The answer as the book writes it, with its unit: "97", "$4.05", "3:45 pm", "12.5 cm". */
 export function answerText(answer: Answer, currency: "dollar" | "pound" = "dollar"): string {
   if (answer.kind === "choice") return answer.options[answer.correct];
-  const text = answer.form === "money" || answer.form === "clock" || answer.form === "fraction" ? formatAnswer(answer.value, answer.form, currency) : fixedPlaces(answer.value, writtenPlaces(answer));
+  const text = answer.form === "fraction" && answer.mixed ? fractionText(answer.value, "mixed") : answer.form === "money" || answer.form === "clock" || answer.form === "fraction" ? formatAnswer(answer.value, answer.form, currency) : fixedPlaces(answer.value, writtenPlaces(answer));
   const info = unitInfo(answer.unit);
   if (answer.form === "money" || answer.form === "clock" || (!info.symbol && !info.one)) return text;
-  if (info.symbol) return /^[°%¢p]/.test(info.symbol) && info.symbol !== "pt" ? `${text}${info.symbol}` : `${text} ${info.symbol}`;
+  // A decimal answer in dollars or pounds (a marginal cost) reads "$272", as money does.
+  if (answer.unit === "dollar" || answer.unit === "pound") return `${info.symbol}${text}`;
+  if (info.symbol) return /^([°%¢]|p$)/.test(info.symbol) ? `${text}${info.symbol}` : `${text} ${info.symbol}`;
   return `${text} ${answer.value === 1 ? info.one : info.many}`;
 }
 
@@ -94,8 +109,14 @@ export function stepValueText(step: Step): string {
   if (step.unit === "dollar" || step.unit === "pound") return money(Math.round(step.value * 100), step.unit);
   if (step.unit === "cent" || step.unit === "penny") return moneyWords(Math.round(step.value), step.unit === "cent" ? "dollar" : "pound");
   if (step.unit === "clock") return clockTime(step.value);
-  if (step.unit === "item" || step.unit === "none" || step.unit === "ratio") return shown(step.value, 2);
-  return withUnit(shown(step.value, 2), step.unit, step.value);
+  if (step.fraction) {
+    const text = fractionText(step.value, step.fraction);
+    return step.unit === "item" || step.unit === "none" || step.unit === "ratio" ? text : withUnit(text, step.unit, step.value);
+  }
+  // The same rule as the step's own numbers (tidy.ts): two decimals, or three figures below one.
+  const value = shown(forReader(step.value));
+  if (step.unit === "item" || step.unit === "none" || step.unit === "ratio") return value;
+  return withUnit(value, step.unit, step.value);
 }
 
 /** The tolerance, said on the question so nobody is marked down for honest rounding. */
@@ -103,6 +124,8 @@ export function toleranceNote(answer: Answer): string | null {
   if (answer.kind !== "number") return null;
   const t = answer.tolerance;
   if (t.kind === "exact") return null;
+  // "To 2 decimal places" already says how close counts.
+  if (answer.places !== undefined && t.kind === "absolute" && t.within <= 0.5 * 10 ** -answer.places * (1 + 1e-9)) return null;
   if (t.kind === "relative") return `Within ${shown(t.share * 100)}% counts as right.`;
-  return `Within ${shown(t.within)} counts as right.`;
+  return `Within ${withUnit(shown(t.within), answer.unit, t.within)} counts as right.`;
 }

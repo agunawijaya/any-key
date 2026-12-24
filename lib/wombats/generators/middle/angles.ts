@@ -76,7 +76,7 @@ type PointShape = "missing" | "equal-pair" | "slices";
 type PointSpec = { around: 180 | 360; noun: string; nouns: string; shapes: PointShape[]; prop: Prop["kind"] };
 
 const POINT_SPECS: Record<PointFrame, PointSpec> = {
-  road: { around: 180, noun: "angle", nouns: "angles", shapes: ["missing", "equal-pair"], prop: "map" },
+  road: { around: 180, noun: "angle", nouns: "angles", shapes: ["missing", "equal-pair"], prop: "signpost" },
   sunrise: { around: 180, noun: "wedge of sky", nouns: "wedges of sky", shapes: ["missing", "equal-pair", "slices"], prop: "pizza" },
   fan: { around: 180, noun: "panel", nouns: "panels", shapes: ["slices", "missing"], prop: "pizza" },
   roundabout: { around: 360, noun: "section", nouns: "sections", shapes: ["missing", "equal-pair", "slices"], prop: "roundabout" },
@@ -102,8 +102,8 @@ const atAPoint: Generator = {
     const where = around === 180 ? "a straight line" : "a full turn";
     const scene: Record<PointFrame, Paragraph> = {
       road: para`A straight road runs past ${w.places[0]}. Side roads leave it on one side, one after another, fanning out like half a wheel.`,
-      sunrise: para`At sunrise ${c.friend.run} watches beams of light fan out across the sky from a point on the horizon, which is perfectly ${key("straight")}.`,
-      fan: para`${c.local.name}, ${c.local.role}, opens a paper fan until it lies flat against a ${key("straight")} edge.`,
+      sunrise: para`At sunrise ${c.friend.run} watches pie-shaped beams of light fan out across the sky from a point on the horizon, which is perfectly ${key("straight")}.`,
+      fan: para`${c.local.name}, ${c.local.role}, opens a pie-shaped paper fan until it lies flat against a ${key("straight")} edge.`,
       roundabout: para`A roundabout near ${w.places[1]} has exit roads leaving it in different directions from its centre.`,
       pizza: para`${c.friend.run} cuts a round pizza from the centre into ${nouns}.`,
       spinner: para`The spinner of a board game about ${c.thing.plural} is a circle cut from its centre into coloured ${nouns}.`,

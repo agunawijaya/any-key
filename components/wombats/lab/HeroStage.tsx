@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import type { DocTab } from "@/components/kit/Story";
 import { DEFAULT_PREFERENCES } from "@/lib/wombats/generate";
 import { currentProblem, finishProblem, startStoryTime, type Outcome, type StoryTime } from "@/lib/wombats/session";
+import type { Level } from "@/lib/wombats/types";
 import type { PlayerWords } from "@/lib/wombats/words";
 import type { WorldId } from "@/lib/wombats/worlds";
 import type { SpreadStaging } from "../book/ProblemSpread";
@@ -18,7 +19,7 @@ import { Wombats, type Screen } from "../Wombats";
 
 const WORDS: PlayerWords = { player: "Ari", friend: { name: "Sienna", pronoun: "she" }, things: ["wombat", "door knob", "tractor"] };
 
-type Plan = { level: "primary" | "middle"; generator: string; frame: string; world: WorldId; spread?: SpreadStaging; page?: number; small?: boolean };
+type Plan = { level: Level; generator: string; frame: string; world: WorldId; spread?: SpreadStaging; page?: number; small?: boolean };
 
 const SHOTS: Record<string, Plan> = {
   "primary-story": { level: "primary", generator: "primary.multiply.groups", frame: "parcel", world: "farm", page: 3 },
@@ -26,6 +27,12 @@ const SHOTS: Record<string, Plan> = {
   "primary-left": { level: "primary", generator: "primary.subtract.left", frame: "eaten", world: "kitchen", page: 2, small: true },
   "middle-diagram": { level: "middle", generator: "middle.pyth.hypotenuse", frame: "ladder", world: "construction", page: 4 },
   walk: { level: "primary", generator: "primary.divide.share", frame: "bag", world: "market", page: 6, spread: { phase: "walk", walkStage: 2, hints: 1 } },
+  "welded-plate": { level: "university", generator: "university.heat.welded-fin", frame: "sculpture", world: "circus", page: 2 },
+  "welded-plate-solution": { level: "university", generator: "university.heat.welded-fin", frame: "railing", world: "harbour", page: 5, spread: { phase: "solved", focus: 2, right: true } },
+  pipe: { level: "university", generator: "university.fluids.pipe-profile", frame: "drip-line", world: "rainforest", page: 3 },
+  "calculus-graph": { level: "university", generator: "university.integration.area-under", frame: "roof", world: "space-station", page: 4, spread: { phase: "solved", focus: 1, right: true } },
+  "university-walk": { level: "university", generator: "university.fluids.pipe-profile", frame: "glass-tube", world: "laboratory", page: 6, spread: { phase: "walk", walkStage: 4 } },
+  "high-bar": { level: "high", generator: "high.heat.welded-bar", frame: "forge", world: "farm", page: 2 },
   solution: { level: "middle", generator: "middle.pyth.hypotenuse", frame: "ladder", world: "construction", page: 4, spread: { phase: "solved", focus: 1, right: false, diagnosis: "Close: that adds the two sides. Pythagoras adds their squares, then takes the square root." } },
 };
 

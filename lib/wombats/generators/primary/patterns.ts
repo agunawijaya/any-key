@@ -66,11 +66,11 @@ const nextTerm: Generator = {
     const noun = frame === "seats" ? "seats" : c.thing.plural;
     const readout = (i: number) => said(shownTerms[i], noun);
     const story: Paragraph[] = {
-      seats: [para`${c.friend.run} counted the seats ${w.at}.`, para`Row 1 has ${readout(0)}, row 2 has ${readout(1)}, row 3 has ${readout(2)} and row 4 has ${readout(3)}.`],
-      tower: [para`${c.local.name}, ${c.local.role}, builds a tower of ${c.thing.plural} in layers.`, para`The first four layers use ${listRuns(shownTerms.map((_, i) => readout(i)))}.`],
-      jars: [para`${c.friend.run} fills jars with ${c.thing.plural}.`, para`The first jar holds ${readout(0)}, the second ${readout(1)}, the third ${readout(2)} and the fourth ${readout(3)}.`],
+      seats: [para`${c.friend.run} counted the seats on the stepped rows ${w.at}.`, para`Row 1 has ${readout(0)}, row 2 has ${readout(1)}, row 3 has ${readout(2)} and row 4 has ${readout(3)}.`],
+      tower: [para`${c.local.name}, ${c.local.role}, builds a stepped tower of ${c.thing.plural} in layers.`, para`The first four layers use ${listRuns(shownTerms.map((_, i) => readout(i)))}.`],
+      jars: [para`${c.friend.run} fills jars with ${c.thing.plural} from a bag.`, para`The first jar holds ${readout(0)}, the second ${readout(1)}, the third ${readout(2)} and the fourth ${readout(3)}.`],
       candle: [para`A candle burns down ${w.at}, and ${c.friend.run} measures it each hour.`, para`It stands ${readout(0)} after hour 1, ${readout(1)} after hour 2, ${readout(2)} after hour 3 and ${readout(3)} after hour 4.`],
-      tins: [para`${c.local.name}, ${c.local.role}, keeps ${c.thing.plural} on a shelf and counts them every evening.`, para`The evening count was ${readout(0)} on day 1, ${readout(1)} on day 2, ${readout(2)} on day 3 and ${readout(3)} on day 4.`],
+      tins: [para`${c.local.name}, ${c.local.role}, keeps ${c.thing.plural} in a cupboard and counts them every evening.`, para`The evening count was ${readout(0)} on day 1, ${readout(1)} on day 2, ${readout(2)} on day 3 and ${readout(3)} on day 4.`],
     }[frame as "seats"];
     const question = {
       seats: para`If the pattern goes on, how many ${asked("seats")} will row 5 have?`,
@@ -142,10 +142,10 @@ const nthTerm: Generator = {
     const nthQ = term("nth", "the term asked for", value, unit, "asked");
     const story: Paragraph[] = {
       cups: [para`${c.friend.run} is stacking paper cups ${w.at}. One cup on its own stands ${given(firstQ)} tall.`, para`Every extra cup that goes inside the stack makes it just ${given(stepQ)} taller, and ${c.friend.they} ${c.friend.does("stack")} ${given(placeQ, `${position} cups`)} in all.`],
-      seats: [para`At ${w.places[1]}, the front row has ${given(firstQ, `${first} seats`)}.`, para`Each row behind has ${given(stepQ, `${stepBy} more seats`)} than the row in front, and ${c.friend.run} sits in row ${given(placeQ)}.`],
+      seats: [para`At ${w.places[1]}, the front row of the stepped seats has ${given(firstQ, `${first} seats`)}.`, para`Each row behind has ${given(stepQ, `${stepBy} more seats`)} than the row in front, and ${c.friend.run} sits in row ${given(placeQ)}.`],
       snail: [para`A snail crawls up a wall ${w.at}, and after its first hour it is ${given(firstQ)} up.`, para`It climbs ${given(stepQ)} further every hour, and it never slips back.`],
-      countdown: [para`On day 1, the shelf by ${w.places[2]} holds ${given(firstQ, `${first} ${c.thing.plural}`)}.`, para`Every day after that there are ${given(stepQ, `${stepBy}`)} fewer, because ${c.local.name} keeps borrowing some.`],
-      display: [para`${c.local.name}, ${c.local.role}, builds a display of ${c.thing.plural} ${w.at}. The top row has ${given(firstQ, `${first} ${c.thing.plural}`)}.`, para`Each row below has ${given(stepQ, `${stepBy}`)} more than the row above it, and the display is ${given(placeQ, `${position} rows`)} deep.`],
+      countdown: [para`On day 1, the cupboard by ${w.places[2]} holds ${given(firstQ, `${first} ${c.thing.plural}`)}.`, para`Every day after that there are ${given(stepQ, `${stepBy}`)} fewer, because ${c.local.name} keeps borrowing some.`],
+      display: [para`${c.local.name}, ${c.local.role}, builds a stepped display of ${c.thing.plural} ${w.at}. The top row has ${given(firstQ, `${first} ${c.thing.plural}`)}.`, para`Each row below has ${given(stepQ, `${stepBy}`)} more than the row above it, and the display is ${given(placeQ, `${position} rows`)} deep.`],
     }[frame as "cups"];
     const question = {
       cups: para`How tall is the ${asked("stack")} at the end?`,
@@ -219,11 +219,11 @@ const whichTerm: Generator = {
     const jumpsQ = quantity("jumps", "jumps from the first term", position - 1, "item", "between");
     const placeQ = quantity("place", "the place of that term", position, "item", "asked");
     const story: Paragraph[] = {
-      seats: [para`At ${w.places[1]}, the front row has ${given(firstQ, `${first} seats`)}.`, para`Each row behind has ${given(stepQ, `${stepBy} more seats`)} than the row in front. ${c.friend.run} counted exactly ${given(targetQ, `${target} seats`)} in one row.`],
+      seats: [para`At ${w.places[1]}, the front row of the stepped seats has ${given(firstQ, `${first} seats`)}.`, para`Each row behind has ${given(stepQ, `${stepBy} more seats`)} than the row in front. ${c.friend.run} counted exactly ${given(targetQ, `${target} seats`)} in one row.`],
       snail: [para`A snail crawls up a wall ${w.at}, and after its first hour it is ${given(firstQ)} up.`, para`It climbs ${given(stepQ)} further each hour. Then it stops, exactly ${given(targetQ)} up, for a rest.`],
       cups: [para`One paper cup stands ${given(firstQ)} tall. Each extra cup stacked inside it adds only ${given(stepQ)}.`, para`${c.friend.run} builds a stack that is exactly ${given(targetQ)} tall.`],
-      countdown: [para`On day 1, the shelf ${w.at} holds ${given(firstQ, `${first} ${c.thing.plural}`)}.`, para`Every day after that there are ${given(stepQ, `${stepBy}`)} fewer. On one day, exactly ${given(targetQ, `${target}`)} are left.`],
-      wall: [para`${c.local.name}, ${c.local.role}, lays ${c.thing.plural} in rows ${w.at}. The first row has ${given(firstQ, `${first}`)}.`, para`Each row after that has ${given(stepQ, `${stepBy}`)} more, and one row has ${given(targetQ, `${target}`)}.`],
+      countdown: [para`On day 1, the cupboard ${w.at} holds ${given(firstQ, `${first} ${c.thing.plural}`)}.`, para`Every day after that there are ${given(stepQ, `${stepBy}`)} fewer. On one day, exactly ${given(targetQ, `${target}`)} are left.`],
+      wall: [para`${c.local.name}, ${c.local.role}, lays ${c.thing.plural} in rows on a patio ${w.at}. The first row has ${given(firstQ, `${first}`)}.`, para`Each row after that has ${given(stepQ, `${stepBy}`)} more, and one row has ${given(targetQ, `${target}`)}.`],
     }[frame as "seats"];
     const question = {
       seats: para`Which ${asked("row")} is that?`,
@@ -291,7 +291,7 @@ const missingTerm: Generator = {
     const readList = listRuns(listing);
     const story: Paragraph[] = {
       tickets: [para`A roll of cloakroom tickets ${w.at} is numbered in a pattern.`, para`The first five read ${readList}.`],
-      stones: [para`The stepping stones across the stream by ${w.places[1]} are painted with numbers in a pattern.`, para`Going across, they read ${readList}, but rain has washed one away.`],
+      stones: [para`The stepping stones along the path by ${w.places[1]} are painted with numbers in a pattern.`, para`Going across, they read ${readList}, but rain has washed one away.`],
       lockers: [para`${c.local.name}, ${c.local.role}, labels the lockers ${w.at} in a pattern.`, para`The first five read ${readList}.`],
       signposts: [para`Posts along the road to ${w.places[3]} are numbered in a pattern.`, para`The first five say ${readList}, with one smudged.`],
       pegs: [para`${c.friend.run} hangs a coat on a row of pegs numbered in a pattern.`, para`The first five pegs read ${readList}.`],

@@ -58,6 +58,13 @@ walk, the worked solutions and the levels from counting to Pythagoras, is there 
   and answer sounds, reduced motion, full keyboard play.
 - **A check script** that makes thousands of problems from every generator and solves each one a second time with an
   independent solver, so a problem that is not well posed cannot ship.
+- **High School and University** (prompt 15b): fourteen High School topics and seven University topics, from
+  simultaneous equations to fins and pipe flow, with graphs, vectors, circuits, force diagrams, heat gradients, flow
+  profiles, waves, probability trees and charts; worked solutions that show the algebra; standard form; a choice
+  line for questions that are a choice. Every one of these generators has an **oracle** that reaches its answer by a
+  different road (numerical integration, an ODE stepper, shooting, a finite-difference grid, a simulation), and an
+  independent reviewer read forty random problems before the owner did. The 1981 program stopped at
+  multiplication and division of whole numbers up to 443; nothing here replaces that mode.
 
 ## Left out
 

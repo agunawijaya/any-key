@@ -5,6 +5,7 @@ import { ShareText } from "@/components/kit/ShareText";
 import { useHydrated } from "@/components/kit/hooks";
 import { dailyStory, DAILY_LENGTH } from "@/lib/wombats/daily";
 import type { Progress } from "@/lib/wombats/progress";
+import { LEVEL_NAMES, readyLevels } from "@/lib/wombats/registry";
 import type { Level } from "@/lib/wombats/types";
 import { ObjectSprite } from "./art/objects";
 import styles from "./Menu.module.css";
@@ -17,14 +18,9 @@ import styles from "./Menu.module.css";
 
 type Props = { progress: Progress; onStart: (level: Level) => void; onBack: () => void };
 
-const LEVELS: { id: Level; name: string }[] = [
-  { id: "primary", name: "Primary" },
-  { id: "middle", name: "Middle School" },
-];
-
 export function DailyPage({ progress, onStart, onBack }: Props) {
   const hydrated = useHydrated();
-  const [level, setLevel] = useState<Level>(progress.settings.level === "middle" ? "middle" : "primary");
+  const [level, setLevel] = useState<Level>(progress.settings.level === "adaptive" ? "primary" : progress.settings.level);
   const today = hydrated ? dailyStory(level) : null;
   const done = today ? progress.daily[today.key]?.[level] : undefined;
   const days = Object.keys(progress.daily).length;
@@ -45,11 +41,11 @@ export function DailyPage({ progress, onStart, onBack }: Props) {
       <div className={styles.contents}>
         <fieldset className={styles.levels}>
           <legend>Level</legend>
-          {LEVELS.map((l) => (
-            <label key={l.id} className={styles.level} data-on={level === l.id}>
-              <input type="radio" name="wb-daily-level" checked={level === l.id} onChange={() => setLevel(l.id)} />
-              <strong>{l.name}</strong>
-              <span>{today && progress.daily[today.key]?.[l.id] ? "Played today" : `${DAILY_LENGTH} pages`}</span>
+          {readyLevels().map((l) => (
+            <label key={l} className={styles.level} data-on={level === l}>
+              <input type="radio" name="wb-daily-level" checked={level === l} onChange={() => setLevel(l)} />
+              <strong>{LEVEL_NAMES[l]}</strong>
+              <span>{today && progress.daily[today.key]?.[l] ? "Played today" : `${DAILY_LENGTH} pages`}</span>
             </label>
           ))}
         </fieldset>

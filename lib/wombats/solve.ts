@@ -70,7 +70,9 @@ function dedupe(values: number[]): number[] {
 /**
  * Solves a chain of equations from known values. `positive` lists unknowns
  * that must be above zero (a length, a count), which rules out the second
- * root of a square.
+ * root of a square. When no equation is left with a single unknown, a small
+ * block of two or three equations in as many unknowns (simultaneous
+ * equations) is solved together.
  */
 export function solveChain(equations: Equation[], known: Record<string, number>, positive: Set<string> = new Set()): Solution {
   const values = { ...known };
@@ -78,26 +80,118 @@ export function solveChain(equations: Equation[], known: Record<string, number>,
   let progress = true;
   const pending = [...equations];
   while (progress && pending.length) {
-    progress = false;
-    for (let i = 0; i < pending.length; i++) {
-      const eq = pending[i];
-      const unknown = eq.vars.filter((v) => !(v in values));
-      if (unknown.length !== 1) continue;
-      const name = unknown[0];
-      const [lo, hi] = searchRange(values);
-      const f = (x: number) => eq.residual({ ...values, [name]: x });
-      let found = roots(f, positive.has(name) ? 0 : lo, hi);
-      if (positive.has(name)) found = found.filter((x) => x > 0);
-      if (found.length === 0) continue;
-      if (found.length > 1) ambiguous.push(name);
-      values[name] = found[0];
-      pending.splice(i, 1);
-      progress = true;
-      break;
-    }
+    progress = solveOne(pending, values, positive, ambiguous) || solveBlock(pending, values, positive, ambiguous);
   }
   const unsolved = Array.from(new Set(equations.flatMap((e) => e.vars))).filter((v) => !(v in values));
   return { values, ambiguous, unsolved };
+}
+
+/** Solves the first equation with exactly one unknown; false if there is none. */
+function solveOne(pending: Equation[], values: Record<string, number>, positive: Set<string>, ambiguous: string[]): boolean {
+  for (let i = 0; i < pending.length; i++) {
+    const eq = pending[i];
+    const unknown = eq.vars.filter((v) => !(v in values));
+    if (unknown.length !== 1) continue;
+    const name = unknown[0];
+    const [lo, hi] = searchRange(values);
+    const f = (x: number) => eq.residual({ ...values, [name]: x });
+    let found = roots(f, positive.has(name) ? 0 : lo, hi);
+    if (positive.has(name)) found = found.filter((x) => x > 0);
+    if (found.length === 0) continue;
+    if (found.length > 1) ambiguous.push(name);
+    values[name] = found[0];
+    pending.splice(i, 1);
+    return true;
+  }
+  return false;
+}
+
+/** Every way of choosing `k` items from a list, in order. */
+function choose<T>(items: T[], k: number): T[][] {
+  if (k === 0) return [[]];
+  return items.flatMap((item, i) => choose(items.slice(i + 1), k - 1).map((rest) => [item, ...rest]));
+}
+
+/**
+ * Finds two or three pending equations that share exactly as many unknowns
+ * and solves them together by Newton's method from many starting points.
+ * Every distinct solution found is kept; more than one in range makes the
+ * problem ambiguous.
+ */
+function solveBlock(pending: Equation[], values: Record<string, number>, positive: Set<string>, ambiguous: string[]): boolean {
+  for (const k of [2, 3]) {
+    for (const block of choose(pending, k)) {
+      const names = Array.from(new Set(block.flatMap((e) => e.vars.filter((v) => !(v in values)))));
+      if (names.length !== k) continue;
+      const found = newtonSolutions(block, names, values).filter((x) => names.every((n, i) => !positive.has(n) || x[i] > 0));
+      if (!found.length) continue;
+      if (found.length > 1) ambiguous.push(...names);
+      names.forEach((n, i) => (values[n] = found[0][i]));
+      for (const eq of block) pending.splice(pending.indexOf(eq), 1);
+      return true;
+    }
+  }
+  return false;
+}
+
+/** The distinct solutions Newton's method reaches from a spread of starting points. */
+function newtonSolutions(block: Equation[], names: string[], values: Record<string, number>): number[][] {
+  const scale = Math.max(1, ...Object.values(values).map((v) => Math.abs(v)));
+  const residuals = (x: number[]) => {
+    const at = { ...values };
+    names.forEach((n, i) => (at[n] = x[i]));
+    return block.map((e) => e.residual(at));
+  };
+  const out: number[][] = [];
+  // Starting points on an asinh scale from far negative to far positive, deterministic.
+  const STARTS = 48;
+  for (let s = 0; s < STARTS; s++) {
+    const start = names.map((_, i) => Math.sinh(Math.asinh(scale * 100) * (((s * (i + 3) * 7919) % STARTS) / (STARTS - 1) * 2 - 1)));
+    const x = newton(residuals, start, scale);
+    if (x && !out.some((y) => y.every((v, i) => Math.abs(v - x[i]) <= 1e-6 * Math.max(1, Math.abs(v))))) out.push(x);
+  }
+  return out;
+}
+
+function newton(f: (x: number[]) => number[], start: number[], scale: number): number[] | null {
+  let x = [...start];
+  for (let iter = 0; iter < 200; iter++) {
+    const r = f(x);
+    if (r.some((v) => !Number.isFinite(v))) return null;
+    const jac = x.map((xi, j) => {
+      const h = 1e-7 * Math.max(1, Math.abs(xi));
+      const moved = [...x];
+      moved[j] += h;
+      return f(moved).map((v, i) => (v - r[i]) / h);
+    });
+    // jac[j][i] = ∂r_i/∂x_j; solve J·d = −r.
+    const delta = solveLinear(x.map((_, i) => x.map((__, j) => jac[j][i])), r.map((v) => -v));
+    if (!delta) return null;
+    x = x.map((v, i) => v + delta[i]);
+    if (delta.every((d, i) => Math.abs(d) <= 1e-12 * Math.max(1, Math.abs(x[i])))) {
+      const size = Math.max(...f(x).map(Math.abs));
+      return size <= 1e-6 * scale ? x : null;
+    }
+  }
+  return null;
+}
+
+/** Gaussian elimination with partial pivoting; null for a singular matrix. */
+function solveLinear(a: number[][], b: number[]): number[] | null {
+  const n = b.length;
+  const m = a.map((row, i) => [...row, b[i]]);
+  for (let col = 0; col < n; col++) {
+    let pivot = col;
+    for (let row = col + 1; row < n; row++) if (Math.abs(m[row][col]) > Math.abs(m[pivot][col])) pivot = row;
+    if (Math.abs(m[pivot][col]) < 1e-300) return null;
+    [m[col], m[pivot]] = [m[pivot], m[col]];
+    for (let row = 0; row < n; row++) {
+      if (row === col) continue;
+      const factor = m[row][col] / m[col][col];
+      for (let k = col; k <= n; k++) m[row][k] -= factor * m[col][k];
+    }
+  }
+  return m.map((row, i) => row[n] / row[i]);
 }
 
 /** The problem's own givens, solved for what it asks, without its arithmetic. */
