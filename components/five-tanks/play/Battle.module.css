@@ -1,0 +1,249 @@
+.screen {
+  position: absolute;
+  inset: 0;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+/* The panels sit over the board's corners; only they take the pointer. */
+.hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  grid-template-rows: var(--ft-hud-top, 86px) 1fr var(--ft-hud-bottom, 40px);
+  padding: 0 clamp(16px, 2vw, 32px);
+  column-gap: 10px;
+}
+
+.side {
+  margin: 0;
+  justify-self: start;
+  align-self: center;
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 14px;
+  row-gap: 2px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--ft-glass);
+  border: 1px solid var(--ft-line);
+  box-shadow: var(--ft-shadow);
+  backdrop-filter: blur(8px);
+  color: var(--ft-ink);
+  min-width: 190px;
+}
+
+.side[data-side="1"] {
+  grid-column: 3;
+  justify-self: end;
+  text-align: right;
+  --pip: var(--ft-rust);
+}
+
+.side[data-side="0"] {
+  --pip: var(--ft-olive);
+}
+
+.side .keys {
+  grid-column: 1 / -1;
+}
+
+.who {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.side[data-side="1"] .who {
+  flex-direction: row-reverse;
+}
+
+.who strong {
+  font-size: 15px;
+}
+
+.who span:last-child {
+  color: var(--ft-ink-2);
+}
+
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--pip);
+}
+
+.pips {
+  margin: 0;
+  display: flex;
+  gap: 6px;
+}
+
+.side[data-side="1"] .pips {
+  justify-content: flex-end;
+}
+
+.pip {
+  width: 30px;
+  height: 21px;
+  fill: var(--pip);
+  stroke: none;
+  transition: opacity 0.3s;
+}
+
+.pip[data-lost="true"] {
+  fill: none;
+  stroke: var(--ft-ink-3);
+  stroke-width: 1.2;
+  opacity: 0.7;
+}
+
+.keys {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ft-ink-2);
+}
+
+.label {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: var(--ft-glass);
+  border: 1px solid var(--ft-line);
+  box-shadow: var(--ft-shadow);
+  backdrop-filter: blur(8px);
+  color: var(--ft-ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.callout {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  place-self: center;
+  margin: 0;
+  padding: 14px 30px;
+  border-radius: 999px;
+  background: rgb(20 16 10 / 0.82);
+  color: #ffe08a;
+  font: 800 clamp(26px, 3.4vw, 40px) / 1 var(--font-display), system-ui, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  animation: roll 1.5s ease-out both;
+}
+
+@keyframes roll {
+  0% {
+    transform: scale(0.85);
+    opacity: 0;
+  }
+  15% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .callout {
+    animation: none;
+  }
+}
+
+.goal {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  justify-self: center;
+  align-self: center;
+  margin: 0;
+  max-width: min(760px, 100%);
+  padding: 5px 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 12px;
+  background: var(--ft-glass);
+  border: 1px solid var(--ft-line);
+  color: var(--ft-ink-2);
+  font-size: 13px;
+  backdrop-filter: blur(8px);
+}
+
+/* ---------- Touch ---------- */
+
+.touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .touch {
+    position: absolute;
+    inset: auto 0 0 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 0 28px 28px;
+    z-index: 3;
+    pointer-events: none;
+  }
+}
+
+.stick {
+  pointer-events: auto;
+  position: relative;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: rgb(20 16 10 / 0.35);
+  border: 2px solid rgb(255 255 255 / 0.35);
+  touch-action: none;
+}
+
+.knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.75);
+}
+
+.fireButton {
+  pointer-events: auto;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--ft-accent);
+  color: var(--ft-on-accent);
+  font: 800 18px / 1 var(--font-display), system-ui, sans-serif;
+  touch-action: none;
+}
+
+.side[data-side="1"] .pips {
+  order: -1;
+}

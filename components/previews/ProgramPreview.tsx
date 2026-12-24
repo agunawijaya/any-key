@@ -1,6 +1,7 @@
 import { gameById } from "@/lib/catalog";
 import { ComingSoonPreview } from "./ComingSoonPreview";
 import { DartDarePreview } from "./DartDarePreview";
+import { FiveTanksPreview } from "./FiveTanksPreview";
 import { FlipwirePreview } from "./FlipwirePreview";
 import { GreatRemainderPreview } from "./GreatRemainderPreview";
 import { HoldTheHillPreview } from "./HoldTheHillPreview";
@@ -49,6 +50,8 @@ export function ProgramPreview({ id }: { id: string }) {
       return <HoldTheHillPreview />;
     case "wombats":
       return <WombatsPreview />;
+    case "five-tanks":
+      return <FiveTanksPreview />;
     default: {
       const game = gameById(id);
       return game ? <ComingSoonPreview game={game} /> : null;

@@ -20,6 +20,7 @@ This file is excluded from formatters (`.prettierignore`) so parallel sessions d
 | The Great Remainder | `great-remainder` | Playable | 6 of 6 | 19 (9 common, 9 rare, 1 legendary; 3 secret) | Daily Riddle, numbered from 2026-12-07 | 05c great-remainder acts (2026-12-08) |
 | Hold the Hill | `hold-the-hill` | Playable | 6 of 6 | 12 (5 common, 6 rare, 1 legendary; 2 secret) | Daily Hill, numbered from 2026-12-21 | 14 hold-the-hill (2026-12-21) |
 | Wombats & Other Problems | `wombats` | Playable (Primary, Middle School, High School, University) | 6 of 6 | 15 (7 common, 6 rare, 2 legendary; 2 secret) | Daily Story, per level, numbered from 2026-12-22 | 15 wombats (2026-12-22), 15b High School and University (2026-12-24) |
+| Five Tanks | `five-tanks` | Playable | 6 of 6 | 12 (5 common, 6 rare, 1 legendary; 3 secret) | Daily Battle, numbered from 2026-12-25 | Built in the cloud (2026-12-25) from the approved mock-up |
 
 ## Polish candidates
 
@@ -234,6 +235,18 @@ prompts. Items it did fix are not listed.
   watercolour), the candidate-set solver pattern, `typing.ts` (typing a grid square by its numbers), a 1970s
   terminal state machine with Microsoft BASIC's `RND` and `INPUT` (`msbasic.ts`; Over / Short has its own copy),
   and a medal note for par-based results.
+
+### Five Tanks
+
+- Built in one cloud session from the approved mock-up, without a numbered prompt; the balance numbers are in
+  `docs/five-tanks/NOTES.md`.
+- The Aggressive Commander is the strongest of the three against a passive stand-in; the Campaign places it
+  accordingly. Worth a human playtest of fields 2 and 5.
+- The original mode keeps its two quirks (shared last direction, the freeze), as the approved mock-up said; the
+  modern modes drop both.
+- Kit candidates: the CGA text renderer (`components/five-tanks/original/textMode.ts`), the tilt-shift pass and the
+  night light cut-out in `components/five-tanks/scene/painter.ts`, and the fixed-tick input reader for two players
+  and gamepads (`components/five-tanks/play/controls.ts`).
 
 ### Hold the Hill
 

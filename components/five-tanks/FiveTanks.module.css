@@ -1,0 +1,56 @@
+/*
+ * Five Tanks' panels. By day they are cream card on the sunny table, with
+ * olive for action; by night smoked glass under the lamp, the olive brighter.
+ */
+
+.app {
+  --ft-bg: #6f533b;
+  --ft-glass: rgb(252 246 230 / 0.88);
+  --ft-glass-strong: rgb(253 249 238 / 0.96);
+  --ft-ink: #2a2418;
+  --ft-ink-2: #5b4f3a;
+  --ft-ink-3: #7d6f57;
+  --ft-line: rgb(60 44 20 / 0.16);
+  --ft-line-strong: rgb(60 44 20 / 0.34);
+  --ft-accent: #55702d;
+  --ft-on-accent: #fbfdf2;
+  --ft-olive: #6c7d34;
+  --ft-rust: #ae5730;
+  --ft-shadow: 0 18px 44px -26px rgb(40 24 8 / 0.65), 0 1px 0 rgb(255 255 255 / 0.6) inset;
+  --accent: #7c8f2c;
+  min-height: 100dvh;
+  background: var(--ft-bg);
+  color: var(--ft-ink);
+}
+
+:root[data-theme="dark"] .app {
+  --ft-bg: #15131c;
+  --ft-glass: rgb(16 18 30 / 0.82);
+  --ft-glass-strong: rgb(20 22 36 / 0.95);
+  --ft-ink: #efeadb;
+  --ft-ink-2: #c6bfaa;
+  --ft-ink-3: #9d9682;
+  --ft-line: rgb(240 230 200 / 0.14);
+  --ft-line-strong: rgb(240 230 200 / 0.3);
+  --ft-accent: #a8cc6e;
+  --ft-on-accent: #16200a;
+  --ft-olive: #a3b964;
+  --ft-rust: #e08a5c;
+  --ft-shadow: 0 22px 54px -28px rgb(0 0 0 / 0.9), 0 1px 0 rgb(255 255 255 / 0.05) inset;
+}
+
+.main {
+  position: relative;
+  height: calc(100dvh - var(--shell-bar-h, 72px));
+  min-height: 520px;
+  overflow: hidden;
+  background: var(--ft-bg);
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}

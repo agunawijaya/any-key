@@ -1,0 +1,87 @@
+/*
+ * The PC on the desk: a monitor's bezel round the 80-column picture,
+ * stretched to the 4:3 tube it was drawn for, with faint scan lines and a
+ * little phosphor glow. By day the room is lit and the plastic is putty; by
+ * night the screen is the only light.
+ */
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 14px;
+  padding: 16px;
+  background: radial-gradient(120% 90% at 50% 40%, #d9ccb1, #a5937a);
+}
+
+:root[data-theme="dark"] .screen {
+  background: radial-gradient(90% 80% at 50% 45%, #1b1d27, #05060a);
+}
+
+.monitor {
+  position: relative;
+  width: min(92vw, calc((100dvh - var(--shell-bar-h, 72px) - 120px) * 4 / 3), 1180px);
+  aspect-ratio: 4 / 3;
+  padding: 3.2%;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #e7decb, #c6baa1);
+  box-shadow:
+    0 30px 60px -30px rgb(40 30 10 / 0.6),
+    inset 0 2px 0 rgb(255 255 255 / 0.7),
+    inset 0 -3px 0 rgb(0 0 0 / 0.12);
+}
+
+:root[data-theme="dark"] .monitor {
+  background: linear-gradient(160deg, #3a3a3e, #222225);
+  box-shadow:
+    0 0 90px -10px rgb(200 200 200 / 0.14),
+    inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+.tube {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.text {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px / 18px;
+  background: #000;
+  filter: drop-shadow(0 0 2px rgb(220 220 220 / 0.35));
+}
+
+.tube::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 14px / 18px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.2) 0 1px, transparent 1px 3px),
+    radial-gradient(120% 120% at 50% 50%, transparent 60%, rgb(0 0 0 / 0.5));
+}
+
+.help {
+  margin: 0;
+  max-width: 76ch;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #3b2f22;
+}
+
+:root[data-theme="dark"] .help {
+  color: #c9c4b4;
+}
+
+.help kbd {
+  font: 600 12px / 1 var(--font-geist-mono), ui-monospace, monospace;
+  padding: 2px 5px;
+  border-radius: 4px;
+  border: 1px solid currentColor;
+}

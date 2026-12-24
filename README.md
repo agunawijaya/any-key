@@ -65,6 +65,7 @@ Every game works the same way (`docs/NAVIGATION.md`):
 | **The Great Remainder** (`/great-remainder`) | `NICOMA.BAS` (Nicoma) and `CHIEF.BAS` (Act 3's arithmetic), Creative Computing, 1978 | Playable |
 | **Mugwump & Co.** (`/mugwump-co`) | `MUGWUMP.BAS` (Mugwump), Bob Albrecht / People's Computer Company, 1973, with Hurkle and Snark | Playable |
 | **Hold the Hill** (`/hold-the-hill`) | `ARTILL.BAS` (Artillery), Joe Lipska / Portland IBM PC Club, 1982 | Playable |
+| **Five Tanks** (`/five-tanks`) | `2077-A.BAS` (Tank), Danny Y. and Julian M. / International PC Owners, c. 1983 | Playable |
 
 ### Bop Box
 
@@ -232,6 +233,17 @@ the Long War through three seasons with every loss carried; take the Daily Hill;
 whose arithmetic matches a PC-BASIC run of the program on all 1,579 recorded shots. The docs are in
 `docs/hold-the-hill/`.
 
+### Five Tanks
+
+Two tank commanders share a keyboard and a model battlefield on a wooden table: sand, grass, brick walls that crack
+and fall, bushes to lurk in, ponds the shells fly over, the board's far and near edges soft like a photograph of a
+model, and by night only the headlamps and the burning wrecks to see by. Five tanks a side; drive in eight
+directions, fire down the line, and bank a shell off the brick when the straight shot is covered. Classic on the open
+Flats, Arena on any of thirteen fields, a Campaign of twelve against the Cautious, Aggressive and Cunning
+Commanders (who see only what they could see and forget what they lose sight of), a Daily Battle, and the original
+80-column screen with its shared last direction and the freeze while a shot flies. The docs are in
+`docs/five-tanks/`.
+
 ## Project layout
 
 ```
@@ -266,6 +278,8 @@ lib/dart-dare/       Dart Dare: the 1978 odds, the meter's timing model, rules, 
 components/dart-dare/ Dart Dare menu, setup, the throw screen and its director, the 3D booth scene, the venues, sound, 1978 terminal
 lib/hold-the-hill/   Hold the Hill: the 1982 arithmetic, field, flight and battle, the commanders, series, Long War, Daily Hill, awards, progress
 components/hold-the-hill/ Hold the Hill menu and modes, the battle screen, camera and director, the cut-away diorama and its companies, sound, the 1982 screen
+lib/five-tanks/      Five Tanks: the fields, the battle engine, sight and roads, the commanders, the original's rules, modes, awards, progress
+components/five-tanks/ Five Tanks menu and modes, the battle screen and controls, the model battlefield painter, sound, the original's text screen
 docs/ARCHITECTURE.md How the app is built, and the folder map of every game
 docs/NAVIGATION.md   The navigation standard
 docs/adr/            Architecture decisions

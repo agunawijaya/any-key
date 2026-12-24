@@ -1010,6 +1010,29 @@ const SCREENS: Screen[] = [
   { name: "great-remainder-1089-reveal", path: "/great-remainder", go: nineInTheMiddle },
   { name: "great-remainder-doomsday", path: "/great-remainder", go: calendarAnswered },
   { name: "great-remainder-doomsday-reveal", path: "/great-remainder", go: calendarYearRing },
+  { name: "five-tanks-menu", path: "/five-tanks", go: (page) => page.waitForTimeout(2500) },
+  {
+    name: "five-tanks-arena",
+    path: "/five-tanks",
+    go: async (page) => {
+      await page.getByRole("button", { name: /^Arena/ }).click();
+      await page.getByRole("button", { name: /The Brickyard/ }).first().click();
+      await page.getByRole("button", { name: "Roll out" }).click();
+      await page.waitForTimeout(7000);
+    },
+  },
+  { name: "five-tanks-campaign", path: "/five-tanks", go: (page) => page.getByRole("button", { name: /^Campaign/ }).click() },
+  {
+    name: "five-tanks-original",
+    path: "/five-tanks",
+    go: async (page) => {
+      await page.getByRole("button", { name: /^The original/ }).click();
+      await page.keyboard.press("q");
+      await page.keyboard.press("q");
+      for (const key of ["d", "d", "d", "x", "x", "d", "s"]) await page.keyboard.press(key);
+      await page.waitForTimeout(300);
+    },
+  },
 ];
 
 /** Flipwire: open a mode from the game menu and press a few levers. */
