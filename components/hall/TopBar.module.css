@@ -60,7 +60,7 @@
 .switch {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   padding: 4px;
   border-radius: 999px;
   background: var(--surface);
@@ -102,18 +102,23 @@
   top: 4px;
   bottom: 4px;
   left: 4px;
-  width: calc((100% - 8px) / 2);
+  width: calc((100% - 8px) / 3);
   border-radius: 999px;
   background: var(--ink);
   transition: transform 380ms cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
-:global(:root[data-hall="device"]) .thumb {
+:global(:root[data-hall="keyboard"]) .thumb {
   transform: translateX(100%);
+}
+
+:global(:root[data-hall="device"]) .thumb {
+  transform: translateX(200%);
 }
 
 :global(:root:not([data-hall])) .switch [data-option="wall"],
 :global(:root[data-hall="wall"]) .switch [data-option="wall"],
+:global(:root[data-hall="keyboard"]) .switch [data-option="keyboard"],
 :global(:root[data-hall="device"]) .switch [data-option="device"] {
   color: var(--bg);
 }
@@ -155,5 +160,22 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+}
+
+/* Three styles, the Keyring and two buttons on a phone: everything moves a little closer. */
+@media (max-width: 440px) {
+  .bar {
+    gap: 6px;
+    padding-inline: 12px;
+  }
+
+  .switch button {
+    height: 34px;
+    padding: 0 7px;
+  }
+
+  .logo {
+    font-size: 18px;
   }
 }

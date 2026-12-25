@@ -26,7 +26,7 @@ Decisions behind these choices are in `docs/adr/`.
 
 | Route | Page | What it is |
 |---|---|---|
-| `/` | `app/page.tsx` | The Hall: two styles (Wall, Device), the Today strip, the top bar |
+| `/` | `app/page.tsx` | The Hall: three styles (Wall, Keyboard, Device), the Today strip, the top bar |
 | `/keyring` | `app/keyring/page.tsx` | The Keyring: the ring of earned keycaps, level, streak, settings, Forget my data |
 | `/music` | `app/music/page.tsx` | Bop Box |
 | `/stickler` | `app/stickler/page.tsx` | Stickler |
@@ -69,6 +69,7 @@ flowchart TD
 | `lib/<game>/` | A game's engine: rules, AI, daily generation, scoring, its manifest and its progress store. Pure TypeScript wherever it can be. | `lib/kit/` |
 | `components/<game>/` | A game's screens and drawing | its own `lib/<game>/`, the kit |
 | `components/hall/`, `components/previews/` | The Hall and the small animated previews on its cards | the catalog, the kit |
+| `components/hall/keyboard/` | The 3D behind the Keyboard view, loaded only when it is on. `layout.ts`: which key each game has. `board.ts`: caps, case, day and night. `scene.ts`: desk, light, camera, pointer, frame loop. `sculpt.ts`: the modelling tools. `dioramas/`: one file per game |
 | `components/keyring/` | The Keyring page | the catalog, the kit |
 | `app/` | Routes, the root layout, global CSS | everything |
 
@@ -301,7 +302,7 @@ The rest of the tree:
 | Folder | What lives there |
 |---|---|
 | `lib/kit/`, `components/kit/` | The kit |
-| `components/hall/` | The Hall: `TopBar`, `WallView`, `DeviceView`, `Tile`, `Footer`, `AnyKeyToy` |
+| `components/hall/` | The Hall: `TopBar`, `WallView`, `KeyboardView`, `DeviceView`, `Tile`, `Footer`, `AnyKeyToy` |
 | `components/keyring/` | The Keyring page: `Ring` and its physics, `LevelPanel`, `KeycapGrid`, `KeyringSettings` |
 | `lib/catalog.ts` | The list of manifests, in Hall order |
 | `lib/docs.ts` | Reads a game's six docs for its Story tab |
@@ -318,6 +319,7 @@ The rest of the tree:
 3. Build the screens in `components/<id>/` inside `GameShell`; report rounds with `usePlayScreen`; finish rounds on
    `Results`; keep progress with `createStore` and `createProgress`; unlock achievements through the bridge.
 4. Add `app/<id>/page.tsx` that passes `loadProgramDocs("<id>")` to the game.
-5. Write the six docs from `docs/templates/`, add a preview, add the game's screens to `tests/shots/shots.spec.ts`,
+5. Give it a free key in `components/hall/keyboard/layout.ts` and a diorama in `dioramas/` (a unit test checks both).
+6. Write the six docs from `docs/templates/`, add a preview, add the game's screens to `tests/shots/shots.spec.ts`,
    and set `status: "playable"`.
-6. Add the game's row to `docs/PROGRESS.md`.
+7. Add the game's row to `docs/PROGRESS.md`.

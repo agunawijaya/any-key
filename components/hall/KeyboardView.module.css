@@ -1,0 +1,368 @@
+/*
+ * The Keyboard view: the 3D desk fills what is left of the first screen under
+ * the top bar and the Today strip, the words float over it, and the list of
+ * keys closes the bottom edge.
+ */
+
+.view {
+  position: relative;
+}
+
+:global([data-view="keyboard"]).view:not([hidden]) {
+  height: calc(100dvh - var(--header-h) - var(--today-h));
+  min-height: 560px;
+}
+
+.stage {
+  position: absolute;
+  inset: 0 0 var(--index-h) 0;
+  overflow: hidden;
+  background: #d9b88c;
+}
+
+.view {
+  --index-h: 96px;
+  --on-desk: #2a1a0d;
+  --on-desk-2: #4c3320;
+}
+
+:global(:root[data-theme="dark"]) .view {
+  --on-desk: var(--ink);
+  --on-desk-2: var(--ink-2);
+}
+
+:global(:root[data-theme="dark"]) .stage {
+  background: #0a0811;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: manipulation;
+}
+
+/* Looking closely softens everything away from the middle, as a macro lens does. */
+.lens {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  backdrop-filter: blur(7px);
+  mask: radial-gradient(46% 62% at 64% 52%, transparent 62%, #000 100%);
+  transition: opacity 700ms;
+}
+
+.view[data-close] .lens {
+  opacity: 1;
+}
+
+.hello {
+  position: absolute;
+  left: clamp(16px, 3vw, 40px);
+  top: 26px;
+  pointer-events: none;
+  transition:
+    opacity 350ms,
+    translate 500ms;
+}
+
+.view[data-close] .hello {
+  opacity: 0;
+  translate: -30px 0;
+}
+
+.headline {
+  margin: 0;
+  color: var(--on-desk);
+  font: 800 clamp(38px, 5vw, 76px) / 0.95 var(--font-display);
+  letter-spacing: -0.045em;
+}
+
+.lede {
+  max-width: 36ch;
+  margin: 12px 0 0;
+  color: var(--on-desk-2);
+  font: 500 17px/1.5 var(--font-sans);
+}
+
+/* ---------- The card ---------- */
+
+.card {
+  position: absolute;
+  left: clamp(16px, 3vw, 40px);
+  top: 50%;
+  width: min(400px, calc(100% - 32px));
+  padding: 26px;
+  border-radius: 26px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.55);
+  opacity: 0;
+  translate: -40px -50%;
+  pointer-events: none;
+  transition:
+    opacity 350ms,
+    translate 600ms cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.view[data-close] .card {
+  opacity: 1;
+  translate: 0 -50%;
+  pointer-events: auto;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--ink-2);
+  font: 600 14px/1.3 var(--font-sans);
+}
+
+.hint {
+  margin-left: auto;
+  font-weight: 400;
+  font-size: 13px;
+}
+
+.cap {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: var(--accent);
+  color: #fff;
+  font: 800 24px/1 var(--font-display);
+  box-shadow: inset 0 -5px 0 rgb(0 0 0 / 0.28);
+}
+
+.title {
+  margin: 18px 0 0;
+  font: 800 clamp(32px, 3.2vw, 44px) / 1 var(--font-display);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.tagline {
+  margin: 12px 0 0;
+  color: var(--ink-2);
+  font: 400 17px/1.5 var(--font-sans);
+}
+
+.stats {
+  display: flex;
+  gap: 24px;
+  margin: 20px 0 0;
+}
+
+.stats div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+}
+
+.stats dd {
+  margin: 0;
+  font: 800 26px/1.1 var(--font-display);
+}
+
+.stats dt {
+  color: var(--ink-2);
+  font: 400 13px/1.35 var(--font-sans);
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.play,
+.button {
+  display: inline-flex;
+  align-items: center;
+  height: 50px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: none;
+  color: var(--ink);
+  font: 600 16px/1 var(--font-sans);
+  text-decoration: none;
+}
+
+.play {
+  border-color: transparent;
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+.button:hover {
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+.source {
+  margin: 18px 0 0;
+  color: var(--ink-2);
+  font: 400 13px/1.4 var(--font-sans);
+}
+
+/* ---------- The list of keys ---------- */
+
+.index {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: grid;
+  grid-template-columns: repeat(8, auto);
+  justify-content: space-between;
+  align-content: center;
+  gap: 4px 10px;
+  height: var(--index-h);
+  margin: 0;
+  padding: 0 clamp(16px, 3vw, 40px);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+  list-style: none;
+}
+
+.index button,
+.index a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 8px 0 0;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink);
+  font: 500 14px/1 var(--font-sans);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.index kbd {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #fff;
+  font: 700 15px/1 var(--font-display);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.28);
+}
+
+.index button:hover,
+.index a:hover,
+.index [aria-current] {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.name {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  margin: -44px 0 0 12px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+  font: 600 14px/1.2 var(--font-sans);
+  pointer-events: none;
+}
+
+.name[hidden] {
+  display: none;
+}
+
+/* How far the dioramas have got, along the top edge. */
+.setting {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 4px;
+  transition: opacity 500ms;
+}
+
+.setting span {
+  display: block;
+  height: 100%;
+  background: var(--on-desk);
+  transform-origin: left;
+  transition: scale 200ms;
+}
+
+.setting[data-done] {
+  opacity: 0;
+}
+
+@media (max-width: 1240px) {
+  .view {
+    --index-h: 168px;
+  }
+
+  .index {
+    grid-template-columns: repeat(4, auto);
+  }
+}
+
+@media (max-width: 760px) {
+  .view {
+    --index-h: 304px;
+  }
+
+  :global([data-view="keyboard"]).view:not([hidden]) {
+    height: auto;
+    min-height: 0;
+  }
+
+  .stage {
+    position: relative;
+    inset: auto;
+    height: min(62dvh, 540px);
+  }
+
+  .index {
+    position: relative;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .index button,
+  .index a {
+    text-align: left;
+    line-height: 1.15;
+    white-space: normal;
+  }
+
+  .hint,
+  .stats,
+  .source {
+    display: none;
+  }
+
+  .card {
+    left: 16px;
+    top: auto;
+    bottom: 16px;
+    padding: 20px;
+    translate: 0 40px;
+  }
+
+  .view[data-close] .card {
+    translate: 0 0;
+  }
+
+  .lens {
+    mask: radial-gradient(80% 40% at 50% 34%, transparent 60%, #000);
+  }
+}

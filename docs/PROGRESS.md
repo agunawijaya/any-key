@@ -34,7 +34,6 @@ prompts. Items it did fix are not listed.
 - Device at 1280×720: the cartridge shelf starts below the fold (its label shows; the cartridges don't).
 - Keyring with 20 or more keycaps: the caps bunch at the bottom of the ring and overlap; the spread could grow with
   the count.
-- Today strip: with more than four dailies it wraps to two rows.
 - The shortcuts sheet lists only the keys a game passes in; Stickler, Outta Here and Don't Crater leave out some of
   theirs (see below).
 - Games with their own CSS motion rules (Stickler) follow only the system setting; the kit's `data-motion` attribute

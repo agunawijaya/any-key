@@ -15,7 +15,8 @@ const dailyGames = games.filter((game) => isPlayable(game) && game.daily);
 /**
  * Today's dailies across the collection, done or waiting, and the week's
  * streak as a row of seven small keys. Dates are the player's own, so the
- * strip only fills in once the page runs in the browser.
+ * strip only fills in once the page runs in the browser. `compact` keeps it
+ * to one line: emblems only, each game's name shown when pointed at.
  */
 export function TodayStrip({ className = "", compact = false }: { className?: string; compact?: boolean }) {
   const keyring = useKeyring();
@@ -41,8 +42,9 @@ export function TodayStrip({ className = "", compact = false }: { className?: st
                 <svg className={styles.emblem} viewBox="0 0 24 24" aria-hidden>
                   <path d={game.emblem} />
                 </svg>
-                <span className={styles.gameTitle}>{game.title}</span>
-                <span className={styles.state}>
+                <span className={styles.about}>
+                  <span className={styles.gameTitle}>{game.title}</span>
+                  <span className={styles.state}>
                   {finished ? (
                     <>
                       <svg viewBox="0 0 16 16" aria-hidden className={styles.tick}>
@@ -55,6 +57,7 @@ export function TodayStrip({ className = "", compact = false }: { className?: st
                   ) : (
                     "daily"
                   )}
+                  </span>
                 </span>
               </Link>
             </li>

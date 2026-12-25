@@ -9,19 +9,20 @@ the original worked, what we changed, how we rebuilt it, and the lab notes.
 
 ## The Hall
 
-The home page is the Hall, where you pick a program. It comes in two styles, and visitors can
+The home page is the Hall, where you pick a program. It comes in three styles, and visitors can
 switch between them at any time (the choice is remembered):
 
 | Style | Idea |
 | --- | --- |
 | **Wall** | A bento wall of bold tiles with a live preview on each program card |
+| **Keyboard** | A mechanical keyboard on an oak desk, with a small living world on top of every key that has a game. Press the letter to fly in, Enter to play |
 | **Device** | A chunky handheld player: program cartridges, a rotary knob, a tiny screen |
 
 Every page supports light and dark themes, works with keyboard and touch, and calms its motion
 when the system asks for reduced motion. Press any letter key on the Hall and see what happens.
 
-The Today strip under the Hall's top bar shows each game's daily and whether you have played it
-today.
+The Today strip under the Hall's top bar is one line of emblems, one for each game with a daily,
+ticked once you have played it today.
 
 ## The Keyring
 

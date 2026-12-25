@@ -29,7 +29,7 @@ test("the Hall shows the Keyring button, today's dailies and the newest game, in
   await page.goto("/");
   await expect(page.getByRole("link", { name: /Keyring/ })).toBeVisible();
   await expect(page.getByRole("region", { name: "Today's dailies" })).toBeVisible();
-  for (const style of ["Wall", "Device"]) {
+  for (const style of ["Wall", "Keyboard", "Device"]) {
     await page.getByRole("button", { name: style, exact: true }).click();
     const view = page.locator(`[data-view="${style.toLowerCase()}"]`);
     await expect(view.getByText("Same Trick Twice").first()).toBeVisible();

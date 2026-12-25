@@ -6,7 +6,7 @@ import { HALL_STYLES, setPrefs, type HallStyle } from "@/lib/kit/appearance";
 import { BarTools } from "@/components/kit/BarTools";
 import styles from "./TopBar.module.css";
 
-const HALL_LABELS: Record<HallStyle, string> = { wall: "Wall", device: "Device" };
+const HALL_LABELS: Record<HallStyle, string> = { wall: "Wall", keyboard: "Keyboard", device: "Device" };
 
 export function TopBar() {
   const prefs = usePrefs();
@@ -49,6 +49,14 @@ function HallIcon({ style }: { style: HallStyle }) {
         <rect x="13" y="2" width="5" height="5" rx="1.8" />
         <rect x="13" y="9" width="5" height="9" rx="1.8" />
         <rect x="2" y="13" width="9" height="5" rx="1.8" />
+      </svg>
+    );
+  }
+  if (style === "keyboard") {
+    return (
+      <svg viewBox="0 0 20 20" aria-hidden>
+        <rect x="1.8" y="4.5" width="16.4" height="11" rx="2.6" fill="none" />
+        <path d="M5 8h1.4M8.6 8H10M12.2 8h2.8M5 12h1.2M8.4 12h6.6" fill="none" strokeLinecap="round" />
       </svg>
     );
   }

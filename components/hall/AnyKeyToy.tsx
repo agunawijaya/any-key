@@ -32,7 +32,8 @@ export function AnyKeyToy() {
       if (getPrefs().sound) pluck(noteForKey(key));
 
       const host = layer.current;
-      if (!host || prefersReducedMotion()) return;
+      // On the Keyboard view the key itself goes down; no need for another.
+      if (!host || prefersReducedMotion() || getPrefs().hall === "keyboard") return;
       while (host.childElementCount > MAX_KEYCAPS * 7) host.firstElementChild?.remove();
 
       const x = 8 + Math.random() * 84;
