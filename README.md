@@ -9,13 +9,12 @@ the original worked, what we changed, how we rebuilt it, and the lab notes.
 
 ## The Hall
 
-The home page is the Hall, where you pick a program. It comes in three styles, and visitors can
+The home page is the Hall, where you pick a program. It comes in two styles, and visitors can
 switch between them at any time (the choice is remembered):
 
 | Style | Idea |
 | --- | --- |
 | **Wall** | A bento wall of bold tiles with a live preview on each program card |
-| **Orbit** | Each program is a planet you can spin; its tracks or levels are the moons |
 | **Device** | A chunky handheld player: program cartridges, a rotary knob, a tiny screen |
 
 Every page supports light and dark themes, works with keyboard and touch, and calms its motion

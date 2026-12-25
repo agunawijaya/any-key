@@ -6,7 +6,7 @@ import { HALL_STYLES, setPrefs, type HallStyle } from "@/lib/kit/appearance";
 import { BarTools } from "@/components/kit/BarTools";
 import styles from "./TopBar.module.css";
 
-const HALL_LABELS: Record<HallStyle, string> = { wall: "Wall", orbit: "Orbit", device: "Device", book: "Book" };
+const HALL_LABELS: Record<HallStyle, string> = { wall: "Wall", device: "Device" };
 
 export function TopBar() {
   const prefs = usePrefs();
@@ -52,28 +52,11 @@ function HallIcon({ style }: { style: HallStyle }) {
       </svg>
     );
   }
-  if (style === "orbit") {
-    return (
-      <svg viewBox="0 0 20 20" aria-hidden>
-        <circle cx="10" cy="10" r="4.5" />
-        <ellipse cx="10" cy="10" rx="8.5" ry="3.2" transform="rotate(-18 10 10)" fill="none" />
-      </svg>
-    );
-  }
-  if (style === "device") {
-    return (
-      <svg viewBox="0 0 20 20" aria-hidden>
-        <rect x="2" y="4" width="16" height="12" rx="3" fill="none" />
-        <rect x="4.5" y="6.5" width="6.5" height="7" rx="1.2" />
-        <circle cx="14.5" cy="10" r="1.8" />
-      </svg>
-    );
-  }
   return (
     <svg viewBox="0 0 20 20" aria-hidden>
-      <rect x="3" y="3" width="6" height="14" rx="1.5" />
-      <rect x="11" y="3" width="6" height="14" rx="1.5" />
-      <path d="M9 8l2 2-2 2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="2" y="4" width="16" height="12" rx="3" fill="none" />
+      <rect x="4.5" y="6.5" width="6.5" height="7" rx="1.2" />
+      <circle cx="14.5" cy="10" r="1.8" />
     </svg>
   );
 }

@@ -9,11 +9,8 @@ import { BoardHandle } from "@/components/long-memory/useBoardScene";
 import styles from "./LongMemoryPreview.module.css";
 
 const START_DELAY_MS = 250;
-/** A hall's entrance and float animations are over by then. */
-const SETTLE_MS = 700;
-/** The card is small, so the screen's own pixel density (and a bit more where a hall zooms it) costs little. */
+/** The card is small, so the screen's own pixel density costs little. */
 const MAX_PIXEL_RATIO = 2.5;
-const MAX_MAGNIFY = 1.6;
 
 /** The board's own palette, used by the SVG placeholder. */
 const PALETTE = { wood: "#b5652d", dark: "#2c2a4a", grain: "#e9c98f" };
@@ -44,7 +41,6 @@ export function LongMemoryPreview() {
     let rafHandle = 0;
     let intersection: IntersectionObserver | null = null;
     let resize: ResizeObserver | null = null;
-    let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
     function release() {
       if (idleHandle !== undefined) {
@@ -95,19 +91,14 @@ export function LongMemoryPreview() {
       s.setTempo("relaxed");
 
       // Sized from the layout box, not the on-screen one: a hall mid-animation would otherwise size the drawing for a
-      // shrunken card. But Orbit floats the card forward in 3D, so it shows larger than its layout box: the drawing
-      // gets that many more pixels, or the browser would stretch it and blur the board.
+      // shrunken card.
       const measure = () => {
         const c = canvas!;
-        const shown = c.getBoundingClientRect().width / Math.max(1, c.clientWidth);
-        const magnified = Math.min(MAX_MAGNIFY, Math.max(1, shown));
-        s.resize(c.clientWidth, c.clientHeight, Math.min(MAX_PIXEL_RATIO, (window.devicePixelRatio || 1) * magnified));
+        s.resize(c.clientWidth, c.clientHeight, Math.min(MAX_PIXEL_RATIO, window.devicePixelRatio || 1));
       };
       measure();
       resize = new ResizeObserver(measure);
       resize.observe(canvas);
-      // Transforms do not trigger the ResizeObserver: measure again once the hall's entrance animations have settled.
-      settleTimer = setTimeout(measure, SETTLE_MS);
 
       const checkReady = () => {
         if (!mounted || !canvas) return;
@@ -162,7 +153,6 @@ export function LongMemoryPreview() {
     return () => {
       mounted = false;
       if (delayTimer) clearTimeout(delayTimer);
-      clearTimeout(settleTimer);
       intersection?.disconnect();
       resize?.disconnect();
       release();

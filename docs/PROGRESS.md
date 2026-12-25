@@ -31,11 +31,10 @@ prompts. Items it did fix are not listed.
 ### Hall, Keyring and kit
 
 - Wall at 1280×720: the "Next on the bench" tile for the game in design sits just below the fold; only its kicker shows.
-- Orbit at 1280: the outlined "pick a world" headline runs behind the info panel.
 - Device at 1280×720: the cartridge shelf starts below the fold (its label shows; the cartridges don't).
 - Keyring with 20 or more keycaps: the caps bunch at the bottom of the ring and overlap; the spread could grow with
   the count.
-- Today strip: with more than four dailies it will wrap to two rows; the Orbit stage assumes one row (`--today-h`).
+- Today strip: with more than four dailies it wraps to two rows.
 - The shortcuts sheet lists only the keys a game passes in; Stickler, Outta Here and Don't Crater leave out some of
   theirs (see below).
 - Games with their own CSS motion rules (Stickler) follow only the system setting; the kit's `data-motion` attribute

@@ -26,7 +26,7 @@ Decisions behind these choices are in `docs/adr/`.
 
 | Route | Page | What it is |
 |---|---|---|
-| `/` | `app/page.tsx` | The Hall: three styles (Wall, Orbit, Device), the Today strip, the top bar |
+| `/` | `app/page.tsx` | The Hall: two styles (Wall, Device), the Today strip, the top bar |
 | `/keyring` | `app/keyring/page.tsx` | The Keyring: the ring of earned keycaps, level, streak, settings, Forget my data |
 | `/music` | `app/music/page.tsx` | Bop Box |
 | `/stickler` | `app/stickler/page.tsx` | Stickler |
@@ -301,7 +301,7 @@ The rest of the tree:
 | Folder | What lives there |
 |---|---|
 | `lib/kit/`, `components/kit/` | The kit |
-| `components/hall/` | The Hall: `TopBar`, `WallView`, `OrbitView`, `DeviceView`, `Tile`, `Footer`, `AnyKeyToy` |
+| `components/hall/` | The Hall: `TopBar`, `WallView`, `DeviceView`, `Tile`, `Footer`, `AnyKeyToy` |
 | `components/keyring/` | The Keyring page: `Ring` and its physics, `LevelPanel`, `KeycapGrid`, `KeyringSettings` |
 | `lib/catalog.ts` | The list of manifests, in Hall order |
 | `lib/docs.ts` | Reads a game's six docs for its Story tab |

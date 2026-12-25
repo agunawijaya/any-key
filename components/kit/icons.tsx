@@ -217,12 +217,6 @@ export const ArrowIcon = ({ dir, ...p }: IconProps & { dir: "up" | "down" | "lef
   );
 };
 
-export const ChevronIcon = ({ dir, ...p }: IconProps & { dir: "left" | "right" }) => (
-  <Icon {...p}>
-    <path d={dir === "left" ? "M15 5 8 12l7 7" : "M9 5l7 7-7 7"} strokeWidth="2.4" />
-  </Icon>
-);
-
 export const BackspaceIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M9 5h11a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 20 19H9l-6.5-7z" />

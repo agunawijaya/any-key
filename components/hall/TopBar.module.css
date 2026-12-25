@@ -60,7 +60,7 @@
 .switch {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   padding: 4px;
   border-radius: 999px;
   background: var(--surface);
@@ -102,29 +102,19 @@
   top: 4px;
   bottom: 4px;
   left: 4px;
-  width: calc((100% - 8px) / 4);
+  width: calc((100% - 8px) / 2);
   border-radius: 999px;
   background: var(--ink);
   transition: transform 380ms cubic-bezier(0.3, 1.4, 0.5, 1);
 }
 
-:global(:root[data-hall="orbit"]) .thumb {
-  transform: translateX(100%);
-}
-
 :global(:root[data-hall="device"]) .thumb {
-  transform: translateX(200%);
-}
-
-:global(:root[data-hall="book"]) .thumb {
-  transform: translateX(300%);
+  transform: translateX(100%);
 }
 
 :global(:root:not([data-hall])) .switch [data-option="wall"],
 :global(:root[data-hall="wall"]) .switch [data-option="wall"],
-:global(:root[data-hall="orbit"]) .switch [data-option="orbit"],
-:global(:root[data-hall="device"]) .switch [data-option="device"],
-:global(:root[data-hall="book"]) .switch [data-option="book"] {
+:global(:root[data-hall="device"]) .switch [data-option="device"] {
   color: var(--bg);
 }
 

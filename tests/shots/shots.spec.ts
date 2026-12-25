@@ -30,11 +30,10 @@ const SIZES = [
 ];
 const THEMES = ["light", "dark"] as const;
 
-type Screen = { name: string; path: string; hall?: "wall" | "orbit" | "device"; go?: (page: Page) => Promise<void>; /** Saved games and settings the screen starts from, by storage key. */ storage?: Record<string, unknown>; /** For screens reached by playing a whole game. */ timeout?: number };
+type Screen = { name: string; path: string; hall?: "wall" | "device"; go?: (page: Page) => Promise<void>; /** Saved games and settings the screen starts from, by storage key. */ storage?: Record<string, unknown>; /** For screens reached by playing a whole game. */ timeout?: number };
 
 const SCREENS: Screen[] = [
   { name: "hall-wall", path: "/", hall: "wall" },
-  { name: "hall-orbit", path: "/", hall: "orbit" },
   { name: "hall-device", path: "/", hall: "device" },
   { name: "keyring", path: "/keyring" },
   { name: "music-studio", path: "/music" },

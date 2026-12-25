@@ -29,11 +29,9 @@ test("the Hall shows the Keyring button, today's dailies and the newest game, in
   await page.goto("/");
   await expect(page.getByRole("link", { name: /Keyring/ })).toBeVisible();
   await expect(page.getByRole("region", { name: "Today's dailies" })).toBeVisible();
-  for (const style of ["Wall", "Orbit", "Device"]) {
+  for (const style of ["Wall", "Device"]) {
     await page.getByRole("button", { name: style, exact: true }).click();
     const view = page.locator(`[data-view="${style.toLowerCase()}"]`);
-    // Orbit draws its planets, so the name is the planet's label rather than text on the page.
-    const newest = style === "Orbit" ? view.getByRole("button", { name: /Same Trick Twice/ }) : view.getByText("Same Trick Twice");
-    await expect(newest.first()).toBeVisible();
+    await expect(view.getByText("Same Trick Twice").first()).toBeVisible();
   }
 });

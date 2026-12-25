@@ -153,7 +153,7 @@ button:disabled {
 }
 
 /* The Hall's Today strip lines up with the Wall's grid. */
-/* Full width, so its edges line up with the top bar's in every Hall style. One row on desktop; Orbit's stage subtracts it. */
+/* Full width, so its edges line up with the top bar's in every Hall style. */
 .hall-today {
   box-sizing: border-box;
   min-height: var(--today-h);
@@ -167,9 +167,7 @@ button:disabled {
 
 :root:not([data-hall]) [data-view="wall"],
 :root[data-hall="wall"] [data-view="wall"],
-:root[data-hall="orbit"] [data-view="orbit"],
-:root[data-hall="device"] [data-view="device"],
-:root[data-hall="book"] [data-view="book"] {
+:root[data-hall="device"] [data-view="device"] {
   display: block;
   animation: view-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
