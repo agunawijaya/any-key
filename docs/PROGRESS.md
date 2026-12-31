@@ -21,6 +21,7 @@ This file is excluded from formatters (`.prettierignore`) so parallel sessions d
 | Hold the Hill | `hold-the-hill` | Playable | 6 of 6 | 12 (5 common, 6 rare, 1 legendary; 2 secret) | Daily Hill, numbered from 2026-12-21 | 14 hold-the-hill (2026-12-21) |
 | Wombats & Other Problems | `wombats` | Playable (Primary, Middle School, High School, University) | 6 of 6 | 15 (7 common, 6 rare, 2 legendary; 2 secret) | Daily Story, per level, numbered from 2026-12-22 | 15 wombats (2026-12-22), 15b High School and University (2026-12-24) |
 | Five Tanks | `five-tanks` | Playable | 6 of 6 | 12 (5 common, 6 rare, 1 legendary; 3 secret) | Daily Battle, numbered from 2026-12-25 | Built in the cloud (2026-12-25) from the approved mock-up |
+| Pane & Simple | `pane-and-simple` | Playable | 6 of 6 | 13 (6 common, 6 rare, 1 legendary; 2 secret) | Daily Window, numbered from 2026-12-31 | Built in the cloud (2026-12-31) from the approved mock-up |
 
 ## Polish candidates
 
@@ -245,6 +246,14 @@ prompts. Items it did fix are not listed.
 - Kit candidates: the CGA text renderer (`components/five-tanks/original/textMode.ts`), the tilt-shift pass and the
   night light cut-out in `components/five-tanks/scene/painter.ts`, and the fixed-tick input reader for two players
   and gamepads (`components/five-tanks/play/controls.ts`).
+
+### Pane & Simple
+
+- Built in one cloud session from the approved mock-up, without a numbered prompt.
+- Not judged on a real graphics card or by ear yet: the cloud has neither.
+- On a phone held upright the table is small; the keys are large and the game is playable.
+- Kit candidates: the coloured light maps (`scene/table.ts`), the stage that outlives its screens (`stage.ts`) and
+  `useRound` with `useKeys` (`play/`).
 
 ### Hold the Hill
 

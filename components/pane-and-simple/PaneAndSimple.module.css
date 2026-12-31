@@ -1,0 +1,87 @@
+/*
+ * Pane & Simple's colours: ink on the coral of a sunny room by day, lamplight
+ * on indigo by night. The two leanings keep their colours everywhere.
+ */
+
+.app {
+  --ps-ground: #f26f63;
+  --ps-ink: #2c0d22;
+  --ps-ink-2: #54203a;
+  --ps-card: #fff6ea;
+  --ps-line: rgb(44 13 34 / 0.24);
+  --ps-action: #2c0d22;
+  --ps-on-action: #fff6ea;
+  --ps-slash: #d0283a;
+  --ps-backslash: #1c55d8;
+  --ps-on-key: #fff;
+  --ps-gold: #ffc53d;
+  --ps-rose: #c81d5e;
+  --ps-azure: #1f5fd0;
+  --ps-display: var(--font-federo), var(--font-display), sans-serif;
+  --accent: #b3247a;
+  min-height: 100dvh;
+  background: var(--ps-ground);
+  color: var(--ps-ink);
+}
+
+:root[data-theme="dark"] .app {
+  --ps-ground: #07050f;
+  --ps-ink: #fdf1dc;
+  --ps-ink-2: #cfc3dd;
+  --ps-card: #1b1533;
+  --ps-line: rgb(253 241 220 / 0.24);
+  --ps-action: #ffc53d;
+  --ps-on-action: #1b1025;
+  --ps-slash: #ff7a68;
+  --ps-backslash: #7db4ff;
+  --ps-on-key: #0c0818;
+  --ps-rose: #ff7fab;
+  --ps-azure: #7db4ff;
+}
+
+.main {
+  position: relative;
+  height: calc(100dvh - var(--shell-bar-h, 72px));
+  min-height: 500px;
+  overflow: hidden;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* The menu's title needs the table to keep its distance; the panels bring their own ground. */
+.over {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: start;
+  padding: clamp(16px, 3vw, 44px);
+  overflow-y: auto;
+  background: linear-gradient(90deg, var(--ps-ground) 12%, transparent 58%);
+}
+
+.over[data-menu] {
+  align-content: stretch;
+}
+
+.sorry {
+  position: absolute;
+  inset: 40% auto auto 50%;
+  width: min(420px, 90%);
+  margin: 0;
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--ps-card);
+  translate: -50% 0;
+}
+
+@media (max-width: 760px) {
+  .over {
+    background: linear-gradient(var(--ps-ground) 30%, transparent 65%);
+  }
+}

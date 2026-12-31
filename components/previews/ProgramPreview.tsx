@@ -11,6 +11,7 @@ import { MugwumpCoPreview } from "./MugwumpCoPreview";
 import { MusicPreview } from "./MusicPreview";
 import { OuttaPreview } from "./OuttaPreview";
 import { OverShortPreview } from "./OverShortPreview";
+import { PaneAndSimplePreview } from "./PaneAndSimplePreview";
 import { SolYSombraPreview } from "./SolYSombraPreview";
 import { SticklerPreview } from "./SticklerPreview";
 import { TenTurnsPreview } from "./TenTurnsPreview";
@@ -52,6 +53,8 @@ export function ProgramPreview({ id }: { id: string }) {
       return <WombatsPreview />;
     case "five-tanks":
       return <FiveTanksPreview />;
+    case "pane-and-simple":
+      return <PaneAndSimplePreview />;
     default: {
       const game = gameById(id);
       return game ? <ComingSoonPreview game={game} /> : null;

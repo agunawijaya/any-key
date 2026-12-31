@@ -9,6 +9,7 @@ import { holdTheHill } from "./holdTheHill";
 import { mugwumpCo } from "./mugwumpCo";
 import { outtaHere } from "./outtaHere";
 import { overShort } from "./overShort";
+import { paneAndSimple } from "./paneAndSimple";
 import { sameTrickTwice } from "./sameTrickTwice";
 import { solYSombra } from "./solYSombra";
 import { stickler } from "./stickler";
@@ -21,6 +22,7 @@ export const DIORAMAS: Record<string, () => Diorama> = {
   music: bopBox,
   "two-humps": twoHumps,
   "five-tanks": fiveTanks,
+  "pane-and-simple": paneAndSimple,
   "ten-turns": tenTurns,
   "dart-dare": dartDare,
   "over-short": overShort,

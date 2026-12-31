@@ -219,10 +219,10 @@
   position: absolute;
   inset: auto 0 0 0;
   display: grid;
-  grid-template-columns: repeat(8, auto);
+  grid-template-columns: repeat(9, auto);
   justify-content: space-between;
   align-content: center;
-  gap: 4px 10px;
+  gap: 4px 8px;
   height: var(--index-h);
   margin: 0;
   padding: 0 clamp(16px, 3vw, 40px);
@@ -235,9 +235,9 @@
 .index a {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   height: 34px;
-  padding: 0 8px 0 0;
+  padding: 0 4px 0 0;
   border: 0;
   border-radius: 9px;
   background: none;
@@ -306,7 +306,7 @@
   opacity: 0;
 }
 
-@media (max-width: 1240px) {
+@media (max-width: 1360px) {
   .view {
     --index-h: 168px;
   }

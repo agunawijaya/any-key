@@ -1010,6 +1010,16 @@ const SCREENS: Screen[] = [
   { name: "great-remainder-1089-reveal", path: "/great-remainder", go: nineInTheMiddle },
   { name: "great-remainder-doomsday", path: "/great-remainder", go: calendarAnswered },
   { name: "great-remainder-doomsday-reveal", path: "/great-remainder", go: calendarYearRing },
+  { name: "pane-and-simple-menu", path: "/pane-and-simple", go: (page) => page.waitForTimeout(6000) },
+  {
+    name: "pane-and-simple-puzzle",
+    path: "/pane-and-simple",
+    go: async (page) => {
+      await page.getByRole("button", { name: /^Puzzles/ }).click();
+      await page.getByRole("button", { name: "Puzzle 33" }).click();
+      await page.waitForTimeout(3000);
+    },
+  },
   { name: "five-tanks-menu", path: "/five-tanks", go: (page) => page.waitForTimeout(2500) },
   {
     name: "five-tanks-arena",

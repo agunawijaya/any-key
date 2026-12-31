@@ -66,6 +66,7 @@ Every game works the same way (`docs/NAVIGATION.md`):
 | **Mugwump & Co.** (`/mugwump-co`) | `MUGWUMP.BAS` (Mugwump), Bob Albrecht / People's Computer Company, 1973, with Hurkle and Snark | Playable |
 | **Hold the Hill** (`/hold-the-hill`) | `ARTILL.BAS` (Artillery), Joe Lipska / Portland IBM PC Club, 1982 | Playable |
 | **Five Tanks** (`/five-tanks`) | `2077-A.BAS` (Tank), Danny Y. and Julian M. / International PC Owners, c. 1983 | Playable |
+| **Pane & Simple** (`/pane-and-simple`) | `PONGPONG.BAS` (Pong-Pong), Ed Davis, 1982 | Playable |
 
 ### Bop Box
 
@@ -244,6 +245,14 @@ Commanders (who see only what they could see and forget what they lose sight of)
 80-column screen with its shared last direction and the freeze while a shot flies. The docs are in
 `docs/five-tanks/`.
 
+### Pane & Simple
+
+A marble rolls for ever over a stone table, and you have two keys: `/` and `\` stand a pane of stained glass in its way
+and glance it into a glass flower before the petals close. The panes throw coloured light, in the sun by day and from
+the marble itself by night, and each rings its own note, so the table plays back what you built on it. Classic,
+Endless, forty puzzles in four chapters (the last two about mixing the colours of the glass), a Duel for one marble
+and two players, and a Daily Window. The docs are in `docs/pane-and-simple/`.
+
 ## Project layout
 
 ```
@@ -280,6 +289,8 @@ lib/hold-the-hill/   Hold the Hill: the 1982 arithmetic, field, flight and battl
 components/hold-the-hill/ Hold the Hill menu and modes, the battle screen, camera and director, the cut-away diorama and its companies, sound, the 1982 screen
 lib/five-tanks/      Five Tanks: the fields, the battle engine, sight and roads, the commanders, the original's rules, modes, awards, progress
 components/five-tanks/ Five Tanks menu and modes, the battle screen and controls, the model battlefield painter, sound, the original's text screen
+lib/pane-and-simple/ Pane & Simple: the table, the timed modes, the puzzle maker, the duel and its rivals, the daily, awards, progress
+components/pane-and-simple/ Pane & Simple menu and play screens, the stage, the 3D table with its coloured light, sound
 docs/ARCHITECTURE.md How the app is built, and the folder map of every game
 docs/NAVIGATION.md   The navigation standard
 docs/adr/            Architecture decisions

@@ -20,6 +20,7 @@ export const GAME_KEYS: Record<string, string> = {
   "hold-the-hill": "H",
   lander: "C",
   music: "B",
+  "pane-and-simple": "P",
   "mugwump-co": "M",
   "over-short": "/",
 };
