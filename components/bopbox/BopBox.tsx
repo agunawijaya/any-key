@@ -7,6 +7,7 @@ import type { Arrangement } from "@/lib/music/arrange/types";
 import { BopEngine } from "@/lib/music/engine";
 import { loadOriginal, originalFor, originalReady, subscribeOriginal } from "@/lib/music/original";
 import { heardToTheEnd, listened } from "@/lib/music/badges";
+import { coverageKey, heardThrough, nothingHeard, playbackStep, walked, type Coverage } from "@/lib/music/coverage";
 import { musicManifest } from "@/lib/music/manifest";
 import { bopStore, setBopPrefs, useBopPrefs, type BopPrefs } from "@/lib/music/prefs";
 import { measureAt, type SongVersion } from "@/lib/music/score";
@@ -119,6 +120,9 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
   const arrangementRef = useRef(arrangement);
   const songIdRef = useRef(songId);
   const loopRef = useRef(false);
+  // Which beats of each piece were actually played through, so jumping to the end earns nothing.
+  const coverageRef = useRef(new Map<string, Coverage>());
+  const lastPollRef = useRef<{ songBeat: number; at: number } | null>(null);
 
   useEffect(() => {
     arrangementRef.current = arrangement;
@@ -156,7 +160,10 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
       setPlaying(false);
       const a = arrangementRef.current;
       recordPlay(musicManifest.id, {});
-      if (a.version === "full" && !loopRef.current) earn((record) => heardToTheEnd(record, a.songId));
+      const heard = coverageRef.current.get(coverageKey(a.songId, a.version)) ?? nothingHeard;
+      if (a.version === "full" && !loopRef.current && heardThrough(heard, songById(a.songId, a.version).length)) {
+        earn((record) => heardToTheEnd(record, a.songId));
+      }
     };
     engine
       .init((progress) => !disposed && setLoadState({ state: "loading", progress }))
@@ -202,11 +209,30 @@ function Studio({ styleId, setStyleId }: { styleId: StyleId; setStyleId: (id: St
     if (playing) earn((record) => listened(record, arrangement.songId, arrangement.styleId as StyleId));
   }, [playing, arrangement.songId, arrangement.styleId]);
 
+  /** Marks the beats the playhead walked since the last poll; a seek or pause leaves no mark. */
+  const noteListening = useCallback((engine: BopEngine) => {
+    const a = arrangementRef.current;
+    const songBeat = engine.playing ? a.toSongBeat(engine.beat) : null;
+    const previous = lastPollRef.current;
+    const now = performance.now();
+    lastPollRef.current = songBeat === null ? null : { songBeat, at: now };
+    if (songBeat === null || !previous || a.version !== "full") return;
+    const key = coverageKey(a.songId, a.version);
+    const step = playbackStep((now - previous.at) / 1000, songById(a.songId, a.version).bpm, engine.speed);
+    const before = coverageRef.current.get(key) ?? nothingHeard;
+    coverageRef.current.set(key, walked(before, previous.songBeat, songBeat, step));
+  }, []);
+
   // A slow clock for text and the scrubber; the visuals run their own animation frames.
   useEffect(() => {
-    const id = window.setInterval(() => setPosition(engineRef.current?.beat ?? 0), 120);
+    const id = window.setInterval(() => {
+      const engine = engineRef.current;
+      setPosition(engine?.beat ?? 0);
+      if (!engine) return;
+      noteListening(engine);
+    }, 120);
     return () => window.clearInterval(id);
-  }, []);
+  }, [noteListening]);
 
   const togglePlay = useCallback(async () => {
     const engine = engineRef.current;

@@ -48,13 +48,11 @@ prompts. Items it did fix are not listed.
 - Studio at 1280: long tune names are cut with an ellipsis in the tune list ("Funeral March of a…").
 - The key hint on the selected style card ("1" on Orchestra) almost disappears against the card's gradient.
 - Hip-hop and Original Score have no accent colours of their own, so the page stays gold.
-- In PC Speaker ’81, muting the "PC speaker" track greys it out but the square wave keeps sounding.
 - How to play and Settings can't be opened from the studio (no pause menu); a help button in the studio would do it.
 - Arrow keys on the view tabs and the 1981/Full switch move through bars instead of moving focus.
 - The position slider reads out a time that ignores the speed setting.
 - "Less motion" doesn't slow the scrolling score or the falling notes.
 - Leftover "soon" and "No full version yet" labels: every tune has a full version now.
-- The Long Version keycap can be earned by jumping to the last bar.
 - Play counts are recorded but shown nowhere; the last tune and style aren't remembered between visits.
 - Live view: woodwind fingers close more holes for lower notes instead of each instrument's real fingering; guitar
   chords show the fret of their lowest note.

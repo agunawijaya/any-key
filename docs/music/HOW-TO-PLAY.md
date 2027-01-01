@@ -106,8 +106,8 @@ Bop Box keeps no score: there are no points, stars or times. The keycaps below a
 | Take It Home | Common | Download an arrangement with the MIDI button |
 | Whole Jukebox | Rare | Play each of the twelve tunes from A to L, in any style and length |
 | Style Hopper | Rare | Play something in each of the fourteen styles. Switching style while the music plays counts |
-| The Long Version | Rare | Hear a full-length piece through to its last note, with Loop off |
-| Concert Hall | Legendary | Hear every full-length piece through to its last note: the eleven 1981 tunes' and, since prompt 13, William Tell's, the Minuet's and the Musette's |
+| The Long Version | Rare | Hear a full-length piece through to its last note, with Loop off. Jumping ahead does not count: about nine in ten beats of it must actually have played (any speed, and replaying a stretch adds nothing) |
+| Concert Hall | Legendary | Hear every full-length piece through to its last note, the same way: the eleven 1981 tunes' and, since prompt 13, William Tell's, the Minuet's and the Musette's |
 | Not Actually Bach | Common | Play William Tell, the Minuet in G and the Musette in D. Two of the original programs credit Bach; none of the three is his |
 
 Bop Box has no secret keycaps. On the Keyring a common keycap is worth 10 XP, a rare one 30 and a legendary one 80.

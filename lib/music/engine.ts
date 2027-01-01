@@ -75,6 +75,11 @@ export class BopEngine {
     return this.ready;
   }
 
+  /** The playback speed as a multiple of the written tempo. */
+  get speed() {
+    return this.rate;
+  }
+
   get isPc81() {
     return this.arrangement?.styleId === "pc81";
   }
@@ -146,6 +151,7 @@ export class BopEngine {
       this.speaker.load(arrangement);
       this.speaker.seek(atBeat);
       this.speaker.rate = this.rate;
+      this.speaker.muted = this.muted.has(arrangement.tracks[0].id);
       if (play) await this.play();
       return;
     }
@@ -210,6 +216,8 @@ export class BopEngine {
     if (muted) this.muted.add(trackId);
     else this.muted.delete(trackId);
     this.applyMutes();
+    // The PC speaker plays its one track outside the synth, so it needs its own mute.
+    this.speaker.muted = this.arrangement?.tracks[0] !== undefined && this.muted.has(this.arrangement.tracks[0].id);
   }
 
   private applyMutes() {
@@ -310,6 +318,7 @@ export function pc81Frequency(midi: number) {
 class Pc81Speaker {
   private ctx?: BaseAudioContext;
   private out?: AudioNode;
+  private songGate?: GainNode;
   private arrangement?: Arrangement;
   private voices: OscillatorNode[] = [];
   private keys = new Map<number, OscillatorNode>();
@@ -328,6 +337,14 @@ class Pc81Speaker {
     level.gain.value = 0.09; // a square wave at full scale is brutal
     level.connect(out);
     this.out = level;
+    // The tune passes through this gate; the on-screen keyboard's own notes go around it.
+    this.songGate = ctx.createGain();
+    this.songGate.connect(level);
+  }
+
+  /** Silences the tune (notes already scheduled included) without touching the keyboard. */
+  set muted(muted: boolean) {
+    this.songGate?.gain.setTargetAtTime(muted ? 0 : 1, this.ctx?.currentTime ?? 0, 0.01);
   }
 
   load(arrangement: Arrangement) {
@@ -352,7 +369,7 @@ class Pc81Speaker {
   play() {
     const ctx = this.ctx;
     const a = this.arrangement;
-    if (!ctx || !a || !this.out) return;
+    if (!ctx || !a || !this.songGate) return;
     this.stopVoices();
     if (this.pausedBeat >= a.length - 0.01) this.pausedBeat = 0;
     this.startBeat = this.pausedBeat;
@@ -364,7 +381,7 @@ class Pc81Speaker {
       const from = Math.max(note.at, this.startBeat);
       const start = this.startedAt + (from - this.startBeat) * secondsPerBeat;
       const stop = this.startedAt + (note.at + note.dur - this.startBeat) * secondsPerBeat;
-      this.voices.push(squareVoice(ctx, this.out, pc81Frequency(note.pitch), start, stop));
+      this.voices.push(squareVoice(ctx, this.songGate, pc81Frequency(note.pitch), start, stop));
     }
     const remaining = (a.length - this.startBeat) * secondsPerBeat;
     window.clearTimeout(this.endTimer);
