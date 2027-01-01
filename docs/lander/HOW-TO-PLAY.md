@@ -192,7 +192,7 @@ Like the original, the clock keeps counting from one game to the next, and a lan
 
 ## Your flag
 
-**Your flag** on the game menu opens the designer. Choose a shape (Classic, Swallowtail or Pennant), a pattern (Solid, Stripes, Bars, Diagonal, Cross, Chevron, Dots or Canton), three colours from twelve, and an emblem. **Surprise me** picks a random design from what you have unlocked; **Done** closes the designer.
+**Your flag** on the game menu opens the designer. Choose a shape (Classic, Swallowtail or Pennant), a pattern (Solid, Stripes, Bars, Halves, Sides, Diagonal, Cross, Chevron, Dots or Canton), three colours from twelve, and an emblem. **Surprise me** picks a random design from what you have unlocked; **Done** closes the designer.
 
 Thirteen emblems are open from the start: star, rocket, ringed planet, crescent moon, comet, alien, cat, dinosaur, pizza slice, lightning, rainbow, space invader and gem. Six more are earned with keycaps:
 

@@ -59,7 +59,7 @@ flowchart LR
 | `lib/lander/missions.ts` | Ten missions and the Daily Drop generator |
 | `lib/lander/difficulty.ts` | The fuel setting: Generous, Standard and Tight tanks for the straight-down modes, and the fuel row's fourth choice, Unlimited (`FuelChoice`, `tankDifficulty`) |
 | `lib/lander/original.ts` | 1979 mode: the original's turn arithmetic, endings and verdicts, quirks included |
-| `lib/lander/flags.ts` | Flag shapes, patterns and colours, and `flagSvg`, one SVG builder for the page and the canvas |
+| `lib/lander/flags.ts` | Flag shapes, patterns (the two-colour Halves and Sides split 50:50 and pick an emblem ink that reads on both halves) and colours, and `flagSvg`, one SVG builder for the page and the canvas |
 | `lib/lander/emblems.ts` | The nineteen flag emblems as SVG paths, which achievement unlocks which, and `EMBLEM_FROM_EMOJI` for the save migration |
 | `lib/lander/progress.ts` | What Don't Crater remembers in this browser: the kit store `anykey.lander.save`, its migrations, and the bridge to the Keyring and the stats |
 | `lib/lander/share.ts` | The share texts for a descent and for a Free Flight |

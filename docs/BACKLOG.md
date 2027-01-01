@@ -8,7 +8,7 @@ the owner says "go". Nothing here is scheduled yet.
 | BL-001 | Bop Box (`music`) | A performer for every genre | M | done 2026-10-10 (a fifth view, Live: performers for all twelve styles, every instrument with its player; Lo-fi is the rooftop at dusk the owner picked) |
 | BL-002 | Outta Here (`escape`) | A chaser with your own tricks: bomb and push | M | done 2026-10-10 (the Copycat, Hard only; keycap Copy That) |
 | BL-003 | The Hall | Screens-in-planets on the orbit view | S–M | dropped 2026-12-26 (the owner had the Orbit view removed) |
-| BL-004 | Don't Crater (`lander`) | A two-colour, 50:50 flag pattern | XS | backlog (owner, 2026-10-09) |
+| BL-004 | Don't Crater (`lander`) | A two-colour, 50:50 flag pattern | XS | done 2027-01-02 (Halves and Sides) |
 | BL-005 | Don't Crater (`lander`) | An unlimited-fuel mode | XS | done 2026-10-10 (Free Flight; refills counted, stars and records kept, per the owner) |
 | BL-006 | Outta Here (`escape`) | A pickup bomb that breaks every block, including stone | S | done 2026-10-10 (the Mega bomb, Normal and Hard; keycap Not Set in Stone) |
 
@@ -130,6 +130,8 @@ to a cheaper model. Rough estimate: **≈ $20–45**.
 ---
 
 ## BL-004 — Don't Crater: a two-colour, 50:50 flag pattern
+
+**Status: done 2027-01-02 (Halves and Sides).** Both orientations shipped as `halves` and `sides`; the emblem ink is chosen to read on both colours it straddles.
 
 ### Why
 The flag designer (`lib/lander/flags.ts`) already offers `solid`, `stripes` (3 colours, horizontal

@@ -4,11 +4,11 @@
  * both the page (inline SVG) and the canvas (drawn as an image and waved).
  */
 
-import { readableOn } from "@/lib/kit/color";
+import { contrast, readableOn } from "@/lib/kit/color";
 import { EMBLEMS, emblemById, type EmblemId } from "./emblems";
 
 export type FlagShape = "rect" | "swallow" | "pennant";
-export type FlagPattern = "solid" | "stripes" | "bars" | "diagonal" | "cross" | "chevron" | "dots" | "canton";
+export type FlagPattern = "solid" | "stripes" | "bars" | "halves" | "sides" | "diagonal" | "cross" | "chevron" | "dots" | "canton";
 
 export type FlagDesign = {
   shape: FlagShape;
@@ -28,6 +28,8 @@ export const FLAG_PATTERNS: { id: FlagPattern; name: string }[] = [
   { id: "solid", name: "Solid" },
   { id: "stripes", name: "Stripes" },
   { id: "bars", name: "Bars" },
+  { id: "halves", name: "Halves" },
+  { id: "sides", name: "Sides" },
   { id: "diagonal", name: "Diagonal" },
   { id: "cross", name: "Cross" },
   { id: "chevron", name: "Chevron" },
@@ -61,6 +63,10 @@ function pattern(p: FlagPattern, [a, b, c]: [string, string, string]) {
       return `<rect width="${W}" height="${H}" fill="${a}"/><rect y="${H / 3}" width="${W}" height="${H / 3}" fill="${b}"/><rect y="${(2 * H) / 3}" width="${W}" height="${H / 3}" fill="${c}"/>`;
     case "bars":
       return `<rect width="${W}" height="${H}" fill="${c}"/><rect width="${W / 3}" height="${H}" fill="${a}"/><rect x="${W / 3}" width="${W / 3}" height="${H}" fill="${b}"/>`;
+    case "halves":
+      return `<rect width="${W}" height="${H / 2}" fill="${a}"/><rect y="${H / 2}" width="${W}" height="${H / 2}" fill="${b}"/>`;
+    case "sides":
+      return `<rect width="${W / 2}" height="${H}" fill="${a}"/><rect x="${W / 2}" width="${W / 2}" height="${H}" fill="${b}"/>`;
     case "diagonal":
       return `<rect width="${W}" height="${H}" fill="${a}"/><path d="M0 ${H}L${W} 0V${H}Z" fill="${b}"/><path d="M0 ${H - 7}L${W - 11} 0H${W}L0 ${H}Z" fill="${c}"/>`;
     case "cross":
@@ -79,16 +85,29 @@ function pattern(p: FlagPattern, [a, b, c]: [string, string, string]) {
   }
 }
 
+const INK_LIGHT = "#ffffff";
+const INK_DARK = "#16131f";
+const SPLIT_PATTERNS: FlagPattern[] = ["halves", "sides"];
+
+/** The ink for the emblem: it reads on the canton when there is one, otherwise on the main colour. */
+export function emblemInk({ pattern: p, colors }: FlagDesign) {
+  if (SPLIT_PATTERNS.includes(p)) {
+    // The emblem sits across the seam, so the ink must hold up on the worse of the two halves.
+    const [first, second] = colors;
+    const worstWith = (ink: string) => Math.min(contrast(first, ink), contrast(second, ink));
+    return worstWith(INK_LIGHT) >= worstWith(INK_DARK) ? INK_LIGHT : INK_DARK;
+  }
+  return readableOn(p === "canton" ? colors[2] : colors[0], INK_LIGHT, INK_DARK);
+}
+
 /** The flag as a standalone SVG document (90 × 60 units). */
 export function flagSvg(design: FlagDesign, id = "f") {
   const clip = `clip-${id}`;
   const emblemX = design.shape === "pennant" ? W * 0.3 : design.pattern === "canton" ? W * 0.225 : W / 2;
   const size = design.shape === "pennant" ? 22 : 30;
   const glyph = emblemById(design.emblem);
-  // The emblem sits on the canton when there is one, otherwise on the main colour: pick an ink that reads on it.
-  const under = design.pattern === "canton" ? design.colors[2] : design.colors[0];
   const emblem = glyph.path
-    ? `<path transform="translate(${emblemX - size / 2} ${H / 2 - size / 2}) scale(${size / 24})" d="${glyph.path}" fill="${readableOn(under, "#ffffff", "#16131f")}" fill-rule="evenodd" stroke="rgba(0,0,0,0.22)" stroke-width="0.6" stroke-linejoin="round"/>`
+    ? `<path transform="translate(${emblemX - size / 2} ${H / 2 - size / 2}) scale(${size / 24})" d="${glyph.path}" fill="${emblemInk(design)}" fill-rule="evenodd" stroke="rgba(0,0,0,0.22)" stroke-width="0.6" stroke-linejoin="round"/>`
     : "";
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W * 2}" height="${H * 2}"><defs><clipPath id="${clip}"><path d="${outline(design.shape)}"/></clipPath></defs><g clip-path="url(#${clip})">${pattern(design.pattern, design.colors)}${emblem}</g><path d="${outline(design.shape)}" fill="none" stroke="rgba(0,0,0,0.25)" stroke-width="1.5"/></svg>`;
 }
