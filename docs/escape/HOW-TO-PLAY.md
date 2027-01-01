@@ -28,13 +28,13 @@ On the Screens map, click a screen to play it. `Esc` or the Game menu button tak
 | `Space` or `B` | the Bomb button (on touch screens) | Drop a bomb where you stand |
 | `M` or `E` | the Mega button (on touch screens) | Drop the Mega bomb you carry (Normal and Hard) |
 | `P` | the Pause button in the top bar | Pause. `P` again resumes |
-| `R` | Again | Start this screen over, straight away |
-| `N` | New screen | A fresh screen (Run only) |
+| `R` | Again | Start this screen over. Once you have made your first move it asks first (`R` again or Enter on **Restart** confirms, `Esc` keeps going) |
+| `N` | New screen | A fresh screen (Run only), with the same question |
 | | Game menu | Back to the game menu. If the run has started, it asks first |
 
 ### Paused
 
-The pause menu reads, top to bottom: **Resume** (`Esc`), **Try again** (`R`), **New screen** (`N`, Run only) or **Screens map** (Screens only), **How to play**, **Settings**, **Game menu** and **Back to the Hall**. While it is open, `P` also resumes, `R` starts the screen over and `N` rolls a new Run screen.
+The pause menu reads, top to bottom: **Resume** (`Esc`), **Try again** (`R`), **New screen** (`N`, Run only) or **Screens map** (Screens only), **How to play**, **Settings**, **Game menu** and **Back to the Hall**. While it is open, `P` also resumes, `R` starts the screen over and `N` rolls a new Run screen; a run that has started asks first.
 
 Leaving a run that has started always asks first, with **Keep playing** and **Leave**. Browser Back asks the same question.
 
@@ -245,17 +245,18 @@ A run that ends in a catch scores only its letters and its glass. The card also 
 
 ### What the game remembers
 
-On this browser, Outta Here keeps your number of runs and escapes, your best time and best score on each difficulty (the game menu shows the best times), the best stars and time on every Screens screen, and the first result of every Daily. Only finished runs count; a run you restart or leave isn't recorded. Versus and 1980 mode aren't counted.
+On this browser, Outta Here keeps your number of runs and escapes, your best time and best score on each difficulty (the game menu shows the best times), the best stars and time on every Screens screen, and and the first Daily run you start each day. Only finished runs count towards your runs, escapes and best times; a run you restart or leave isn't recorded there. The Daily is the exception, see below. Versus and 1980 mode aren't counted.
 
 ## Daily
 
 - A new Daily Escape starts at your own midnight. They are numbered from 1 January 2026, which was #1, so 7 October 2026 is #280.
 - Everyone gets the same screen on the same day, with Normal rules: 3 hearts, one bomb at a time, a Mega bomb to find, three Bouncers and the Eraser, par 45 s.
-- The first run you finish each day is the one that counts. After that you can keep playing it as practice, and the card says so.
-- The game menu shows today's number and how it went: not tried yet, out in so many seconds, or caught.
-- Finishing the Daily, out or caught, marks today as done on the Keyring and keeps your daily streak going.
+- The first run you start each day is the one that counts, from your first move. If you restart it or leave it, it is kept as it stands, marked unfinished, and the next runs are practice. Reloading the page counts the same way.
+- Practice runs say "Practice" where the Daily's number would be: in the title, on the result card and in their share text. They are never recorded.
+- The game menu shows today's number and how it went: not tried yet, out in so many seconds, caught, or left unfinished.
+- Starting the Daily marks today as done on the Keyring and keeps your daily streak going. Daily Driver still needs five days you got out of.
 
-The share text is three lines: the game and the Daily's number; your time (or "caught"), your stars as filled and hollow stars, and your hits; then ten coloured squares and a plus if you got out or a cross if you were caught. Each square stands for a tenth of your run and shows its most eventful second: red if you were hurt, orange if a bomb went off, blue if you were under the keys, yellow if you were hesitating, green if you kept moving. **Copy to share** copies it on a computer, and opens the share sheet on a phone.
+The share text is three lines: the game and the Daily's number; your time (or "caught"), your stars as filled and hollow stars, and your hits; then ten coloured squares and a plus if you got out, a cross if you were caught or a dash if you left it unfinished (its second line then reads "left at" and the time). Each square stands for a tenth of your run and shows its most eventful second: red if you were hurt, orange if a bomb went off, blue if you were under the keys, yellow if you were hesitating, green if you kept moving. **Copy to share** copies it on a computer, and opens the share sheet on a phone.
 
 ## Achievements
 
@@ -278,7 +279,7 @@ Outta Here has fourteen keycaps for your Keyring. The game menu lists them all, 
 | Untouched | Legendary | Get out of a Hard Run without losing a single heart |
 | Out of the Machine | Legendary | Clear all thirty Screens |
 
-Keycaps from Run, Screens and the Daily are handed out when the run ends, out or caught. A run you restart or leave earns nothing, so finish it first. Versus earns no keycaps.
+Keycaps are handed out the moment you earn them, so restarting or leaving afterwards keeps them. Only No Hesitation, Untouched, Daily Driver and Out of the Machine wait for a finished run. Versus earns no keycaps.
 
 ## Tips
 

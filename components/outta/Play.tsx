@@ -6,16 +6,18 @@ import { ShareText } from "@/components/kit/ShareText";
 import { usePlayScreen, useShell } from "@/components/kit/shell-context";
 import { StarIcon } from "@/components/kit/icons";
 import type { ComputerId } from "@/lib/outta/campaign";
-import type { Daily } from "@/lib/outta/daily";
+import { dailyTag, dailyTitle, shareText, type Daily } from "@/lib/outta/daily";
 import { Game, LETTERS, type Dir } from "@/lib/outta/engine";
 import type { Settings } from "@/lib/outta/levels";
-import { useProgress } from "@/lib/outta/progress";
+import { earnedMidRun } from "@/lib/outta/keycaps";
+import { getProgress, updateProgress, useProgress, withAchievement } from "@/lib/outta/progress";
 import { hasModifier, isTypingTarget } from "@/lib/kit/keys";
 import { prefersReducedMotion } from "@/lib/kit/appearance";
 import { DARK, drawRoute, LIGHT, paint, WORLDS, type Boom, type Palette } from "./render";
 import { CAUSES, fmt, KEY_DIRS, keyOf, playSound } from "./shared";
 import { ArrowIcon } from "@/components/kit/icons";
 import { Hearts } from "./Hearts";
+import { RestartConfirm, type RestartAsk } from "./RestartConfirm";
 import styles from "./Play.module.css";
 
 export type Session = {
@@ -41,7 +43,20 @@ type Props = {
   onScreens?: () => void;
   onNewScreen?: () => void;
   onNext?: () => void;
-  onFinish: (g: Game, finish: Finish) => void;
+  /** `countsForDaily` is true for the one run that is today's Daily try (the first one started). */
+  onFinish: (g: Game, finish: Finish, countsForDaily: boolean) => void;
+  /** Daily only: called at the first move and again if the counting run is left or restarted unfinished. */
+  onDailyRun?: (g: Game) => void;
+};
+
+type Restart = "again" | "new";
+
+const askFor = (which: Restart, seconds: number, session: Session): RestartAsk => {
+  const elapsed = `${fmt(seconds)} s`;
+  const tail = session.kind === "daily" ? " Today's first try is already on the board; this one would be left as it stands." : "";
+  return which === "again"
+    ? { title: "Restart this run?", body: `You are ${elapsed} into this escape. Starting over drops it.${tail}`, confirmLabel: "Restart" }
+    : { title: "Start a new run?", body: `You are ${elapsed} into this escape. A new screen drops it.${tail}`, confirmLabel: "New run" };
 };
 
 type Hud = {
@@ -76,12 +91,15 @@ const hudOf = (g: Game, waiting: boolean, cause: string): Hud => ({
 
 const paletteFor = (world?: ComputerId): Palette | null => (world ? WORLDS[world] : null);
 
-export function Play({ session, sound, onExit, onScreens, onNewScreen, onNext, onFinish }: Props) {
+export function Play({ session, sound, onExit, onScreens, onNewScreen, onNext, onFinish, onDailyRun }: Props) {
   const progress = useProgress();
   const [run, setRun] = useState(0);
   const [paused, setPaused] = useState(false);
   const [hud, setHud] = useState<Hud | null>(null);
   const [over, setOver] = useState<Game | null>(null);
+  const [asking, setAsking] = useState<Restart | null>(null);
+  // Which run is today's Daily try: the first one started. A run restarted before its first move hands it on.
+  const [countingRun, setCountingRun] = useState(session.kind === "daily" && !session.practice ? 0 : -1);
   const shell = useShell();
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -93,11 +111,14 @@ export function Play({ session, sound, onExit, onScreens, onNewScreen, onNext, o
   const startedRef = useRef(false);
   const soundRef = useRef(sound);
   const finishRef = useRef(onFinish);
+  const dailyRunRef = useRef(onDailyRun);
 
   useEffect(() => {
-    pausedRef.current = paused;
+    // The clock also waits while the restart question is open.
+    pausedRef.current = paused || !!asking;
     soundRef.current = sound;
     finishRef.current = onFinish;
+    dailyRunRef.current = onDailyRun;
   });
 
   // One game per session and restart; the loop draws it and runs its clock.
@@ -105,6 +126,10 @@ export function Play({ session, sound, onExit, onScreens, onNewScreen, onNext, o
     const game = new Game(session.settings, session.seed);
     gameRef.current = game;
     startedRef.current = false;
+    // Only the first Daily run started counts; restarting it makes the next ones practice.
+    const countsForDaily = run === countingRun;
+    const awarded = new Set<string>();
+    let begun = false;
     let cause = "";
     let reported = false;
     const finish: Finish = { chainBest: 0, popped: false };
@@ -117,6 +142,10 @@ export function Play({ session, sound, onExit, onScreens, onNewScreen, onNext, o
       frame = requestAnimationFrame(loop);
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
+      if (startedRef.current && !begun) {
+        begun = true;
+        if (countsForDaily) dailyRunRef.current?.(game);
+      }
       if (!pausedRef.current && startedRef.current) {
         const held = heldRef.current;
         if (held && now - held.since > 180) game.move(held.dir);
@@ -132,6 +161,7 @@ export function Play({ session, sound, onExit, onScreens, onNewScreen, onNext, o
           if (soundRef.current) playSound(e);
         }
         while (booms.length && now / 1000 - booms[0].at > 0.5) booms.shift();
+        awardKeycaps(earnedMidRun(game, finish), awarded);
       }
       const canvas = canvasRef.current;
       const wrap = wrapRef.current;
@@ -141,7 +171,7 @@ export function Play({ session, sound, onExit, onScreens, onNewScreen, onNext, o
       }
       if (game.state !== "playing" && !reported) {
         reported = true;
-        finishRef.current(game, finish);
+        finishRef.current(game, finish, countsForDaily);
         setOver(game);
       }
       if (now - lastHud > 90) {
@@ -150,14 +180,38 @@ export function Play({ session, sound, onExit, onScreens, onNewScreen, onNext, o
       }
     };
     frame = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(frame);
-  }, [session, run]);
+    return () => {
+      cancelAnimationFrame(frame);
+      // Leaving or restarting a started Daily run books it as it stands.
+      if (countsForDaily && begun && game.state === "playing") dailyRunRef.current?.(game);
+    };
+  }, [session, run, countingRun]);
 
   const restart = useCallback(() => {
     setPaused(false);
     setOver(null);
-    setRun((r) => r + 1);
-  }, []);
+    if (!startedRef.current) setCountingRun((counting) => (counting === run ? run + 1 : counting));
+    setRun(run + 1);
+  }, [run]);
+  const startOver = useCallback(
+    (which: Restart) => {
+      setAsking(null);
+      if (which === "again") restart();
+      else onNewScreen?.();
+    },
+    [onNewScreen, restart],
+  );
+  /** Restarts at once when nothing would be lost; otherwise pauses and asks. */
+  const askToRestart = useCallback(
+    (which: Restart) => {
+      const game = gameRef.current;
+      const inProgress = !!game && startedRef.current && game.state === "playing";
+      if (!inProgress) return startOver(which);
+      setAsking(which);
+    },
+    [startOver],
+  );
+  const keepGoing = useCallback(() => setAsking(null), []);
   const bomb = useCallback(() => {
     startedRef.current = true;
     gameRef.current?.bomb();
@@ -178,12 +232,14 @@ export function Play({ session, sound, onExit, onScreens, onNewScreen, onNext, o
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       if (hasModifier(e) || isTypingTarget(e.target)) return;
+      // The restart question handles its own keys.
+      if (asking) return;
       const key = keyOf(e);
       // While the pause menu is open only its shortcuts work: P resumes, R and N start over.
       if (pausedRef.current) {
         if (key === "p") setPaused(false);
-        else if (key === "r") restart();
-        else if (key === "n" && onNewScreen) onNewScreen();
+        else if (key === "r") askToRestart("again");
+        else if (key === "n" && onNewScreen) askToRestart("new");
         return;
       }
       const dir = KEY_DIRS[key];
@@ -200,10 +256,10 @@ export function Play({ session, sound, onExit, onScreens, onNewScreen, onNext, o
         if (!e.repeat) megaBomb();
       } else if (key === "r") {
         e.preventDefault();
-        restart();
+        if (!e.repeat) askToRestart("again");
       } else if (key === "n" && onNewScreen) {
         e.preventDefault();
-        onNewScreen();
+        if (!e.repeat) askToRestart("new");
       } else if (key === "Enter" && over && onNext && over.state === "won") onNext();
       else if (key === "h" && over) {
         e.preventDefault();
@@ -220,7 +276,7 @@ export function Play({ session, sound, onExit, onScreens, onNewScreen, onNext, o
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
     };
-  }, [bomb, megaBomb, onNewScreen, onNext, over, press, release, restart, session.settings.megaBombs, shell]);
+  }, [askToRestart, asking, bomb, megaBomb, onNewScreen, onNext, over, press, release, session.settings.megaBombs, shell]);
 
   usePlayScreen({
     screen: over ? "results" : "play",
@@ -228,8 +284,8 @@ export function Play({ session, sound, onExit, onScreens, onNewScreen, onNext, o
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
     items: [
-      { label: "Try again", shortcut: "R", onSelect: restart },
-      ...(onNewScreen ? [{ label: "New screen", shortcut: "N", onSelect: onNewScreen }] : []),
+      { label: "Try again", shortcut: "R", onSelect: () => askToRestart("again") },
+      ...(onNewScreen ? [{ label: "New screen", shortcut: "N", onSelect: () => askToRestart("new") }] : []),
       ...(onScreens ? [{ label: "Screens map", onSelect: onScreens }] : []),
     ],
     losesProgress: !!hud && !hud.waiting && !over,
@@ -241,6 +297,10 @@ export function Play({ session, sound, onExit, onScreens, onNewScreen, onNext, o
   const crash = s.exitMode === "crash";
   const stars = over?.stars() ?? [false, false, false];
   const today = session.daily ? progress.daily[session.daily.key] : undefined;
+  // Only the first Daily run started counts; every later one, here or after a restart, is practice.
+  const practice = !!session.daily && run !== countingRun;
+  const title = session.daily ? dailyTitle(session.daily, practice) : session.title;
+  const shareBody = !session.daily || !over ? undefined : practice ? shareText(session.daily, over, true) : today?.share;
 
   return (
     <div className={styles.play} data-world={session.world}>
@@ -249,15 +309,15 @@ export function Play({ session, sound, onExit, onScreens, onNewScreen, onNext, o
           Game menu
         </button>
         <div className={styles.titles}>
-          <h2 className={styles.title}>{session.title}</h2>
+          <h2 className={styles.title}>{title}</h2>
           <p className={styles.blurb}>{s.blurb}</p>
         </div>
         <div className={styles.runTools}>
-          <button type="button" className={styles.tool} onClick={restart}>
+          <button type="button" className={styles.tool} onClick={() => askToRestart("again")}>
             Again <kbd>R</kbd>
           </button>
           {onNewScreen && (
-            <button type="button" className={styles.tool} onClick={onNewScreen}>
+            <button type="button" className={styles.tool} onClick={() => askToRestart("new")}>
               New screen <kbd>N</kbd>
             </button>
           )}
@@ -337,11 +397,11 @@ export function Play({ session, sound, onExit, onScreens, onNewScreen, onNext, o
                 {fmt(over.t)} s · {over.steps} steps · {over.broken} glass broken{over.stoneBroken > 0 ? ` · ${over.stoneBroken} stone` : ""} · score {over.score()}
               </p>
               <Route game={over} world={session.world} />
-              {session.daily && today && (
+              {session.daily && shareBody && (
                 <div className={styles.share}>
-                  <p className={styles.shareNote}>{session.practice || run > 0 ? "Practice run: only your first try today counts. Today's result:" : "Today's result:"}</p>
-                  <ShareText className={styles.shareText} text={today.share} />
-                  <ShareButton text={today.share} label="Copy to share" className={styles.tool} />
+                  <p className={styles.shareNote}>{practice ? `${dailyTag(session.daily, true)} run: it doesn't count, only today's first try does. How it went:` : "Today's result:"}</p>
+                  <ShareText className={styles.shareText} text={shareBody} />
+                  <ShareButton text={shareBody} label="Copy to share" className={styles.tool} />
                 </div>
               )}
               {(onNext || onNewScreen || onScreens) && (
@@ -410,8 +470,21 @@ export function Play({ session, sound, onExit, onScreens, onNewScreen, onNext, o
       </div>
 
       <Legend fuse={s.fuse} />
+
+      {asking && (
+        <RestartConfirm {...askFor(asking, hud?.t ?? 0, session)} repeatKey={asking === "again" ? "r" : "n"} onConfirm={() => startOver(asking)} onCancel={keepGoing} />
+      )}
     </div>
   );
+}
+
+/** Awards each keycap the moment its condition is met, once per run and only if it isn't already in the Keyring. */
+function awardKeycaps(ids: string[], awarded: Set<string>) {
+  for (const id of ids) {
+    if (awarded.has(id)) continue;
+    awarded.add(id);
+    if (!getProgress().achievements.includes(id)) updateProgress((p) => withAchievement(p, id));
+  }
 }
 
 /** The result card's little map of the way you went. */

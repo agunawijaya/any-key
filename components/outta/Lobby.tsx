@@ -127,7 +127,9 @@ export function Lobby({ onChoose }: { onChoose: (mode: ModeId) => void }) {
     if (id === "screens") return `${starCount} of ${SCREENS.length * 3} stars`;
     if (id === "daily") {
       if (!daily) return " ";
-      return today ? (today.won ? `#${daily.number} · out in ${fmt(today.time)} s ✓` : `#${daily.number} · caught today, practise on`) : `#${daily.number} · not tried yet`;
+      if (!today) return `#${daily.number} · not tried yet`;
+      if (today.left) return `#${daily.number} · left unfinished, practise on`;
+      return today.won ? `#${daily.number} · out in ${fmt(today.time)} s ✓` : `#${daily.number} · caught today, practise on`;
     }
     if (id === "versus") return "2 players · one keyboard";
     return "TRS-80 · white phosphor";

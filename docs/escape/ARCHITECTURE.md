@@ -35,15 +35,17 @@ flowchart LR
 | `lib/outta/manifest.ts` | The game's manifest: title, route, the "inspired by" line, palette, accent, emblem, modes, trivia, the Daily's epoch and the fourteen keycaps with their tiers |
 | `lib/outta/levels.ts` | Chill, Normal and Hard: every number that shapes a run, in one place, the Copycat's and the Mega bomb's included |
 | `lib/outta/campaign.ts` | The five computers and their thirty screens: settings ramps, seeds and pars |
-| `lib/outta/daily.ts` | The Daily Escape: the date to a number, a key and a seed; the share text and its ten squares |
+| `lib/outta/daily.ts` | The Daily Escape: the date to a number, a key and a seed; the share text and its ten squares; the Practice label; `withDailyRun`, which books the counting run as it stands |
 | `lib/outta/engine.ts` | `Game`: the grid, the rain, bombs and the Mega bomb, bonuses, chasers (the Copycat's route planner among them), tunnels, the keyboard row, stars and score; `MinHeap`, the priority queue both route planners use |
 | `lib/outta/bot.ts` | `HumanBot`, the human-like player behind the balance checks and the Hall preview |
 | `lib/outta/original.ts` | `Escape1980`, the 1980 program as addresses |
-| `lib/outta/progress.ts` | The save store, the progress bridge to the Keyring, and `earnedBy` (which keycaps a run earned) |
+| `lib/outta/progress.ts` | The save store and the progress bridge to the Keyring |
+| `lib/outta/keycaps.ts` | Which keycaps a game has earned: `earnedMidRun` (awarded the moment they happen), `earnedOnEscape` (needs a won run) and `earnedBy` (both) |
 | `lib/outta/sfx.ts` | Every sound, synthesised |
 | `components/outta/OuttaHere.tsx` | The root: the `GameShell`, which screen is showing, the sessions, and `record` (what a finished run changes) |
 | `components/outta/Lobby.tsx` | The game menu: the hero, the five mode cards and their keys, the difficulty, the stats and the keycaps |
 | `components/outta/ScreensMap.tsx` | The map of five computers and thirty screens, and `isOpen` (the unlock rule) |
+| `components/outta/RestartConfirm.tsx` | The restart question (kit `Dialog`, confirm size, alert dialog) shared by Play, Versus and 1980 mode |
 | `components/outta/Play.tsx` | One run: the canvas loop, keys, touch pad, HUD, results card, route map and legend |
 | `components/outta/Versus.tsx` | Two games side by side, the countdown and the race result |
 | `components/outta/Terminal1980.tsx` | 1980 mode: the TRS-80 screen, its keys, the readout and the crash |
@@ -221,7 +223,7 @@ A screen opens when the one before it is cleared (`isOpen` in `ScreensMap.tsx`).
 
 ### The Daily Escape
 
-`dailyFor(date)` takes the day number from the kit (`dailyDate` in `lib/kit/daily.ts`, collection epoch 2026-01-01 = #1, on the player's local calendar) and makes the seed `70000 + (day × 7919 mod 99991)`. The rules are Normal's, with the id `daily` (so No Hesitation counts it, and the Mega bomb is there too). `shareText` builds three lines: the title and number, the time (or "caught") with stars and hits, and ten squares from `timelineSquares`. The engine logs one letter a second (`m` moving, `h` hesitating past 0.4, `k` under the keys, `b` a bomb went off, `x` hurt); each square shows the highest-ranked letter in its tenth of the run, in the order `x`, `b`, `k`, `h`, `m`.
+`dailyFor(date)` takes the day number from the kit (`dailyDate` in `lib/kit/daily.ts`, collection epoch 2026-01-01 = #1, on the player's local calendar) and makes the seed `70000 + (day × 7919 mod 99991)`. The rules are Normal's, with the id `daily` (so No Hesitation counts it, and the Mega bomb is there too). `shareText` builds three lines (for a run still going it reads "left at" and the time, and ends with a dash; a practice run has "Practice" where the number would be): the title and number, the time (or "caught") with stars and hits, and ten squares from `timelineSquares`. The engine logs one letter a second (`m` moving, `h` hesitating past 0.4, `k` under the keys, `b` a bomb went off, `x` hurt); each square shows the highest-ranked letter in its tenth of the run, in the order `x`, `b`, `k`, `h`, `m`.
 
 ### 1980 mode
 
@@ -362,7 +364,7 @@ Outta Here keeps its own results cards (in `Play.tsx`, `Versus.tsx` and `Termina
 | `runs`, `escapes` | Finished runs in Run, Screens and the Daily, and how many got out |
 | `best` | Best time and score per difficulty, Run only |
 | `screens` | Best stars (1 to 3) and best time per Screens screen, written only when you get out |
-| `daily` | Local date → the first finished Daily's result, time and share text |
+| `daily` | Local date → the result, time and share text of the first Daily run started that day. `left: true` marks one that was restarted, left or never finished; a missing `left` (every entry from an older save) means it was played to its end |
 | `level` | The difficulty last picked for Run (and Versus) |
 
 The achievements are not in the save. Before the kit (version 1), everything, achievements included, lived under `anykey.outta.v1`. On the first load with no new save, the store reads that legacy key once, migrates it to version 2 (dropping the achievements) and writes the new key; the old key is left untouched, so going back to an older build still finds the old progress (`lib/kit/legacy.ts` lists the legacy keys, to be removed in the first release after the retrofit). The Keyring imports the version 1 achievements and finished Daily dates from every legacy save on its own first load, once.
@@ -377,11 +379,18 @@ The Keyring (`/keyring`, `lib/kit/keyring.ts`) is the single source of truth for
 
 | Keycaps | Unlocked by |
 |---|---|
-| Under the Keys, Wraparound, Chain Reaction, Rush Hour, Spelled It, Pop!, No Hesitation, Untouched, Not Set in Stone, Copy That | `earnedBy` in `progress.ts`, when a run ends, out or caught. Pop! and Chain Reaction count your bombs only; Copy That counts the Copycat caught in any blast (`copycatPops`), Not Set in Stone any stone broken (`stoneBroken`) |
+| Under the Keys, Wraparound, Chain Reaction, Rush Hour, Spelled It, Pop!, Not Set in Stone, Copy That | `earnedMidRun` in `keycaps.ts`, checked every frame of a started run by `Play.tsx` and awarded once, the moment the condition is met (so a restart or leaving keeps them). Pop! and Chain Reaction count your bombs only; Copy That counts the Copycat caught in any blast (`copycatPops`), Not Set in Stone any stone broken (`stoneBroken`) |
+| No Hesitation, Untouched | `earnedOnEscape` in `keycaps.ts`, when a run ends won (`earnedBy` in `record`) |
 | Out of the Machine, Daily Driver | `record` in `OuttaHere.tsx`, after the screens or dailies it counts |
 | \*SCAPE, Crash Test | `Terminal1980.tsx`, when the program ends or crashes |
 
 Tiers decide the Keyring's XP: 10 for common, 30 for rare, 80 for legendary, and 5 for each finished daily.
+
+### The Daily's first try, and restarting
+
+The Daily's counting run is the first one *started*. `Play` notices the first move (or bomb) of a run with `countsForDaily` (a Daily session that isn't practice, on the run `countingRun` points at; a run restarted before its first move hands that on to the next one) and calls `onDailyRun`, which writes the entry with `withDailyRun` as unfinished. When the run is restarted or left, the game loop's cleanup books it again as it stands; when it ends, `record` replaces the entry with the result. A finished entry is never replaced. A reload leaves the first entry in place, so it counts too. Later runs, and a Daily chosen again from the menu, are practice (`session.practice`, or `run > 0`): they show "Practice" in the title, results card and share text, and write nothing.
+
+R and N ask before throwing a started run away (`RestartConfirm`, built from the kit's `Dialog`; the kit has no restart destination). The game's own clock is held while the question is open, without opening the pause menu behind it. The dialog claims Esc with `preventDefault`, the shell's convention, so the shell doesn't also pause; pressing the asking key again, or Enter on Restart, confirms. With nothing to lose (not started, or over) the restart happens at once. Play, Versus (once the countdown is over and nobody has won) and 1980 mode (only from the pause menu, since R is a game key while the program runs) all use it.
 
 ### Daily, RNG and stats
 
@@ -403,7 +412,7 @@ Tiers decide the Keyring's XP: 10 for common, 30 for rare, 80 for legendary, and
   - **1980 mode**: `*SCAPE` and the exit at the start; no step right from the first cell; two rows into the keyboard's memory and back; the row wrap; both crashes; 20,000 blocks without one on the bottom row (bar its first cell) or the exit; any key clears a block on you; the exit ends at `READY`;
   - **balance**: the bots on each difficulty, within their bands, with the Mega bomb's and the Copycat's numbers; and in every bot run, once a second, one Mega bomb on an empty cell you can reach, every Copycat push and bomb shown first, its bombs breaking only glass, and no landing or Copycat push ever shutting the way out;
   - **screens**: thirty different seeds, and ten bots on each screen, at least half of them getting out, using the computer's trick where it has one; and the fingerprint that proves Chill and the Screens play exactly as before the Mega bomb and the Copycat.
-- **Unit tests** (`npm test`, Vitest): `dailies.test.ts` (today's Daily seed), `daily.test.ts` (the kit's day numbering), `rng.test.ts` (mulberry32's numbers), `migration.test.ts` (a version 1 save survives the move, the old key stays, the Keyring imports its keycaps and dailies once, forgetting another game leaves Outta Here alone), `manifest.test.ts` (the twelve titles and hints from before the kit unchanged and still first, unique ids, known tiers), `keyring.test.ts` and `save.test.ts` (the kit underneath).
+- **Unit tests** (`npm test`, Vitest): `dailies.test.ts` (today's Daily seed), `outta-daily.test.ts` (the Daily booked as it stands, Practice, keycap timing), `daily.test.ts` (the kit's day numbering), `rng.test.ts` (mulberry32's numbers), `migration.test.ts` (a version 1 save survives the move, the old key stays, the Keyring imports its keycaps and dailies once, forgetting another game leaves Outta Here alone), `manifest.test.ts` (the twelve titles and hints from before the kit unchanged and still first, unique ids, known tiers), `keyring.test.ts` and `save.test.ts` (the kit underneath).
 - **End-to-end tests** (Playwright, `npm run e2e`): `navigation.spec.ts` (Back mid-run asks first; `P` opens the pause menu with Resume, Try again, New screen, How to play, Settings, Game menu, Back to the Hall; after a 1980 crash `Esc` goes to the game menu), `keyring.spec.ts` (the Crash Test toast), `story.spec.ts` (every chapter of the Story renders and every Mermaid diagram draws).
 
 What each check locks, and with what tolerance, is listed in [NOTES.md](NOTES.md).
@@ -421,8 +430,6 @@ What each check locks, and with what tolerance, is listed in [NOTES.md](NOTES.md
 - Versus needs one physical keyboard; on a phone it isn't playable.
 - The canvases follow the operating system's reduced-motion setting, read when a round starts. The Settings sheet's Motion choice reaches the CSS but not the canvas; reading `prefersReducedMotion` from `lib/kit/appearance.ts` (and listening with `subscribeMotion`) would fix it.
 - The Screens map has no address of its own: `Esc` there goes to the game menu, but browser Back leaves for the Hall.
-- Keycaps from a run are only handed out when it ends, so restarting a run throws away an Under the Keys or a Wraparound earned in it.
-- The Daily's "first try" is the first *finished* run: leaving or restarting before the end doesn't use it up.
 - The Daily's share text and the results card still use coloured-square and symbol characters from the emoji range; `shareString` in `lib/kit/daily.ts` has the same layout and could assemble it.
 - Progress, stars, keycaps and Daily results live in this browser only.
 - The Copycat never uses the edge tunnels or the keyboard row, and like every chaser it doesn't see your bombs coming. Both are choices, not oversights: it copies your tools, not your tricks, and a bomb in a corridor is the way to beat it.

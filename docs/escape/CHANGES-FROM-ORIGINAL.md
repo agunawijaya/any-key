@@ -51,7 +51,7 @@ The soul we kept is the one idea in *Escape*'s eleven lines: **the walls grow wh
 - **Letters, stars, par and score.** E S C A P E to collect, three stars per run, a par time for each difficulty and each screen, and a route map on the results card.
 - **Computer tricks.** Gaps at the ends of the walls on the Amber Terminal, stone pillars on the Home Micro, sand rain on the Pocket LCD, and no exit on The Last Machine.
 - **Keycaps and the Keyring.** Fourteen achievements in three tiers, collected on the Any Key Keyring with every other game's; the Daily counts towards the collection's daily streak.
-- **The Daily's share text**: the time, the stars, the hits and ten coloured squares that sum up the run.
+- **The Daily's share text**: the time, the stars, the hits and ten coloured squares that sum up the run. The first Daily run you start is the one that counts, even if you leave it; later runs are marked Practice.
 - **The navigation standard**: a pause menu with How to play and Settings, results with the same three actions as every Any Key game, and browser Back that asks before throwing away a run.
 - **Touch controls**: an arrow pad, a Bomb button and (on Normal and Hard) a Mega button on touch screens, and touch keys in 1980 mode.
 - **A live Hall preview**: the human-like bot that tests the balance plays Normal screens in miniature on the game's card.

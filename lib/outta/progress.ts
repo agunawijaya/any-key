@@ -5,7 +5,7 @@ import { forgetGame } from "@/lib/kit/forget";
 import { LEGACY_SAVES, LEGACY_VERSION } from "@/lib/kit/legacy";
 import { createProgress, withoutAchievements } from "@/lib/kit/progress";
 import { createStore } from "@/lib/kit/save";
-import type { Game } from "./engine";
+import type { DailyEntry } from "./daily";
 import type { LevelId } from "./levels";
 import { outtaManifest } from "./manifest";
 
@@ -18,7 +18,8 @@ export type Progress = {
   best: Partial<Record<LevelId, { time: number; score: number }>>;
   /** Stars (1–3) and best time per campaign screen. */
   screens: Record<string, { stars: number; time: number }>;
-  daily: Record<string, { won: boolean; time: number; share: string }>;
+  /** One entry per day; a missing `left` means the run was played to its end. */
+  daily: Record<string, DailyEntry>;
   achievements: string[];
   /** The difficulty last picked for a Run. */
   level: LevelId;
@@ -56,20 +57,3 @@ export function useProgress() {
 
 export const withAchievement = (p: Progress, id: string): Progress =>
   p.achievements.includes(id) ? p : { ...p, achievements: [...p.achievements, id] };
-
-/** The badges a finished (or still running) game has earned, whatever the mode. */
-export function earnedBy(g: Game, events: { chainBest: number; popped: boolean }) {
-  const ids: string[] = [];
-  if (g.dives > 0) ids.push("under-keys");
-  if (g.tunnels > 0) ids.push("wraparound");
-  if (events.chainBest >= 15) ids.push("chain-reaction");
-  if (g.rushes > 0) ids.push("rush-hour");
-  if (g.collected.length === 6) ids.push("spelled-it");
-  if (events.popped) ids.push("pop");
-  if (g.stoneBroken > 0) ids.push("not-set-in-stone");
-  if (g.copycatPops > 0) ids.push("copy-that");
-  const level = g.s.id;
-  if (g.state === "won" && (level === "normal" || level === "hard" || level === "daily") && g.maxHesitation <= 0.5) ids.push("no-hesitation");
-  if (g.state === "won" && level === "hard" && g.hits === 0) ids.push("untouched");
-  return ids;
-}

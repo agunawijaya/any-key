@@ -5,11 +5,12 @@ import { GameShell } from "@/components/kit/GameShell";
 import { usePrefs } from "@/components/kit/hooks";
 import type { DocTab } from "@/components/kit/Story";
 import { COMPUTERS, nextScreen, SCREENS, type Screen } from "@/lib/outta/campaign";
-import { dailyFor, shareText } from "@/lib/outta/daily";
+import { dailyFor, dailyTitle, withDailyRun } from "@/lib/outta/daily";
 import type { Game } from "@/lib/outta/engine";
 import { LEVELS, type LevelId } from "@/lib/outta/levels";
 import { outtaManifest } from "@/lib/outta/manifest";
-import { earnedBy, getProgress, updateProgress, useProgress, withAchievement, type Progress } from "@/lib/outta/progress";
+import { earnedBy } from "@/lib/outta/keycaps";
+import { getProgress, updateProgress, useProgress, withAchievement, type Progress } from "@/lib/outta/progress";
 import { Lobby, type ModeId } from "./Lobby";
 import { Play, type Finish, type Session } from "./Play";
 import { isOpen, ScreensMap } from "./ScreensMap";
@@ -44,7 +45,7 @@ const screenSession = (s: Screen): Session => ({
 });
 
 /** What a finished game changes in what this browser remembers. */
-function record(p: Progress, g: Game, session: Session, finish: Finish): Progress {
+function record(p: Progress, g: Game, session: Session, finish: Finish, countsForDaily: boolean): Progress {
   const won = g.state === "won";
   let next: Progress = { ...p, runs: p.runs + 1, escapes: p.escapes + (won ? 1 : 0) };
   if (session.kind === "run" && won) {
@@ -61,8 +62,8 @@ function record(p: Progress, g: Game, session: Session, finish: Finish): Progres
     next = { ...next, screens: { ...next.screens, [session.screenId]: { stars: Math.max(old?.stars ?? 0, stars), time: Math.min(old?.time ?? Infinity, g.t) } } };
     if (SCREENS.every((s) => next.screens[s.id])) next = withAchievement(next, "out-of-the-machine");
   }
-  if (session.kind === "daily" && session.daily && !session.practice && !next.daily[session.daily.key]) {
-    next = { ...next, daily: { ...next.daily, [session.daily.key]: { won, time: g.t, share: shareText(session.daily, g) } } };
+  if (countsForDaily && session.daily) {
+    next = { ...next, daily: withDailyRun(next.daily, session.daily, g) };
     if (Object.values(next.daily).filter((d) => d.won).length >= 5) next = withAchievement(next, "daily-driver");
   }
   for (const id of earnedBy(g, finish)) next = withAchievement(next, id);
@@ -84,12 +85,21 @@ export function OuttaHere({ docs }: { docs: DocTab[] }) {
       const daily = dailyFor();
       setView({
         kind: "play",
-        session: { kind: "daily", title: `Daily Escape #${daily.number}`, settings: daily.settings, seed: daily.seed, daily, practice: !!p.daily[daily.key] },
+        session: { kind: "daily", title: dailyTitle(daily, !!p.daily[daily.key]), settings: daily.settings, seed: daily.seed, daily, practice: !!p.daily[daily.key] },
       });
     } else setView({ kind: mode });
   }, []);
 
-  const finished = useCallback((session: Session) => (g: Game, finish: Finish) => updateProgress((p) => record(p, g, session, finish)), []);
+  const finished = useCallback(
+    (session: Session) => (g: Game, finish: Finish, countsForDaily: boolean) => updateProgress((p) => record(p, g, session, finish, countsForDaily)),
+    [],
+  );
+  // The Daily's first try is the run that started, not the one that finished: it is booked at the first move
+  // and again, as it stands, when the player restarts or leaves.
+  const bookDaily = useCallback((session: Session) => (g: Game) => {
+    const daily = session.daily;
+    if (daily) updateProgress((p) => ({ ...p, daily: withDailyRun(p.daily, daily, g) }));
+  }, []);
 
   let main: React.ReactNode;
   if (view.kind === "play") {
@@ -105,6 +115,7 @@ export function OuttaHere({ docs }: { docs: DocTab[] }) {
         onNewScreen={session.kind === "run" ? () => setView({ kind: "play", session: runSession(session.settings.id as LevelId) }) : undefined}
         onNext={next && isOpen(progress.screens, next) ? () => setView({ kind: "play", session: screenSession(next) }) : undefined}
         onFinish={finished(session)}
+        onDailyRun={session.kind === "daily" ? bookDaily(session) : undefined}
       />
     );
   } else if (view.kind === "screens") main = <ScreensMap onPlay={(s) => setView({ kind: "play", session: screenSession(s) })} onExit={toLobby} />;

@@ -5,6 +5,7 @@ import { usePlayScreen, useShell } from "@/components/kit/shell-context";
 import { Escape1980, VIDEO, type Key } from "@/lib/outta/original";
 import { updateProgress, withAchievement } from "@/lib/outta/progress";
 import { prefersReducedMotion } from "@/lib/kit/appearance";
+import { RestartConfirm } from "./RestartConfirm";
 import styles from "./Terminal1980.module.css";
 
 /*
@@ -74,11 +75,13 @@ export function Terminal1980({ onExit }: { onExit: () => void }) {
   const startedRef = useRef(false);
   // The program runs in real time (blocks fall while no key is down), so pausing stops its clock.
   const [paused, setPaused] = useState(false);
+  const [asking, setAsking] = useState(false);
   const pausedRef = useRef(false);
   const shell = useShell();
 
   useEffect(() => {
-    pausedRef.current = paused;
+    // The program's clock also waits while the restart question is open.
+    pausedRef.current = paused || asking;
   });
 
   useEffect(() => {
@@ -141,9 +144,16 @@ export function Terminal1980({ onExit }: { onExit: () => void }) {
   }, [run]);
 
   const again = useCallback(() => {
+    setAsking(false);
     setPaused(false);
     setRun((r) => r + 1);
   }, []);
+  // Only a program that is running loses anything; the keys can't reach here then, so this is the pause menu's.
+  const askToRerun = useCallback(() => {
+    const machine = machineRef.current;
+    if (startedRef.current && machine?.state === "running") setAsking(true);
+    else again();
+  }, [again]);
   const press = useCallback((key: Key | "enter") => {
     const machine = machineRef.current;
     if (!machine) return;
@@ -156,9 +166,9 @@ export function Terminal1980({ onExit }: { onExit: () => void }) {
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || asking) return;
       if (pausedRef.current) {
-        if (e.key === "r" || e.key === "R") again();
+        if (e.key === "r" || e.key === "R") askToRerun();
         return;
       }
       // Esc belongs to the shell (pause); the modifier keys aren't keys to the 1980 program.
@@ -177,14 +187,14 @@ export function Terminal1980({ onExit }: { onExit: () => void }) {
     };
     window.addEventListener("keydown", down);
     return () => window.removeEventListener("keydown", down);
-  }, [again, press, shell]);
+  }, [again, askToRerun, asking, press, shell]);
 
   usePlayScreen({
     screen: hud.state === "ended" || hud.state === "crashed" ? "results" : "play",
     paused,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
-    items: [{ label: "Run it again", shortcut: "R", onSelect: again }],
+    items: [{ label: "Run it again", shortcut: "R", onSelect: askToRerun }],
     losesProgress: hud.state === "running",
     roundName: "this run",
     onMenu: onExit,
@@ -288,6 +298,17 @@ export function Terminal1980({ onExit }: { onExit: () => void }) {
           {hud.state === "ready" ? "RUN" : hud.state === "running" ? "any key" : "again"}
         </button>
       </div>
+
+      {asking && (
+        <RestartConfirm
+          title="Restart this run?"
+          body="Your star is still on its way out. Running the program again puts it back at the start."
+          confirmLabel="Restart"
+          repeatKey="r"
+          onConfirm={again}
+          onCancel={() => setAsking(false)}
+        />
+      )}
     </div>
   );
 }

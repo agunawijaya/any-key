@@ -8,6 +8,7 @@ import { prefersReducedMotion } from "@/lib/kit/appearance";
 import { DARK, LIGHT, paint, type Boom } from "./render";
 import { CAUSES, fmt, keyOf, playSound } from "./shared";
 import { Hearts } from "./Hearts";
+import { RestartConfirm } from "./RestartConfirm";
 import styles from "./Versus.module.css";
 
 /*
@@ -45,6 +46,7 @@ export function Versus({ level, sound, onExit }: { level: LevelId; sound: boolea
   const [sides, setSides] = useState<Side[]>([]);
   const [winner, setWinner] = useState<number | null | "draw">(null);
   const [paused, setPaused] = useState(false);
+  const [asking, setAsking] = useState<"rematch" | "new" | null>(null);
   const pausedRef = useRef(false);
   const shell = useShell();
   const megas = LEVELS[level].megaBombs > 0;
@@ -58,7 +60,8 @@ export function Versus({ level, sound, onExit }: { level: LevelId; sound: boolea
 
   useEffect(() => {
     soundRef.current = sound;
-    pausedRef.current = paused;
+    // The clock also waits while the restart question is open.
+    pausedRef.current = paused || !!asking;
   });
 
   useEffect(() => {
@@ -124,15 +127,28 @@ export function Versus({ level, sound, onExit }: { level: LevelId; sound: boolea
   }, [level, seed, round]);
 
   const rematch = useCallback(() => {
+    setAsking(null);
     setWinner(null);
     setPaused(false);
+    setCount(3);
     setRound((r) => r + 1);
   }, []);
   const newScreen = useCallback(() => {
+    setAsking(null);
     setWinner(null);
     setPaused(false);
+    setCount(3);
     setSeed(1 + Math.floor(Math.random() * 99999));
   }, []);
+  // A race is worth asking about once the countdown is over and nobody has won.
+  const racing = winner === null && count === 0;
+  const askToRestart = useCallback(
+    (which: "rematch" | "new") => {
+      if (!racing) return which === "rematch" ? rematch() : newScreen();
+      setAsking(which);
+    },
+    [newScreen, racing, rematch],
+  );
 
   usePlayScreen({
     screen: winner !== null ? "results" : "play",
@@ -140,8 +156,8 @@ export function Versus({ level, sound, onExit }: { level: LevelId; sound: boolea
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
     items: [
-      { label: "Start again", shortcut: "R", onSelect: rematch },
-      { label: "New screen", shortcut: "N", onSelect: newScreen },
+      { label: "Start again", shortcut: "R", onSelect: () => askToRestart("rematch") },
+      { label: "New screen", shortcut: "N", onSelect: () => askToRestart("new") },
     ],
     losesProgress: winner === null,
     roundName: "this race",
@@ -150,11 +166,11 @@ export function Versus({ level, sound, onExit }: { level: LevelId; sound: boolea
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.ctrlKey || e.metaKey || e.altKey || asking) return;
       const key = keyOf(e);
       if (pausedRef.current) {
-        if (key === "r") rematch();
-        else if (key === "n") newScreen();
+        if (key === "r") askToRestart("rematch");
+        else if (key === "n") askToRestart("new");
         return;
       }
       if (winner !== null) {
@@ -194,7 +210,7 @@ export function Versus({ level, sound, onExit }: { level: LevelId; sound: boolea
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
     };
-  }, [megas, newScreen, rematch, shell, winner]);
+  }, [askToRestart, asking, megas, newScreen, rematch, shell, winner]);
 
   return (
     <div className={styles.versus}>
@@ -206,7 +222,7 @@ export function Versus({ level, sound, onExit }: { level: LevelId; sound: boolea
           <h2>Versus · {LEVELS[level].name}</h2>
           <p>Same screen, one copy each. First one out wins. The difficulty is the one picked for Run.</p>
         </div>
-        <button type="button" className={styles.tool} onClick={newScreen}>
+        <button type="button" className={styles.tool} onClick={() => askToRestart("new")}>
           New screen <kbd>N</kbd>
         </button>
       </div>
@@ -283,6 +299,16 @@ export function Versus({ level, sound, onExit }: { level: LevelId; sound: boolea
           </div>
         )}
       </div>
+      {asking && (
+        <RestartConfirm
+          title={asking === "rematch" ? "Restart this race?" : "Start a new race?"}
+          body={asking === "rematch" ? "Nobody is out yet. Starting again drops the race as it stands." : "Nobody is out yet. A new screen drops the race as it stands."}
+          confirmLabel={asking === "rematch" ? "Restart" : "New screen"}
+          repeatKey={asking === "rematch" ? "r" : "n"}
+          onConfirm={asking === "rematch" ? rematch : newScreen}
+          onCancel={() => setAsking(null)}
+        />
+      )}
     </div>
   );
 }

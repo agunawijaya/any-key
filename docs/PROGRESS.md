@@ -87,9 +87,6 @@ prompts. Items it did fix are not listed.
 - The game menu says "Badges" where the rest of the collection says keycaps.
 - The shortcuts sheet leaves out comma and full stop, the menu letters, Enter for the next screen, and the Versus and
   1980 keys.
-- Keycaps are awarded when a run ends, so R or leaving throws away an Under the Keys or Wraparound already earned.
-- The Daily's first try is the first finished run; R or leaving before the end gives a fresh one.
-- R and N restart a run at once, with no question, even deep into a Hard run.
 - The warning squares for falling blocks differ by colour only; they could borrow the landed blocks' shapes.
 - The Screens map has no address of its own: browser Back from it leaves for the Hall.
 - The No Hesitation hint says "Normal or Hard", but the Daily counts too and Screens don't.

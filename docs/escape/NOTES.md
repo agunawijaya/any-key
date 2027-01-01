@@ -187,6 +187,7 @@ A trace of one run found the Copycat standing still for 30 seconds: the Eraser w
 | `npm run check:outta`, fingerprint | Chill (40 runs) and the 300 Screens runs play exactly as before the Mega bomb and the Copycat | Exact: `5d9572d` |
 | `npm run check:outta`, Screens | Thirty different seeds; at least 5 of 10 bots out on every screen; on the Amber Terminal at least one tunnel, on the Home Micro at least one dive | At least 5 of 10 |
 | `tests/unit/dailies.test.ts` | The Daily for 7 October 2026 at noon: #280, key `2026-10-07`, seed 79599 | Exact |
+| `tests/unit/outta-daily.test.ts` | A started Daily is booked as unfinished and replaced by its result; a finished entry is never replaced; Practice in title and share text; the mid-run keycaps are named without a finished run | Exact |
 | `tests/unit/daily.test.ts` | The kit's numbering: 1 January 2026 is #1, 7 October 2026 is #280 at any hour, and the old formula matches on every day of two years at four hours each | Exact |
 | `tests/unit/rng.test.ts` | `mulberry32(12345)`'s first four numbers, the generator behind every seed | Exact |
 | `tests/unit/migration.test.ts` | A version 1 save (40 runs, 22 escapes, best times, three screens, two dailies, six keycaps, Hard picked) reads the same after the move; the old key is untouched; the Keyring imports six keycaps and the dailies once; forgetting Stickler leaves Outta Here alone | Exact |
