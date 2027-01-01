@@ -24,7 +24,8 @@ import { isWinning, magicNumbers, magicZones, quality, winningMoves, zoneOf, typ
 import { mulberry32 } from "@/lib/kit/rng";
 import { line, sparkyMove, type Level, type LineKind, type Mood } from "@/lib/stickler/sparky";
 import { sticklerManifest } from "@/lib/stickler/manifest";
-import { updateProgress, withAchievement, type Skin } from "@/lib/stickler/progress";
+import { finishDaily, isDailyPractice, startDaily } from "@/lib/stickler/daily";
+import { getProgress, updateProgress, withAchievement, type Skin } from "@/lib/stickler/progress";
 import { dailyShareText } from "@/lib/stickler/share";
 import { HANDFULS_PRESETS, type HandfulsSetup, type ModeId } from "@/lib/stickler/modes";
 import * as sfx from "@/lib/stickler/sfx";
@@ -122,6 +123,9 @@ type Props = {
 export function Board({ session, skin, sound, seed, rematch, onRematch, onExit, onNext }: Props) {
   const { rules, level } = session;
   const versus = level === null;
+  // Only the first Daily game of a date counts; this board and its rematches after it are practice.
+  const [practice] = useState(() => !!session.daily && isDailyPractice(getProgress().daily, session.daily.key));
+  const heading = session.daily && practice ? "Daily practice" : session.title;
   const single = rules.rows.length === 1;
   const sparkyOpens = !versus && rules.first === 1;
   // Handfuls: every take is minTake..maxTake, and fewer than minTake left means sweeping them all.
@@ -270,7 +274,7 @@ export function Board({ session, skin, sound, seed, rematch, onRematch, onExit, 
       const hints = hintLevelRef.current;
       const stars = youWon && session.mode === "ladder" ? (hints === 0 ? 3 : hints < 3 ? 2 : 1) : 0;
       let share: string | undefined;
-      if (session.daily && !versus) share = dailyShareText({ number: session.daily.number, rules, moves, won: youWon, hints });
+      if (session.daily && !versus) share = dailyShareText({ number: session.daily.number, rules, moves, won: youWon, hints, practice });
 
       const unlocked = updateProgress((p) => {
         let next = { ...p };
@@ -290,8 +294,8 @@ export function Board({ session, skin, sound, seed, rematch, onRematch, onExit, 
           if (cleared >= 10) next = withAchievement(next, "summit");
           if (session.tableId === 10) next = withAchievement(next, "marienbad");
         }
-        if (session.daily && !next.daily[session.daily.key]) {
-          next.daily = { ...next.daily, [session.daily.key]: { won: youWon, share: share ?? "" } };
+        if (session.daily) {
+          next.daily = finishDaily(next.daily, session.daily.key, practice, { won: youWon, share: share ?? "" });
           if (Object.values(next.daily).filter((d) => d.won).length >= 3) next = withAchievement(next, "daily-3");
         }
         if (session.mode === "handfuls" && session.handfuls && youWon) {
@@ -309,7 +313,7 @@ export function Board({ session, skin, sound, seed, rematch, onRematch, onExit, 
       if (!versus) say(youWon ? (bigSweep ? "iLoseSweep" : "iLose") : bigSweep ? "iWinSweep" : "iWin", sweep?.count);
       if (youWon) setFx("confetti");
     },
-    [handfuls, level, min, rules, say, session.daily, session.handfuls, session.mode, session.tableId, single, versus],
+    [handfuls, level, min, practice, rules, say, session.daily, session.handfuls, session.mode, session.tableId, single, versus],
   );
 
   const perform = useCallback(
@@ -318,6 +322,10 @@ export function Board({ session, skin, sound, seed, rematch, onRematch, onExit, 
       if (!isLegal(before, move)) return;
       const after = play(before, move);
       gameRef.current = after;
+      if (session.daily && !practice && before.history.length === 0) {
+        const { key } = session.daily;
+        updateProgress((p) => ({ ...p, daily: startDaily(p.daily, key) }));
+      }
       setBusy(true);
       setSelected([]);
       setHint((h) => ({ ...h, ids: [] }));
@@ -369,7 +377,7 @@ export function Board({ session, skin, sound, seed, rematch, onRematch, onExit, 
         if (!versus && after.turn === 1) sparkyTurnRef.current(after);
       });
     },
-    [finish, handfuls, later, skin, versus],
+    [finish, handfuls, later, practice, session.daily, skin, versus],
   );
 
   const sparkyTurn = useCallback(
@@ -647,7 +655,7 @@ export function Board({ session, skin, sound, seed, rematch, onRematch, onExit, 
           Game menu
         </button>
         <div className={styles.titleBlock}>
-          <h1 className={styles.title}>{session.title}</h1>
+          <h1 className={styles.title}>{heading}</h1>
           <span className={styles.rulesChip}>{describeRules(rules)}</span>
         </div>
         <div className={styles.counter} aria-live="polite" data-count={left}>
@@ -831,7 +839,7 @@ export function Board({ session, skin, sound, seed, rematch, onRematch, onExit, 
 
       {result && (
         <Results
-          kicker={session.title}
+          kicker={heading}
           title={versus ? `${PLAYER_NAMES[1 - result.loser]} wins!` : result.youWon ? "You win!" : "Burnt!"}
           tone={versus || result.youWon ? "win" : "loss"}
           art={!versus && <Sparky mood={result.youWon ? "sad" : "happy"} skin={skin} size={92} />}

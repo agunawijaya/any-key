@@ -54,6 +54,12 @@ export function dailyPuzzle(date = new Date()) {
   return { number, key, rules: one(sticks, maxTake), level: "master" as Level };
 }
 
+/** The session to start when the player opens the Daily: read the date now, not when the menu appeared. */
+export function dailyStart(date = new Date()) {
+  const { number, key, rules, level } = dailyPuzzle(date);
+  return { mode: "daily" as const, title: `Daily #${number}`, rules, level, daily: { key, number } };
+}
+
 // ---------- Handfuls: every take is min..max, and fewer than min left means a sweep ----------
 
 export type HandfulsPresetId = "2-3" | "2-4" | "3-4" | "3-5" | "4-6";

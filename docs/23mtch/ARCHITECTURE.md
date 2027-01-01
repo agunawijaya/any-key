@@ -40,7 +40,8 @@ flowchart LR
 | `lib/stickler/sparky.ts` | Sparky's levels, the original's formula (`move1981`), and his lines |
 | `lib/stickler/modes.ts` | Mode list, the ten Ladder tables, the Handfuls presets and surprise pile, the Daily generator, Versus presets |
 | `lib/stickler/progress.ts` | What Stickler remembers in this browser: stats, stars, Daily results, Handfuls wins, chosen style, level and Handfuls setup. Built on the kit store and progress bridge |
-| `lib/stickler/share.ts` | The Daily share text |
+| `lib/stickler/daily.ts` | The Daily log: who counts (the first started game of a date), abandoned games and practice |
+| `lib/stickler/share.ts` | The Daily share text and its heading |
 | `lib/stickler/sfx.ts` | Strike, snap, crunch, sweep, fwoosh, win, protest and Sparky's voice, all synthesised |
 | `components/stickler/Stickler.tsx` | Picks the screen (Game menu, board or terminal), wraps it in `GameShell`, and lists Stickler's keys for the shortcuts sheet |
 | `components/stickler/Lobby.tsx` | The Game menu: matchbox hero, Sparky's level, stick style, mode cards, the Handfuls, Ladder and Versus panels, keycaps and the record |
@@ -132,7 +133,7 @@ A brute-force search over small positions confirms the formulas in the check scr
 | Classic 23 | 23, take 1–3, you start | Sparky at the level chosen in the Game menu |
 | Handfuls | One row, take 2–3 (23 sticks), 2–4 (27), 3–4 (32), 3–5 (36) or 4–6 (45); fewer than the minimum left means a sweep | Sparky at the chosen level. **Sparky starts** gives him the first move from a pile one stick shorter (22, 26, 31, 35, 44). That count sits on the top of a magic zone, so he opens on a lost position: answer correctly and you win even against Master, and he ends up sweeping the full minimum. **Surprise pile** draws a count from 3 to 6 times (*a* + *b*) that you can win, whoever opens. Every Handfuls table can be won by you; the last setup is remembered |
 | Ladder | 10 tables: 11, 15 and 23 sticks; 21 with Sparky opening; up to 4, 5 and 6 per take; rows 3-5, 1-3-5; Marienbad 1-3-5-7 | Each table unlocks the next. Levels are fixed per table (Rookie, Rookie, Clever, Clever, Clever, Master, Master, Clever, Master, Master). The check script proves every table is winnable |
-| Daily | Seeded from the date: 17–42 sticks, take up to 3, 4 or 5, always winnable for you, Master | The first result of the day is kept; the share text ends in a row of coloured squares, like Wordle |
+| Daily | Seeded from the date: 17–42 sticks, take up to 3, 4 or 5, always winnable for you, Master | The first game started each day counts (a game left unfinished is kept as a loss); the share text ends in a row of coloured squares, like Wordle |
 | Versus | Six presets, including Handfuls 2–3 · 23 and Handfuls 3–5 · 36; two players on one screen | No Coach, no Sparky |
 | 1981 mode | The original, exactly | A green IBM 5151-style screen in the VT323 font. You always start from 23, anything but 1–3 is "against the rules", text input gets BASIC's `?Redo from start`, the computer's losing move is always 1, and it concedes at one stick |
 
@@ -302,8 +303,9 @@ When Handfuls was built, one-off headless runs also played full games through th
 
 - Progress lives in the browser only; there are no accounts and no shared leaderboards.
 - The Daily is the same for everyone because it depends only on the date. Nobody can check anyone else's claimed result.
-- An unfinished Daily is not recorded, so restarting from the pause menu or leaving before the last stick lets a player try again until they win. The Share button on a practice replay also shares that replay under the same Daily number.
-- The Game menu works out today's Daily when it opens, so a menu left open past midnight still offers yesterday's puzzle until it is reopened.
+- A Daily counts from its first move: `Board` writes an `open` entry (`won: false`, empty share) into `progress.daily` through `startDaily`, and `finishDaily` replaces it with the real result at the last stick. Leaving, restarting or reloading mid-game therefore leaves the day recorded as a loss, and the kit bridge marks the date done in the Keyring at the first move. Abandoning does not touch the win and loss counters. Saves from before have no `open` field and count as settled.
+- A board opened on a date that already has an entry is practice (decided once, when the board mounts, so a rematch after a counted game is practice too). It is titled "Daily practice", its share text begins "Stickler Practice", and `finishDaily` ignores it. The real heading "Stickler Daily #N" is unchanged so old shares match.
+- The Game menu reads the date when the Daily is opened (`dailyStart(new Date())`), and refreshes its card and "Solved today" status on focus and when the tab becomes visible again, so a menu left open past midnight deals the new day.
 - Sparky's lines are few enough that you will hear repeats in a long session.
 - The extra reduced-motion rules in `Board.module.css` and `Stick.module.css` follow the system setting only, not the Settings choice; the global rule in `app/globals.css` still cuts the motion short.
 - `scripts/check-stickler.ts` prints its failures but never sets a non-zero exit code, so `npm run check` would pass with a failing Stickler check (the Outta Here and Don't Crater scripts do set one).

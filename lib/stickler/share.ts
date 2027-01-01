@@ -12,6 +12,11 @@ const SQUARE: Record<MoveQuality, string> = { best: "🟩", blunder: "🟥", los
 
 export const moveSquares = (moves: MoveQuality[]) => moves.map((q) => SQUARE[q]).join("");
 
-export function dailyShareText({ number, rules, moves, won, hints }: { number: number; rules: Rules; moves: MoveQuality[]; won: boolean; hints: number }) {
-  return [`Stickler Daily #${number}`, describeRules(rules), `${moveSquares(moves)} ${won ? "won" : "burnt"}${hints ? ` · ${hints} hint${hints > 1 ? "s" : ""}` : " · no hints"}`].join("\n");
+type ShareInput = { number: number; rules: Rules; moves: MoveQuality[]; won: boolean; hints: number; practice?: boolean };
+
+/** "Stickler Daily #N" stays as it always was so older shares match; a practice game never borrows the Daily's number. */
+export const shareHeading = (number: number, practice = false) => (practice ? "Stickler Practice" : `Stickler Daily #${number}`);
+
+export function dailyShareText({ number, rules, moves, won, hints, practice }: ShareInput) {
+  return [shareHeading(number, practice), describeRules(rules), `${moveSquares(moves)} ${won ? "won" : "burnt"}${hints ? ` · ${hints} hint${hints > 1 ? "s" : ""}` : " · no hints"}`].join("\n");
 }

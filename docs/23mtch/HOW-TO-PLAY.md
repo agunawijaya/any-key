@@ -104,8 +104,8 @@ There are no points. A round ends in **You win!** or **Burnt!**, and the results
 - A new puzzle arrives at your own midnight. Everyone who plays on the same date gets the same table.
 - Dailies are numbered from 1 January 2026, which was #1; 7 October 2026 is #280. The Hall and the Keyring show today's number too.
 - The table is one row of 17 to 42 sticks with a limit of 3, 4 or 5 per take. You always open, Sparky plays at Master, and the table can always be won.
-- Your first finished game of the day is the one that counts: it is kept with the date, it adds a day to your Keyring daily streak, and a win counts towards the **Daily Habit** keycap. After that the mode card says whether you solved it, and replays are practice (they still count as wins or losses in your record).
-- **Share result** puts four lines on your clipboard, or opens the share sheet on a touch screen: "Stickler Daily" with the number, the table ("22 sticks · take 1–3"), a row of coloured squares for your moves followed by "won" or "burnt" and how far you went with the Coach ("no hints", or "1 hint" up to "3 hints"), and the link to the game.
+- The first Daily game you start each day is the one that counts, from your first move. It is kept with the date and adds a day to your Keyring daily streak; a win counts towards the **Daily Habit** keycap. If you leave, restart from the pause menu or reload before the last stick, that game is kept as a loss and you do not get another try. After that the mode card says whether you solved it, and every later game that day is practice: the board is titled "Daily practice" and it still counts as a win or loss in your record.
+- **Share result** puts four lines on your clipboard, or opens the share sheet on a touch screen: "Stickler Daily" with the number (a practice game says "Stickler Practice" instead, with no number), the table ("22 sticks · take 1–3"), a row of coloured squares for your moves followed by "won" or "burnt" and how far you went with the Coach ("no hints", or "1 hint" up to "3 hints"), and the link to the game.
 
 ## Achievements
 

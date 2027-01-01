@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CLASSIC,
   dailyPuzzle,
+  dailyStart,
   HANDFULS_PRESETS,
   handfulsPile,
   handfulsPreset,
@@ -45,7 +46,21 @@ export function handfulsSession(setup: HandfulsSetup, level: Level, seed: number
 
 export function Lobby({ onPlay, onTerminal }: Props) {
   const progress = useProgress();
-  const daily = useMemo(() => dailyPuzzle(), []);
+  const [daily, setDaily] = useState(() => dailyPuzzle());
+  // A tab left open overnight still shows the date it was opened on, so look again whenever the player comes back to it.
+  useEffect(() => {
+    const refresh = () =>
+      setDaily((old) => {
+        const fresh = dailyPuzzle();
+        return fresh.key === old.key ? old : fresh;
+      });
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
   const [panel, setPanel] = useState<ModeId | null>(null);
   const todays = progress.daily[daily.key];
   const cleared = Object.keys(progress.ladder).length;
@@ -64,7 +79,7 @@ export function Lobby({ onPlay, onTerminal }: Props) {
   function choose(mode: ModeId) {
     if (mode === "classic") playClassic();
     else if (mode === "1981") onTerminal();
-    else if (mode === "daily") onPlay({ mode: "daily", title: `Daily #${daily.number}`, rules: daily.rules, level: daily.level, daily: { key: daily.key, number: daily.number } });
+    else if (mode === "daily") onPlay(dailyStart());
     else setPanel(panel === mode ? null : mode);
   }
 
@@ -135,7 +150,7 @@ export function Lobby({ onPlay, onTerminal }: Props) {
             <span className={styles.modeBlurb}>{m.blurb}</span>
             <span className={styles.modeMeta}>
               {m.id === "ladder" && `${cleared}/10 cleared · ${starCount} of 30 stars`}
-              {m.id === "daily" && (todays ? (todays.won ? "Solved today ✓" : "Burnt today · practice on") : `#${daily.number} · ${describeRules(daily.rules)}`)}
+              {m.id === "daily" && (todays ? (todays.won ? "Solved today ✓" : "Played today · practice on") : `#${daily.number} · ${describeRules(daily.rules)}`)}
               {m.id === "classic" && `vs ${levelName} Sparky`}
               {m.id === "handfuls" && `${rangeLabel(preset)} · ${setup.surprise ? "surprise" : handfulsPile(setup)} · vs ${levelName}`}
               {m.id === "versus" && "2 players"}

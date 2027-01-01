@@ -5,6 +5,7 @@ import { forgetGame } from "@/lib/kit/forget";
 import { LEGACY_SAVES, LEGACY_VERSION } from "@/lib/kit/legacy";
 import { createProgress, withoutAchievements } from "@/lib/kit/progress";
 import { createStore } from "@/lib/kit/save";
+import type { DailyLog } from "./daily";
 import { sticklerManifest } from "./manifest";
 import { DEFAULT_HANDFULS, HANDFULS_PRESETS, type HandfulsSetup } from "./modes";
 
@@ -24,7 +25,7 @@ export type Progress = {
   streak: number;
   bestStreak: number;
   ladder: Record<number, number>; // table id → stars (1–3)
-  daily: Record<string, { won: boolean; share: string }>;
+  daily: DailyLog;
   achievements: string[];
   skinsUsed: Skin[];
   skin: Skin;

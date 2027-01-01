@@ -70,8 +70,6 @@ prompts. Items it did fix are not listed.
 
 - Top bar at 1280 during a round: the inspired-by line is cut ("People's Comput…"); a shorter form would fit.
 - The "You win!" title on the results card is light orange on near-white; check it against AA for large text.
-- An unfinished Daily isn't recorded, so leaving or restarting gives another try; Share on a practice replay uses the
-  same "Daily #N" heading; a game menu left open past midnight still offers yesterday's Daily.
 - The Sparky level and stick style pickers are radio groups that don't answer the arrow keys.
 - "Solved today ✓" uses a typed check mark; the kit's SVG icon would match the rest.
 - In 1981 mode the "4?" button doesn't unlock Rule Bender, though it is the same joke.
