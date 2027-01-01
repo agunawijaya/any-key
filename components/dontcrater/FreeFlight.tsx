@@ -20,11 +20,13 @@ import { bargeTarget, flatTarget, autopilot } from "@/lib/lander/solver2d";
 import { footSlope, heightAt, SITE_HALF, siteProfile } from "@/lib/lander/terrain";
 import type { WorldId } from "@/lib/lander/worlds";
 import { fmtAlt, fmtKm, fmtSpeed } from "@/lib/lander/format";
+import { restartKeyAction } from "@/lib/lander/keys";
 import { freeFlightShare } from "@/lib/lander/share";
 import { FreeScene, type FreeEnding } from "./freescene";
 import { FreeSim, type FreeEvent, type Sample2D } from "./freesim";
 import { useNight, useReducedMotion } from "./hooks";
 import { Recorder2D, type Track } from "./Recorder2D";
+import { RestartDialog } from "./RestartDialog";
 import styles from "./Flight.module.css";
 import free from "./FreeFlight.module.css";
 
@@ -178,7 +180,14 @@ export function FreeFlight({ spec, flag, sound, guide: guideOn, assist: assistOn
   const [turning, setTurning] = useState<"left" | "right" | "level" | null>(null);
   const [jetting, setJetting] = useState<"left" | "right" | null>(null);
   const [flown, setFlown] = useState(false);
+  const [confirming, setConfirmingState] = useState(false);
+  const confirmingRef = useRef(false);
   const shell = useShell();
+
+  const setConfirming = useCallback((open: boolean) => {
+    confirmingRef.current = open;
+    setConfirmingState(open);
+  }, []);
 
   const setPhase = useCallback((p: Phase) => {
     phaseRef.current = p;
@@ -679,9 +688,24 @@ export function FreeFlight({ spec, flag, sound, guide: guideOn, assist: assistOn
 
   const togglePause = useCallback(() => (phaseRef.current === "paused" ? resume() : pause()), [pause, resume]);
 
+  // The flight holds still behind the question; the shell's pause menu stays out of it.
+  const askRestart = useCallback(() => {
+    pause();
+    Object.assign(keysRef.current, { left: false, right: false, level: false, touchLeft: false, touchRight: false, jetLeft: false, jetRight: false, touchJetLeft: false, touchJetRight: false });
+    setHolding(false);
+    setTurning(null);
+    setJetting(null);
+    setConfirming(true);
+  }, [pause, setConfirming]);
+
+  const keepFlying = useCallback(() => {
+    setConfirming(false);
+    resume();
+  }, [resume, setConfirming]);
+
   usePlayScreen({
     screen: result ? "results" : "play",
-    paused: phase === "paused",
+    paused: phase === "paused" && !confirming,
     onPause: pause,
     onResume: resume,
     items: [{ label: "Restart flight", shortcut: "R", onSelect: onRetry }],
@@ -705,14 +729,18 @@ export function FreeFlight({ spec, flag, sound, guide: guideOn, assist: assistOn
       const k = e.key;
       keysRef.current.fine = e.shiftKey;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (confirmingRef.current) return;
       // While the pause menu is open only its shortcuts work: R restarts, P resumes.
       if (phaseRef.current === "paused" && !/^[rRpP]$/.test(k)) return;
       if (k === "r" || k === "R") {
         e.preventDefault();
-        onRetry();
+        const action = restartKeyAction({ flown, ended: phaseRef.current === "ended", menuOpen: phaseRef.current === "paused" });
+        if (action === "ask") askRestart();
+        else onRetry();
         return;
       }
-      if ((k === "n" || k === "N") && result) {
+      // Named sites have no "New site" button, so N has nothing to do there.
+      if ((k === "n" || k === "N") && result && !flight.named) {
         e.preventDefault();
         onNewSite();
         return;
@@ -793,7 +821,7 @@ export function FreeFlight({ spec, flag, sound, guide: guideOn, assist: assistOn
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
     };
-  }, [shell, onRetry, onNewSite, result, start, togglePause, nudge, toggleScan]);
+  }, [shell, onRetry, onNewSite, askRestart, flown, flight.named, result, start, togglePause, nudge, toggleScan]);
 
   useEffect(() => {
     if (!banner) return;
@@ -1119,6 +1147,7 @@ export function FreeFlight({ spec, flag, sound, guide: guideOn, assist: assistOn
           </div>
         </section>
       )}
+      {confirming && <RestartDialog onRestart={onRetry} onKeepFlying={keepFlying} />}
     </div>
   );
 }

@@ -14,12 +14,14 @@ import { GRADES, gradeFor, type GradeId } from "@/lib/lander/grades";
 import type { DailyDrop, Mission } from "@/lib/lander/missions";
 import { acceleration, SECONDS_PER_HOUR_1979, startState, type FlightState, type Setup } from "@/lib/lander/physics";
 import { approachAdvice, inFinalApproach } from "@/lib/lander/solver";
+import { nextKeyAction, restartKeyAction } from "@/lib/lander/keys";
 import { addOnce, updateProgress, withAchievement } from "@/lib/lander/progress";
 import * as sfx from "@/lib/lander/sfx";
 import { MISSIONS } from "@/lib/lander/missions";
 import type { WorldId } from "@/lib/lander/worlds";
 import { useNight, useReducedMotion } from "./hooks";
 import { Recorder } from "./Recorder";
+import { RestartDialog } from "./RestartDialog";
 import { Scene, type Ending } from "./scene";
 import { FlightSim, predictTurn, TURN_SECONDS, type Sample, type SimEvent } from "./sim";
 import styles from "./Flight.module.css";
@@ -118,7 +120,14 @@ export function Flight({ session, flag, sound, onExit, onRetry, onNext }: Props)
   const [turning, setTurning] = useState(false);
   const [turns, setTurns] = useState(0);
   const [flown, setFlown] = useState(false);
+  const [confirming, setConfirmingState] = useState(false);
+  const confirmingRef = useRef(false);
   const shell = useShell();
+
+  const setConfirming = useCallback((open: boolean) => {
+    confirmingRef.current = open;
+    setConfirmingState(open);
+  }, []);
 
   const setPhase = useCallback((p: Phase) => {
     phaseRef.current = p;
@@ -458,9 +467,21 @@ export function Flight({ session, flag, sound, onExit, onRetry, onNext }: Props)
 
   const togglePause = useCallback(() => (phaseRef.current === "paused" ? resume() : pause()), [pause, resume]);
 
+  // The flight holds still behind the question; the shell's pause menu stays out of it.
+  const askRestart = useCallback(() => {
+    pause();
+    setHolding(false);
+    setConfirming(true);
+  }, [pause, setConfirming]);
+
+  const keepFlying = useCallback(() => {
+    setConfirming(false);
+    resume();
+  }, [resume, setConfirming]);
+
   usePlayScreen({
     screen: result ? "results" : "play",
-    paused: phase === "paused",
+    paused: phase === "paused" && !confirming,
     onPause: pause,
     onResume: resume,
     items: [{ label: "Restart flight", shortcut: "R", onSelect: onRetry }],
@@ -477,12 +498,15 @@ export function Flight({ session, flag, sound, onExit, onRetry, onNext }: Props)
       // The range slider handles its own arrows.
       if (e.target instanceof HTMLInputElement && e.key !== "Enter") return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (confirmingRef.current) return;
       const k = e.key;
       // While the pause menu is open only its shortcuts work: R restarts, P resumes.
       if (phaseRef.current === "paused" && !/^[rRpP]$/.test(k)) return;
       if (k === "r" || k === "R") {
         e.preventDefault();
-        onRetry();
+        const action = restartKeyAction({ flown, ended: phaseRef.current === "ended", menuOpen: phaseRef.current === "paused" });
+        if (action === "ask") askRestart();
+        else onRetry();
         return;
       }
       if ((k === "h" || k === "H") && result) {
@@ -490,8 +514,11 @@ export function Flight({ session, flag, sound, onExit, onRetry, onNext }: Props)
         shell.toHall();
         return;
       }
-      if ((k === "n" || k === "N") && result && onNext) {
-        onNext();
+      if ((k === "n" || k === "N") && result) {
+        e.preventDefault();
+        const action = nextKeyAction({ isMission: !!session.mission, cleared: result.cleared, hasNext: !!onNext });
+        if (action === "next") onNext?.();
+        else if (action === "retry") onRetry();
         return;
       }
       if (phaseRef.current === "ended") return;
@@ -531,7 +558,7 @@ export function Flight({ session, flag, sound, onExit, onRetry, onNext }: Props)
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
     };
-  }, [shell, onRetry, onNext, result, ten, commitTurn, start, togglePause, nudge, session.mission]);
+  }, [shell, onRetry, onNext, askRestart, flown, result, ten, commitTurn, start, togglePause, nudge, session.mission]);
 
   useEffect(() => {
     if (!banner) return;
@@ -804,6 +831,7 @@ export function Flight({ session, flag, sound, onExit, onRetry, onNext }: Props)
           </div>
         </section>
       )}
+      {confirming && <RestartDialog onRestart={onRetry} onKeepFlying={keepFlying} />}
     </div>
   );
 }

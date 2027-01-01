@@ -22,7 +22,7 @@ Esc, the Pause button, `R` and `H` on the results, `K` for the Keyring and `?` f
 | `G` | Guide button | Burn guide on or off |
 | `A` | Assist button | Landing assist on or off |
 | `P` or `Esc` | Pause button in the top bar | Pause and resume |
-| `R` | Restart flight, in the pause menu | Starts this flight again at once, even mid-flight |
+| `R` | Restart flight, in the pause menu | Starts this flight again. Mid-flight it first asks "Restart this flight?" (`R` confirms, `Esc` keeps flying); from the pause menu, or before the first move, it restarts at once |
 
 On missions that switch the guide off (Instruments Out and Express Delivery), `G` and `A` do nothing and their buttons are hidden.
 
@@ -51,7 +51,7 @@ Ten-Second mode has no time warp and no hold-to-burn: each turn plays at the bur
 
 | Key | Mouse or touch | What it does |
 |---|---|---|
-| `N` | Next mission, or New site | The next mission once this one is cleared; in Free Flight, a new random site |
+| `N` | Next mission, or New site | The next mission once this one is cleared; after a miss it flies the same mission again. In Free Flight, a new random site (not on a named site) |
 | `R` | Fly again | The same flight again |
 | `Esc` | Game menu | Back to the game menu |
 | `H` | Back to the Hall | Back to the Hall |

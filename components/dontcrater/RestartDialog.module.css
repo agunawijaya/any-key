@@ -1,0 +1,46 @@
+/* Same look as the kit's "Leave this round?" question. */
+
+.text {
+  margin: 0 0 18px;
+  color: var(--ink-2);
+  font: 500 15px/1.5 var(--font-sans);
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+}
+
+.keep,
+.restart {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 50px;
+  padding: 0 18px;
+  border-radius: 15px;
+  font: 700 15px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.keep {
+  border: 0;
+  background: var(--shell-accent);
+  color: var(--shell-on-accent);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--shell-accent) 55%, #000);
+}
+
+.restart {
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.restart kbd {
+  padding: 4px 6px;
+  border-radius: 7px;
+  background: var(--line);
+  font: 600 11px/1 var(--font-mono);
+}
