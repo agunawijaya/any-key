@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameManifest } from "@/lib/kit/manifest";
+import { RingMotion, spreadFor } from "@/components/keyring/ring-physics";
 
 async function fresh() {
   vi.resetModules();
@@ -105,5 +106,47 @@ describe("holding announcements", () => {
     release();
     release();
     expect(heard).toEqual(["butter"]);
+  });
+});
+
+describe("the ring's layout", () => {
+  const RADIUS = 186;
+  const CAP = 104 * 0.72;
+
+  /** Pairs of resting caps that cover more than half of each other. */
+  function heavilyOverlapping(count: number) {
+    const motion = new RingMotion(count, RADIUS);
+    const boxes = motion.hangers.map((h) => {
+      const p = motion.pivot(h, RADIUS);
+      return { x: p.x - CAP / 2, y: p.y + h.link, home: h.home };
+    });
+    let pairs = 0;
+    for (let i = 0; i < boxes.length; i++) {
+      for (let j = i + 1; j < boxes.length; j++) {
+        const across = CAP - Math.abs(boxes[i].x - boxes[j].x);
+        const down = CAP - Math.abs(boxes[i].y - boxes[j].y);
+        if (across > CAP / 2 && down > CAP / 2) pairs++;
+      }
+    }
+    return { pairs, spread: Math.max(...boxes.map((b) => b.home)) - Math.min(...boxes.map((b) => b.home)) };
+  }
+
+  it("keeps the bunch for a handful of caps", () => {
+    expect(spreadFor(3)).toBeCloseTo(0.474);
+    expect(spreadFor(10)).toBeCloseTo(0.88);
+    expect(spreadFor(20)).toBeCloseTo(1.42);
+  });
+
+  it("opens the bunch up as the count grows, up to a limit", () => {
+    for (let count = 1; count < 60; count++) expect(spreadFor(count + 1)).toBeGreaterThanOrEqual(spreadFor(count));
+    expect(spreadFor(40)).toBeGreaterThan(2);
+    expect(spreadFor(500)).toBeLessThan(2.4);
+  });
+
+  it("does not pile forty caps on top of each other", () => {
+    const { pairs, spread } = heavilyOverlapping(40);
+    expect(spread).toBeGreaterThan(4);
+    // Of 780 pairs, fewer than one in fifteen may hide more than half of each other.
+    expect(pairs).toBeLessThan(52);
   });
 });

@@ -32,6 +32,17 @@ const CAP_DROP = 50;
 /** The breeze's strength, in radians per second squared. */
 const BREEZE = 0.7;
 
+/**
+ * How far either side of the bottom the caps reach, in radians. Up to twenty
+ * caps the bunch widens fast and stops at 1.42; after that it keeps opening
+ * more slowly, round the sides of the ring, so a full collection fans out
+ * instead of piling up under the ring.
+ */
+export function spreadFor(count: number): number {
+  const bunched = Math.min(1.42, 0.3 + count * 0.058);
+  return Math.min(2.35, bunched + Math.max(0, count - 20) * 0.047);
+}
+
 export class RingMotion {
   spin = 0;
   spinSpeed = 0;
@@ -50,12 +61,14 @@ export class RingMotion {
    * with a little alternation so neighbours layer instead of lining up.
    */
   layout(count: number, radius: number) {
-    const spread = Math.min(1.42, 0.3 + count * 0.058);
+    const spread = spreadFor(count);
+    // Past twenty caps, neighbours hang at clearly different lengths so they stack in rows rather than cover each other.
+    const crowd = Math.min(1, Math.max(0, (count - 20) / 20));
     this.hangers = Array.from({ length: count }, (_, i) => {
       const t = count === 1 ? 0.5 : i / (count - 1);
       const middle = 1 - Math.abs(t - 0.5) * 2;
       // A three-step offset: it never lines up with four games taking turns, so every colour gets to the front.
-      const link = radius * (0.04 + 0.42 * middle * middle) + ((i * 2) % 3) * radius * 0.06;
+      const link = radius * (0.04 + (0.42 - 0.2 * crowd) * middle * middle) + ((i * 2) % 3) * radius * (0.06 + 0.16 * crowd);
       return { home: (t - 0.5) * 2 * spread, link, swing: 0, swingSpeed: 0, breeze: i * 2.39996 };
     });
   }

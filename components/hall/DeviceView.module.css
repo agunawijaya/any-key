@@ -665,7 +665,7 @@
   }
 }
 
-/* A laptop screen: the whole player (knob, keys and screen) fits above the fold; the cartridge shelf follows below. */
+/* A laptop screen: the whole player and the first row of cartridges fit above the fold. */
 @media (min-width: 821px) and (max-height: 820px) {
   .stage {
     padding-top: 12px;
@@ -676,8 +676,31 @@
   }
 }
 
+@media (min-width: 821px) and (max-height: 740px) {
+  .stage {
+    padding-top: 6px;
+  }
+
+  .rig {
+    zoom: 0.76;
+  }
+
+  .shelf {
+    margin-top: 16px;
+  }
+
+  .shelfRow {
+    margin-top: 10px;
+  }
+
+  .shelfCart,
+  .shelfEmpty {
+    height: 88px;
+  }
+}
+
 @media (min-width: 821px) and (max-height: 680px) {
   .rig {
-    zoom: 0.74;
+    zoom: 0.66;
   }
 }

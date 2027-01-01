@@ -32,9 +32,6 @@ prompts. Items it did fix are not listed.
 ### Hall, Keyring and kit
 
 - Wall at 1280×720: the "Next on the bench" tile for the game in design sits just below the fold; only its kicker shows.
-- Device at 1280×720: the cartridge shelf starts below the fold (its label shows; the cartridges don't).
-- Keyring with 20 or more keycaps: the caps bunch at the bottom of the ring and overlap; the spread could grow with
-  the count.
 - The shortcuts sheet lists only the keys a game passes in; Stickler, Outta Here and Don't Crater leave out some of
   theirs (see below).
 - Games with their own CSS motion rules (Stickler) follow only the system setting; the kit's `data-motion` attribute
