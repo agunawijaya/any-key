@@ -6,9 +6,9 @@ This file is excluded from formatters (`.prettierignore`) so parallel sessions d
 | Game | id | Status | Docs | Achievements | Daily | Last prompt |
 |---|---|---|---|---|---|---|
 | Bop Box | `music` | Playable | 6 of 6 | 9 (5 common, 3 rare, 1 legendary) | None | 13 bopbox three tunes (2026-12-20) |
-| Stickler | `23mtch` | Playable | 6 of 6 | 14 (7 common, 4 rare, 3 legendary) | Daily puzzle, numbered from 2026-01-01 | 00 retrofit (2026-10-07) |
-| Outta Here | `escape` | Playable | 6 of 6 | 14 (7 common, 5 rare, 2 legendary) | Daily Escape, numbered from 2026-01-01 | Backlog BL-002 Copycat, BL-006 Mega bomb (2026-10-10) |
-| Don't Crater | `lander` | Playable | 6 of 6 | 15 (7 common, 5 rare, 3 legendary) | Daily Drop, numbered from 2026-01-01 | 00 retrofit (2026-10-07) |
+| Stickler | `23mtch` | Playable | 6 of 6 | 14 (7 common, 4 rare, 3 legendary) | Daily puzzle, numbered from 2026-01-01 | 16b streak counts finished Dailies (2027-01-02) |
+| Outta Here | `escape` | Playable | 6 of 6 | 14 (7 common, 5 rare, 2 legendary) | Daily Escape, numbered from 2026-01-01 | 16b streak counts finished Dailies (2027-01-02) |
+| Don't Crater | `lander` | Playable | 6 of 6 | 15 (7 common, 5 rare, 3 legendary) | Daily Drop, numbered from 2026-01-01 | 16b the pause menu's restart asks (2027-01-02) |
 | Two Humps | `two-humps` | Playable | 6 of 6 | 15 (5 common, 7 rare, 3 legendary) | Daily Crossing, numbered from 2026-10-09 | 03 two-humps (2026-10-09) |
 | Same Trick Twice | `long-memory` | Playable | 6 of 6 | 11 (5 common, 4 rare, 2 legendary) | Daily Endgame, numbered from 2026-10-09 | 09a long-memory light preview (2026-12-12) |
 | Over / Short | `over-short` | Playable | 6 of 6 | 20 (5 common, 12 rare, 3 legendary) | Daily Barrage, numbered from 2026-10-10 | 07c over-short eras (2026-12-21) |
@@ -31,6 +31,8 @@ prompts. Items it did fix are not listed.
 
 ### Hall, Keyring and kit
 
+- Restarts: outside Don't Crater and Outta Here, every pause-menu "Start again" item restarts at once, even mid-round
+  (the list is in `_review/16b/REPORT.md`). Flipwire's N key asks, but its own pause item doesn't.
 - Wall at 1280×720: the "Next on the bench" tile for the game in design sits just below the fold; only its kicker shows.
 - The shortcuts sheet lists only the keys a game passes in; Stickler, Outta Here and Don't Crater leave out some of
   theirs (see below).
