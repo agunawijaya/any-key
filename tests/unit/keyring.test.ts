@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GameManifest } from "@/lib/kit/manifest";
+import { bunchBox, CAPS_PER_RING, FRONT, ringPlaces, SINGLE_BOX } from "@/components/keyring/ring-layout";
 import { RingMotion, spreadFor } from "@/components/keyring/ring-physics";
 
 async function fresh() {
@@ -148,5 +149,58 @@ describe("the ring's layout", () => {
     expect(spread).toBeGreaterThan(4);
     // Of 780 pairs, fewer than one in fifteen may hide more than half of each other.
     expect(pairs).toBeLessThan(52);
+  });
+});
+
+describe("a full keyring grows more rings", () => {
+  it("hangs up to thirty caps on the one ring, in the box it always had", () => {
+    const [only, ...more] = ringPlaces(30);
+    expect(more).toEqual([]);
+    expect(only).toMatchObject({ first: 0, count: 30, cx: FRONT.cx, cy: FRONT.cy, radius: FRONT.radius, depth: 0 });
+    expect(bunchBox(ringPlaces(30))).toEqual(SINGLE_BOX);
+  });
+
+  it("starts a second ring at the 31st cap and a third at the 61st", () => {
+    expect(ringPlaces(31).map((r) => r.count)).toEqual([30, 1]);
+    expect(ringPlaces(61).map((r) => r.count)).toEqual([30, 30, 1]);
+  });
+
+  it("fills the rings in the order the caps were earned, so a new cap never moves an old one", () => {
+    const full = ringPlaces(260);
+    expect(full).toHaveLength(9);
+    expect(full.map((r) => r.first)).toEqual(full.map((_, i) => i * CAPS_PER_RING));
+    expect(full.reduce((sum, r) => sum + r.count, 0)).toBe(260);
+    for (let caps = 1; caps < 260; caps++) {
+      const before = ringPlaces(caps);
+      const after = ringPlaces(caps + 1);
+      before.forEach((ring, i) => expect(after[i]).toMatchObject({ first: ring.first, cx: ring.cx, cy: ring.cy, radius: ring.radius }));
+    }
+  });
+
+  it("keeps the first ring in front and hangs later ones behind it, smaller, right and left in turn", () => {
+    const [front, ...behind] = ringPlaces(150);
+    expect(front).toMatchObject({ cx: FRONT.cx, radius: FRONT.radius, depth: 0 });
+    behind.forEach((ring, i) => {
+      expect(ring.depth).toBe(Math.ceil((i + 1) / 2));
+      expect(ring.radius).toBeLessThan(FRONT.radius);
+      expect(Math.sign(ring.cx - FRONT.cx)).toBe(i % 2 === 0 ? 1 : -1);
+    });
+    // All of them hang from the same bar: their tops are level.
+    for (const ring of behind) expect(ring.cy - ring.radius).toBeCloseTo(front.cy - front.radius);
+  });
+
+  it("widens the drawing evenly round the front ring, enough for every ring's caps", () => {
+    const rings = ringPlaces(260);
+    const box = bunchBox(rings);
+    expect(box.x + box.width / 2).toBeCloseTo(FRONT.cx);
+    for (const ring of rings) {
+      expect(ring.cx - ring.radius).toBeGreaterThan(box.x);
+      expect(ring.cx + ring.radius).toBeLessThan(box.x + box.width);
+    }
+    expect(box.y).toBeLessThan(FRONT.cy - FRONT.radius);
+  });
+
+  it("draws only the far rings' caps plainly", () => {
+    expect(ringPlaces(260).filter((r) => r.plain).map((r) => r.depth)).toEqual([2, 2, 3, 3, 4, 4]);
   });
 });

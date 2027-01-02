@@ -179,6 +179,22 @@ once.
 **Streaks.** `streakOf(dailies)` counts the days in a row on which any daily was played to its end, won or lost, ending today, or
 yesterday while today is still open. It also returns this week, Monday first, for the Keyring page.
 
+**The ring.** `components/keyring/Ring.tsx` hangs every earned keycap, oldest first, thirty to a split ring. The 31st
+cap starts a second ring, the 61st a third, and so on (`ring-layout.ts`). The rings hang side by side on the bottom
+bar of one clip. The first ring stays in front, where a single ring always hung. Each later ring hangs a step further
+back, 0.88 times the size of the one in front, alternately to the right and left, so the newest caps show at the sides.
+More rings widen the drawing evenly round the front ring, so the bunch always fits its column beside the level panel.
+Each ring has its own `RingMotion` and `spreadFor` spread (`ring-physics.ts`), and a drag turns them all together.
+For speed, each depth of rings is its own SVG layer:
+- Only the front ring sways in the breeze, so a still back layer is never repainted, and attributes that haven't
+  changed are not written again.
+- Rings two or more steps back draw plain caps (no gradients or glow) and are redrawn every other frame while they
+  move.
+- The front caps' shadow is two drawn shapes, not a blur filter.
+
+With 260 caps in headless Chromium without a GPU, the page runs at 60 fps at rest and about 40 fps during a drag
+(the old single ring managed 25 and 17).
+
 **Stats.** `lib/kit/stats.ts` keeps plays, wins, streaks and best scores per game in `anykey.stats.save`
 (`recordPlay`).
 
@@ -308,7 +324,7 @@ The rest of the tree:
 |---|---|
 | `lib/kit/`, `components/kit/` | The kit |
 | `components/hall/` | The Hall: `TopBar`, `WallView`, `KeyboardView`, `DeviceView`, `Tile`, `Footer`, `AnyKeyToy` |
-| `components/keyring/` | The Keyring page: `Ring` and its physics, `LevelPanel`, `KeycapGrid`, `KeyringSettings` |
+| `components/keyring/` | The Keyring page: `Ring` with its layout (`ring-layout.ts`) and physics, `LevelPanel`, `KeycapGrid`, `KeyringSettings` |
 | `lib/catalog.ts` | The list of manifests, in Hall order |
 | `lib/docs.ts` | Reads a game's six docs for its Story tab |
 | `docs/` | This page, `NAVIGATION.md`, `PROGRESS.md`, `adr/`, `templates/`, one folder per game, `media/` |
