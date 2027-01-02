@@ -86,7 +86,8 @@ export const longMemoryStore = createStore<Saved>(longMemoryManifest.id, {
 });
 
 const progress = createProgress<Progress>(longMemoryManifest.id, longMemoryStore, {
-  dailies: (p) => Object.fromEntries(Object.entries(p.daily).filter(([, d]) => d.solved)),
+  // Every entry is a finished Daily; a lost one keeps the streak going as well as a won one.
+  dailies: (p) => p.daily,
   play: (before, after) => {
     const total = (p: Progress) => Object.values(p.records).reduce((sum, r) => sum + (r?.played ?? 0), 0);
     const wins = (p: Progress) => Object.values(p.records).reduce((sum, r) => sum + (r?.won ?? 0), 0);

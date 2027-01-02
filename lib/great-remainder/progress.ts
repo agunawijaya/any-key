@@ -77,7 +77,8 @@ export const greatRemainderStore = createStore<Saved>(greatRemainderManifest.id,
 });
 
 const progress = createProgress<Progress>(greatRemainderManifest.id, greatRemainderStore, {
-  dailies: (p) => Object.fromEntries(Object.entries(p.daily).filter(([, d]) => d.solved)),
+  // Every entry is a finished Daily; a lost one keeps the streak going as well as a won one.
+  dailies: (p) => p.daily,
   play: (before, after) => (after.duel.played > before.duel.played ? { won: after.duel.won > before.duel.won } : null),
 });
 

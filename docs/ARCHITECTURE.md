@@ -176,7 +176,7 @@ Going from level n to n + 1 costs 40·n XP (`xpForLevel(n) = 20·n·(n − 1)` i
 from Home Row to Escape Artist. When the level passes `levelSeen`, the Keyring page plays the level-up ceremony
 once.
 
-**Streaks.** `streakOf(dailies)` counts the days in a row on which any daily was finished, ending today, or
+**Streaks.** `streakOf(dailies)` counts the days in a row on which any daily was played to its end, won or lost, ending today, or
 yesterday while today is still open. It also returns this week, Monday first, for the Keyring page.
 
 **Stats.** `lib/kit/stats.ts` keeps plays, wins, streaks and best scores per game in `anykey.stats.save`
@@ -184,8 +184,10 @@ yesterday while today is still open. It also returns this week, Monday first, fo
 
 **The progress bridge.** The games kept their own progress shapes, with an `achievements` list and their own daily
 records. `createProgress(gameId, store, options)` (`lib/kit/progress.ts`) sits between: a game still updates its
-progress with a pure function, and the bridge works out what changed. New achievement ids go to `unlock`, new
-daily dates to `completeDailyOn`, a finished round to `recordPlay`. The achievement list is stored only in the
+progress with a pure function, and the bridge works out what changed. New achievement ids go to `unlock`, newly
+finished daily dates to `completeDailyOn`, a finished round to `recordPlay`. A game whose daily log also holds a
+started but unfinished Daily (Outta Here's `left`, Stickler's `open`) hands the bridge only the finished entries
+through `finishedOnly`: the unfinished one uses up the day's try but does not keep the streak going. The achievement list is stored only in the
 Keyring and merged back in when the game reads its progress, so the game's rules read as before.
 
 ```mermaid

@@ -254,7 +254,7 @@ On this browser, Outta Here keeps your number of runs and escapes, your best tim
 - The first run you start each day is the one that counts, from your first move. If you restart it or leave it, it is kept as it stands, marked unfinished, and the next runs are practice. Reloading the page counts the same way.
 - Practice runs say "Practice" where the Daily's number would be: in the title, on the result card and in their share text. They are never recorded.
 - The game menu shows today's number and how it went: not tried yet, out in so many seconds, caught, or left unfinished.
-- Starting the Daily marks today as done on the Keyring and keeps your daily streak going. Daily Driver still needs five days you got out of.
+- Finishing the day's counting run, out or caught, marks today as done on the Keyring and keeps your daily streak going. A run left unfinished uses up the day's try but does not keep the streak. Daily Driver still needs five days you got out of.
 
 The share text is three lines: the game and the Daily's number; your time (or "caught"), your stars as filled and hollow stars, and your hits; then ten coloured squares and a plus if you got out, a cross if you were caught or a dash if you left it unfinished (its second line then reads "left at" and the time). Each square stands for a tenth of your run and shows its most eventful second: red if you were hurt, orange if a bomb went off, blue if you were under the keys, yellow if you were hesitating, green if you kept moving. **Copy to share** copies it on a computer, and opens the share sheet on a phone.
 

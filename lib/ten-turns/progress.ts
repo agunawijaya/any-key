@@ -104,7 +104,8 @@ const wins = (p: Progress) =>
   p.classic.released + p.classic.squished + sum(p.pits, (r) => r.survived) + sum(p.ropes, (r) => r.escaped) + Object.values(p.daily).filter((d) => d.survived).length + p.arena.survived + Object.values(p.arenaDaily).filter((d) => d.survived).length;
 
 const progress = createProgress<Progress>(tenTurnsManifest.id, tenTurnsStore, {
-  dailies: (p) => Object.fromEntries(Object.entries(p.daily).filter(([, d]) => d.survived)),
+  // Every entry is a finished Daily; a lost one keeps the streak going as well as a won one.
+  dailies: (p) => p.daily,
   play: (before, after) => (total(after) > total(before) ? { won: wins(after) > wins(before) } : null),
 });
 

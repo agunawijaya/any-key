@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { forgetGame } from "@/lib/kit/forget";
 import { LEGACY_SAVES, LEGACY_VERSION } from "@/lib/kit/legacy";
-import { createProgress, withoutAchievements } from "@/lib/kit/progress";
+import { createProgress, finishedOnly, withoutAchievements } from "@/lib/kit/progress";
 import { createStore } from "@/lib/kit/save";
 import type { DailyEntry } from "./daily";
 import type { LevelId } from "./levels";
@@ -38,7 +38,8 @@ export const outtaStore = createStore<Saved>(outtaManifest.id, {
 });
 
 const progress = createProgress<Progress>(outtaManifest.id, outtaStore, {
-  dailies: (p) => p.daily,
+  // A run walked away from still uses up the day's try, but only a finished one keeps the streak.
+  dailies: (p) => finishedOnly(p.daily, (entry) => !entry.left),
   play: (before, after) => (after.runs > before.runs ? { won: after.escapes > before.escapes } : null),
   seed: (p) => ({ plays: p.runs, wins: p.escapes }),
 });

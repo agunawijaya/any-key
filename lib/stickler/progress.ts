@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { forgetGame } from "@/lib/kit/forget";
 import { LEGACY_SAVES, LEGACY_VERSION } from "@/lib/kit/legacy";
-import { createProgress, withoutAchievements } from "@/lib/kit/progress";
+import { createProgress, finishedOnly, withoutAchievements } from "@/lib/kit/progress";
 import { createStore } from "@/lib/kit/save";
 import type { DailyLog } from "./daily";
 import { sticklerManifest } from "./manifest";
@@ -75,7 +75,8 @@ export const sticklerStore = createStore<Saved>(sticklerManifest.id, {
 });
 
 const progress = createProgress<Progress>(sticklerManifest.id, sticklerStore, {
-  dailies: (p) => p.daily,
+  // A game left open still uses up the day's try, but only a finished one keeps the streak.
+  dailies: (p) => finishedOnly(p.daily, (entry) => !entry.open),
   play: (before, after) =>
     after.wins + after.losses > before.wins + before.losses ? { won: after.wins > before.wins } : null,
   seed: (p) => ({ plays: p.wins + p.losses, wins: p.wins, streak: p.streak, bestStreak: p.bestStreak }),
