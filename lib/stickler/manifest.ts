@@ -25,8 +25,6 @@ export const sticklerManifest: GameManifest = {
     { value: "14", label: "badges" },
   ],
   modes: ["Classic 23", "Handfuls", "Ladder", "Daily", "Versus", "1981 mode", "Matches", "Glow sticks", "Candy sticks"],
-  moonsName: "ladder tables",
-  moons: ["Warm-up", "Getting warmer", "The Classic", "Sparky starts", "Take up to four", "Take up to five", "Bonfire", "Two rows", "Three rows", "Marienbad"],
   trivia: [
     "Whoever moves first from 23 can always win. The 1973 program let you go first anyway.",
     "The original's “random” move used RND(0), which on a PC never changes. When losing, the computer always took exactly 1.",

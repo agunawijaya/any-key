@@ -27,8 +27,6 @@ export const dartDareManifest: GameManifest = {
     { value: "200", label: "to win" },
   ],
   modes: ["Party", "Vs CPU", "Solo Sprint", "Daily Dare", "1978 mode"],
-  moonsName: "venues",
-  moons: ["Lantern Festival", "1978 Rec Room", "Space Station"],
   trivia: [
     "In 1978 all three throws averaged exactly 18 points a dart. The choice was never about the best throw, only about how much risk you could stand.",
     "The 1978 menu offered three throws, but the program sent throw 3 to the same odds as throw 1. The underarm throw it promised was never thrown until now.",

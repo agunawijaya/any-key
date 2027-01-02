@@ -26,8 +26,6 @@ export const overShortManifest: GameManifest = {
     { value: "4", label: "charges" },
   ],
   modes: ["Classic", "Campaign", "Field Artillery", "Counter-Battery Duel", "Daily Barrage", "1970s mode"],
-  moonsName: "eras",
-  moons: ["The Great War", "Age of Sail", "The 1970s", "Toy Tabletop"],
   trivia: [
     "Gunner (1973) is one of the very first artillery games, the family that grew into Artillery, Scorched Earth and Worms.",
     "The 1973 program reported a round that fell exactly 100 short as over: it only called a round short when it was more than 100 short.",

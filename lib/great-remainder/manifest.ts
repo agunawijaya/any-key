@@ -24,8 +24,6 @@ export const greatRemainderManifest: GameManifest = {
     { value: "1", label: "lie allowed" },
   ],
   modes: ["The Show", "Mind Duel", "Daily Riddle", "Speed Apprentice", "Perform", "1978 mode"],
-  moonsName: "tricks",
-  moons: ["Boomerang", "Mind Cards", "The Undo Machine", "21 Cards", "Always 1089", "Doomsday", "The Liar's Gear"],
   trivia: [
     "The 1978 program announced that it was thinking, then counted to 1,500 doing nothing at all. The answer had been ready the moment you typed your last remainder.",
     "The trick is older than the program says. The oldest known version is in the Chinese Sunzi Suanjing, from about the 3rd to 5th century: count in threes, fives and sevens, leaving 2, 3 and 2. The answer is 23.",

@@ -25,8 +25,6 @@ export const mugwumpCoManifest: GameManifest = {
     { value: "10×10", label: "classic grid" },
   ],
   modes: ["Five hunts", "Mixed Safari", "Daily Hunt", "1970s mode", "Shy variant", "Big Marsh", "Field Journal"],
-  moonsName: "creatures",
-  moons: ["Mugwump", "Hurkle", "Snark", "Muffle", "Rootle"],
   trivia: [
     "Mugwump grew out of Hide and Seek, written by Bud Valenti's students at Project SOLO in Pittsburgh; Bob Albrecht of People's Computer Company turned it into Mugwump in 1973.",
     "The 1973 Mugwump cut its distances short instead of rounding: a mugwump 4.47 away was reported as 4.4.",

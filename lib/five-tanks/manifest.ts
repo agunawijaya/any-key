@@ -26,8 +26,6 @@ export const fiveTanksManifest: GameManifest = {
     { value: "80", label: "columns in the original" },
   ],
   modes: ["Classic", "Arena", "Campaign", "Daily Battle", "The original"],
-  moonsName: "battlefields",
-  moons: ["Afternoon", "Night", "The 80-column screen"],
   trivia: [
     "The original drew both tanks as letters: Θ for the left player and Φ for the right, two Greek capitals from the PC's own character set.",
     "Its two players shared one 'last direction', so only whoever had moved last could fire. The other got a three-note raspberry instead.",

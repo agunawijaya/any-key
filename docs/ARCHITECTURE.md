@@ -84,7 +84,7 @@ exports one from `lib/<game>/manifest.ts`, and `lib/catalog.ts` lists them in Ha
 | Field | Used by |
 |---|---|
 | `id` | Storage keys (`anykey.<id>.save`), Keyring entries, the docs folder, the Story |
-| `title`, `tagline`, `blurb`, `kind`, `category`, `players`, `sessionMinutes`, `stats`, `modes`, `moons`, `trivia` | The Hall's three styles and the cards |
+| `title`, `tagline`, `blurb`, `kind`, `category`, `players`, `sessionMinutes`, `stats`, `modes`, `trivia` | The Hall's three styles and the cards |
 | `status` | `"playable"` or `"coming-soon"`; a coming-soon game shows in the Hall but has no route yet |
 | `route` | Links from the Hall, the Today strip and the Keyring |
 | `inspiredBy` | The "inspired by" line (`inspiredByLine`): original title, file, author, publisher, year, `circa` |

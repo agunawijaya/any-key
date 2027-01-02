@@ -33,8 +33,6 @@ export const solYSombraManifest: GameManifest = {
     { value: "1", label: "Daily a day" },
   ],
   modes: ["Classic", "Arena", "Career", "Daily", "1970s mode"],
-  moonsName: "traditions",
-  moons: ["Corrida", "Course Camarguaise", "Recortes"],
   trivia: [
     "The 1978 program promised that good assistants improve your chances. Its arithmetic did the opposite: a superb crew made a fair bull's first veronica five times more likely to gore you than an awful one.",
     "It asked whether you'd kill over the horns or in the chest, then treated both answers exactly alike: the test that would have told them apart reads a variable nothing ever sets.",

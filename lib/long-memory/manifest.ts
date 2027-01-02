@@ -24,8 +24,6 @@ export const longMemoryManifest: GameManifest = {
     { value: "1", label: "long memory" },
   ],
   modes: ["Play", "Daily Endgame", "1970s mode"],
-  moonsName: "rule sets",
-  moons: ["1978 Awari", "Oware", "Kalah"],
   trivia: [
     "The 1978 computer remembered each game it failed to win as one number: the first eight moves, written in base 6.",
     "Its table had room for 51 lessons. After the 51st game it failed to win, the next game never started: the program stopped with an error.",

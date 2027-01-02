@@ -36,7 +36,6 @@ prompts. Items it did fix are not listed.
   theirs (see below).
 - Games with their own CSS motion rules (Stickler) follow only the system setting; the kit's `data-motion` attribute
   could drive them too.
-- `lucide-react` is still a dependency, but nothing imports it any more.
 - Owner question: some game menus name the original or its machine in their own copy ("a 1980 program called
   ESCAPE", "TRS-80 · white phosphor", "first flown in 1979"). Rule 2 names the original only in the inspired-by line.
 

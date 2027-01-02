@@ -25,8 +25,6 @@ export const landerManifest: GameManifest = {
     { value: "5,000", label: "km/h" },
   ],
   modes: ["Live", "Ten-Second", "Free Flight", "Missions", "Daily Drop", "1979 mode", "Day side", "Night side", "Flag designer"],
-  moonsName: "worlds and missions",
-  moons: ["Moon", "Mars", "Psyche", "Earth", "First Contact", "Cargo Run", "Hot Entry", "Instruments Out", "Needle", "Express Delivery"],
   trivia: [
     "Burn nothing at all and the 1979 game said you had struck oil. On the Moon, too.",
     "At exactly 19 to 20 km/h the original showed a wrecked lander while its text said you had landed.",

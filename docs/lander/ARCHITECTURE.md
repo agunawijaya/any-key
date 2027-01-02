@@ -51,7 +51,7 @@ flowchart LR
 | Path | Job |
 |---|---|
 | `app/dont-crater/page.tsx` | The route `/dont-crater`: page metadata, and the six Story chapters loaded from `docs/lander/` by `lib/docs.ts` |
-| `lib/lander/manifest.ts` | The game's contract with the collection: title, route, palette, accent, emblem, stats, modes, moons, trivia, the daily's epoch and the fifteen achievements with their tiers |
+| `lib/lander/manifest.ts` | The game's contract with the collection: title, route, palette, accent, emblem, stats, modes, trivia, the daily's epoch and the fifteen achievements with their tiers |
 | `lib/lander/worlds.ts` | The four worlds: gravity, radius, the 1979 recipe for height, fuel and engine, a day and a night palette each, and a share glyph |
 | `lib/lander/physics.ts` | Flight setup (entry speed, fuel factor, cargo), `advance()` in small steps, the exact touchdown moment, "lost in space" |
 | `lib/lander/solver.ts` | Where a full burn would stop you, how long you can still fall before you must burn, the perfect hoverslam, the landing assist's lines and the final-approach advice |
@@ -415,7 +415,7 @@ Everything is synthesised in `sfx.ts`: the engine is warm noise through a filter
 
 ## Kit integration
 
-- **Manifest.** `lib/lander/manifest.ts` is everything the collection knows about the game. `lib/catalog.ts` lists it; the Hall reads its title, tagline, blurb, palette, accent, emblem, stats, modes, moons (the four worlds and six missions, for the Orbit hall) and the four trivia lines. The Wall card's animation is `components/previews/DontCraterPreview.tsx`, chosen in `components/previews/ProgramPreview.tsx`.
+- **Manifest.** `lib/lander/manifest.ts` is everything the collection knows about the game. `lib/catalog.ts` lists it; the Hall reads its title, tagline, blurb, palette, accent, emblem, stats, modes and the four trivia lines. The Wall card's animation is `components/previews/DontCraterPreview.tsx`, chosen in `components/previews/ProgramPreview.tsx`.
 - **The shell.** `DontCrater.tsx` renders inside `components/kit/GameShell.tsx`, which draws the top bar (Back to the Hall, the title and inspired-by line, Play and Story, Pause with its `Esc` hint, Keyring, sound and appearance) and keeps the address: the game menu is `/dont-crater`, a flight is `#play`, the Story is `#story`. Browser Back steps from a flight to the game menu to the Hall. The shell owns `Esc`, `K`, `?` and the leave question; the game passes its extra keys for the shortcuts sheet.
 - **Play screens.** `Flight.tsx`, `FreeFlight.tsx` and `Terminal1979.tsx` call `usePlayScreen` every render with what is on screen (play or results), whether it is paused, how to pause and resume, the pause item "Restart flight" (`R`; 1979 mode has none), whether leaving would lose progress (a flight that has started and not ended; always in 1979 mode) and how to go back to the game menu. The shell then shows the standard pause menu (Resume · Restart flight · How to play · Settings · Game menu · Back to the Hall), asks "Leave this flight?" before throwing a flight away, and pauses the flight when the Story tab opens. How to play opens this folder's HOW-TO-PLAY.md over the pause menu.
 - **Results.** Don't Crater draws its own result card, with the standard row Fly again (`R`) · Game menu (`Esc`) · Back to the Hall (`H`), and its extras (Next mission or New site, and the kit's `ShareButton`) in a row above.

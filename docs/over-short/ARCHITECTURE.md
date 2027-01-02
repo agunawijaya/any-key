@@ -395,7 +395,7 @@ from the program's clock ticks.
 ## Kit integration
 
 - **Manifest**: `lib/over-short/manifest.ts`, with the emblem (an arc over a gun), palette, stats, the six modes,
-  moons (the four eras), the Daily's epoch and twenty keycaps.
+  the Daily's epoch and twenty keycaps.
 - **Shell**: the firing screen reports `play` or `results` with `usePlayScreen`; its pause item is **New game** or
   **Restart the mission**; leaving asks first once a round has been fired. Results use the kit's `Results` card,
   with a **Next** mission as an extra action.

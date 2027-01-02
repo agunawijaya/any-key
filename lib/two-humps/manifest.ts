@@ -24,8 +24,6 @@ export const twoHumpsManifest: GameManifest = {
     { value: "5", label: "Gobi places" },
   ],
   modes: ["Crossing", "Expedition", "Daily Crossing", "1982 mode"],
-  moonsName: "Gobi places",
-  moons: ["Khermen Tsav", "Khongoryn Els", "Bayanzag", "Yolyn Am", "Ger camp"],
   trivia: [
     "In the 1982 program the camel sometimes kept going by itself: a jump back to the last command, made from inside a subroutine. It cost the camel strength and never added a mile.",
     "Asking for your status in 1982 quietly cost you a drink: the status lines ran straight on into the drinking code.",

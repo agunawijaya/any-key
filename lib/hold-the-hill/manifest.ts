@@ -26,8 +26,6 @@ export const holdTheHillManifest: GameManifest = {
     { value: "320", label: "columns of hill" },
   ],
   modes: ["Classic", "The Long War", "Daily Hill", "1982 mode"],
-  moonsName: "battlefields",
-  moons: ["Golden hour", "Night battle", "The 1982 screen"],
   trivia: [
     "Joe Lipska's Artillery came from the Portland IBM PC Club in July 1982: a few months before Artillery Duel, and nearly a decade before Gorillas and Scorched Earth.",
     "The 1982 program meant to multiply by pi over 180, but two digits of its constant were swapped, so every shell left a little flatter than the angle typed.",

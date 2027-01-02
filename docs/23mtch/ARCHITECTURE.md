@@ -34,7 +34,7 @@ flowchart LR
 | Path | Job |
 |---|---|
 | `app/stickler/page.tsx` | The route. Loads the six chapters in `docs/23mtch/` at build time (`lib/docs.ts`) and renders `Stickler` |
-| `lib/stickler/manifest.ts` | The game's contract with the collection: id `23mtch`, route, Hall card text, palette, accent, emblem, moons, trivia, the Daily epoch, and the 14 achievements with their tiers |
+| `lib/stickler/manifest.ts` | The game's contract with the collection: id `23mtch`, route, Hall card text, palette, accent, emblem, trivia, the Daily epoch, and the 14 achievements with their tiers |
 | `lib/stickler/rules.ts` | Game state as plain data: rows of sticks, the take floor (`minTake`, 1 unless Handfuls) and limit, whose turn, the history, who took the last stick |
 | `lib/stickler/solver.ts` | Game theory: which positions are winning, which moves keep a win, how good each move was, the Coach's magic numbers and zones |
 | `lib/stickler/sparky.ts` | Sparky's levels, the original's formula (`move1981`), and his lines |
@@ -219,7 +219,7 @@ All of them run into the kit's shared effects bus (`effectsBus` in `lib/kit/soun
 
 ### Manifest and the Hall
 
-`lib/stickler/manifest.ts` is everything the collection reads about Stickler. `lib/catalog.ts` lists it second, after Bop Box. The Hall builds its card from it: title, tagline, blurb, the stats chips ("23 sticks", "6 modes", "14 badges"), the mode and style chips, palette and accent, the emblem (two matches standing, the third lit) and four trivia facts for the "Did you know?" tile. `components/previews/ProgramPreview.tsx` maps the id `23mtch` to `SticklerPreview`, the looping animation on the Wall's wide card and the Device hall's screen. The Orbit hall shows the ten Ladder tables as moons (`moons`, `moonsName`). The manifest's `daily.epoch` puts Stickler in the dailies strip on the Hall and the Keyring (`components/kit/TodayStrip.tsx`).
+`lib/stickler/manifest.ts` is everything the collection reads about Stickler. `lib/catalog.ts` lists it second, after Bop Box. The Hall builds its card from it: title, tagline, blurb, the stats chips ("23 sticks", "6 modes", "14 badges"), the mode and style chips, palette and accent, the emblem (two matches standing, the third lit) and four trivia facts for the "Did you know?" tile. `components/previews/ProgramPreview.tsx` maps the id `23mtch` to `SticklerPreview`, the looping animation on the Wall's wide card and the Device hall's screen. The manifest's `daily.epoch` puts Stickler in the dailies strip on the Hall and the Keyring (`components/kit/TodayStrip.tsx`).
 
 ### The shell
 

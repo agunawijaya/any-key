@@ -25,8 +25,6 @@ export const outtaManifest: GameManifest = {
     { value: "14", label: "badges" },
   ],
   modes: ["Run", "Screens", "Daily Escape", "Versus", "1980 mode", "Chill", "Normal", "Hard"],
-  moonsName: "computers",
-  moons: ["Green Screen", "Amber Terminal", "Home Micro", "Pocket LCD", "The Last Machine"],
   trivia: [
     "The 1980 program never says you won. Reach the exit and it simply stops at BASIC's READY prompt.",
     "Its check for the top of the screen can never be true, so you can walk up into the keyboard's memory and vanish.",

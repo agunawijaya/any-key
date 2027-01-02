@@ -26,8 +26,6 @@ export const wombatsManifest: GameManifest = {
     { value: "100", label: "things to count" },
   ],
   modes: ["Story Time", "Practice", "Daily Story", "Sticker Album", "1981 mode"],
-  moonsName: "story worlds",
-  moons: ["The Bakery", "The Space Station", "The Circus"],
   trivia: [
     "Wombats was printed in Creative Computing in October 1981: a program that wrote word problems with the player's own names and things in them.",
     "The 1981 program wouldn't take a number bigger than 443, so its biggest product, 221 × 147 = 32,487, stayed inside the 16-bit whole numbers it counted in. The real edge was two further on: 445 could have overflowed.",

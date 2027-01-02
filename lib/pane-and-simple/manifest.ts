@@ -25,8 +25,6 @@ export const paneAndSimpleManifest: GameManifest = {
     { value: "18", label: "stained windows" },
   ],
   modes: ["Classic", "Endless", "Puzzles", "Duel", "Daily Window"],
-  moonsName: "chapters",
-  moons: ["Clear Glass", "The Long Way Round", "Stained", "The Rose Window"],
   trivia: [
     "The original was written on New Year's Day 1982. Its author signed off with an apology: a late evening's work, improvements welcome.",
     "Its paddles were simply the slash and backslash characters, and the keys that placed them were those same two keys, at either end of the bottom row.",

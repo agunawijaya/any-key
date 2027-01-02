@@ -24,8 +24,6 @@ export const tenTurnsManifest: GameManifest = {
     { value: "10", label: "pit radius" },
   ],
   modes: ["Classic", "Tactics", "Lifeline", "Arena", "Daily Pit", "Daily Arena", "1970s mode"],
-  moonsName: "styles",
-  moons: ["Spooky Storybook", "Gladiator Arena", "1970s Graph Paper", "Sci-Fi Lab"],
   trivia: [
     "A slip on one line of the 1970s program drags you towards the middle every time you run: afterwards your north-south position is always 0, 1 or 2.",
     "Stand straight north of the 1970s rabbit and it skips its move. Using that, perfect play survives the original 87% of the time.",

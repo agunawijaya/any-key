@@ -55,10 +55,6 @@ export type GameManifest = {
   stats: { value: string; label: string }[];
   /** Short chips shown on cards: the ways you can play it. */
   modes: string[];
-  /** What orbits the planet in the Orbit hall: tracks, levels, rooms... */
-  moons: string[];
-  /** What to call them: "tunes", "ladder tables"... */
-  moonsName: string;
   trivia: string[];
   /** Games with a daily challenge: the day numbered #1. */
   daily?: { epoch: string };

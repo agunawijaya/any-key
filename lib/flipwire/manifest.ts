@@ -24,8 +24,6 @@ export const flipwireManifest: GameManifest = {
     { value: "30", label: "hidden circuits" },
   ],
   modes: ["Classic Wiring", "Hidden Circuits", "Light Boards", "Daily Wiring", "1970s mode"],
-  moonsName: "styles",
-  moons: ["Brass Switchboard", "Neon Tubes", "Paper Lanterns", "Glow Sea"],
   trivia: [
     "The 1970s program works out each switch's secret partner from the first decimal digit of a sum of tangents and sines, re-seeded for every puzzle.",
     "That digit can be 0, and slot 0 is a real switch the program never prints: press its partner and only one letter seems to change.",

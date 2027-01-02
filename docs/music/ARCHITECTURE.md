@@ -50,7 +50,7 @@ Everything musical happens *before* audio. A style never touches sound directly:
 | Path | Job |
 |---|---|
 | `app/music/page.tsx` | The route. Loads the six doc chapters at build time (`loadProgramDocs("music")` in `lib/docs.ts`) and renders `BopBox` |
-| `lib/music/manifest.ts` | The game's manifest: title, route, palette, emblem, stats, modes, moons, trivia and the nine achievements |
+| `lib/music/manifest.ts` | The game's manifest: title, route, palette, emblem, stats, modes, trivia and the nine achievements |
 | `lib/music/badges.ts` | Which achievements a listen earns (`listened`, `heardToTheEnd`) |
 | `lib/music/prefs.ts` | The save: the length switch and the listening lists, in the kit store `anykey.music.save` |
 | `lib/music/theory.ts` | Pitches, chord parsing, voicings with smooth voice-leading, a seeded random generator |
@@ -457,7 +457,7 @@ npm run build:soundfont -- path/to/MuseScore_General.sf3
 
 ### The manifest and the Hall
 
-`lib/music/manifest.ts` exports `musicManifest`, the only thing the Hall, the shell and the Keyring read about the game: id `music`, title, route `/music`, the "inspired by" line (Music, MUSIC.BAS, IBM, 1981), palette and accent, a two-note emblem as SVG path data, three stats, the fourteen styles as mode chips, the fifteen tunes as the Orbit hall's moons, five trivia lines and nine achievements. `lib/catalog.ts` lists it first in the Hall. The Hall's card animation is `components/previews/MusicPreview.tsx` (chosen by `components/previews/ProgramPreview.tsx`): a short motif of our own, not from MUSIC.BAS, scrolls across a staff and lights its key on a small keyboard below.
+`lib/music/manifest.ts` exports `musicManifest`, the only thing the Hall, the shell and the Keyring read about the game: id `music`, title, route `/music`, the "inspired by" line (Music, MUSIC.BAS, IBM, 1981), palette and accent, a two-note emblem as SVG path data, three stats, the fourteen styles as mode chips, the fifteen tunes, five trivia lines and nine achievements. `lib/catalog.ts` lists it first in the Hall. The Hall's card animation is `components/previews/MusicPreview.tsx` (chosen by `components/previews/ProgramPreview.tsx`): a short motif of our own, not from MUSIC.BAS, scrolls across a staff and lights its key on a small keyboard below.
 
 ### The shell
 
