@@ -22,7 +22,7 @@ Esc, the Pause button, `R` and `H` on the results, `K` for the Keyring and `?` f
 | `G` | Guide button | Burn guide on or off |
 | `A` | Assist button | Landing assist on or off |
 | `P` or `Esc` | Pause button in the top bar | Pause and resume |
-| `R` | Restart flight, in the pause menu | Starts this flight again. Mid-flight it first asks "Restart this flight?" (`R` confirms, `Esc` keeps flying); from the pause menu, or before the first move, it restarts at once |
+| `R` | Restart flight, in the pause menu | Starts this flight again. Once the flight has started it first asks "Restart this flight?", from the key or from the pause menu (`R` confirms, `Esc` keeps flying). Before the first move and on the results it restarts at once |
 
 On missions that switch the guide off (Instruments Out and Express Delivery), `G` and `A` do nothing and their buttons are hidden.
 

@@ -3,11 +3,13 @@
  * components so the rules can be tested without rendering a flight.
  */
 
-/** A flight that has started and not ended would be thrown away by a restart. */
-export function restartKeyAction(flight: { flown: boolean; ended: boolean; menuOpen: boolean }): "restart" | "ask" {
-  // The pause menu's own Restart item is a deliberate choice; no second question.
-  if (flight.menuOpen || flight.ended || !flight.flown) return "restart";
-  return "ask";
+/**
+ * A flight that has started and not ended would be thrown away by a restart,
+ * so R and the pause menu's "Restart flight" both ask first. Before the first
+ * move and on the results there is nothing to lose.
+ */
+export function restartAction(flight: { flown: boolean; ended: boolean }): "restart" | "ask" {
+  return flight.flown && !flight.ended ? "ask" : "restart";
 }
 
 /**

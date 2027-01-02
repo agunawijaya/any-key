@@ -1,15 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { nextKeyAction, restartKeyAction } from "@/lib/lander/keys";
+import { nextKeyAction, restartAction } from "@/lib/lander/keys";
 
-describe("restartKeyAction", () => {
-  it("asks first while a started flight is still going", () => {
-    expect(restartKeyAction({ flown: true, ended: false, menuOpen: false })).toBe("ask");
+describe("restartAction", () => {
+  it("asks first while a started flight is still going, from R or from the pause menu", () => {
+    expect(restartAction({ flown: true, ended: false })).toBe("ask");
   });
 
-  it("restarts at once before the first move, after the end, and from the pause menu", () => {
-    expect(restartKeyAction({ flown: false, ended: false, menuOpen: false })).toBe("restart");
-    expect(restartKeyAction({ flown: true, ended: true, menuOpen: false })).toBe("restart");
-    expect(restartKeyAction({ flown: true, ended: false, menuOpen: true })).toBe("restart");
+  it("restarts at once before the first move and after the end", () => {
+    expect(restartAction({ flown: false, ended: false })).toBe("restart");
+    expect(restartAction({ flown: true, ended: true })).toBe("restart");
   });
 });
 

@@ -20,7 +20,7 @@ import { bargeTarget, flatTarget, autopilot } from "@/lib/lander/solver2d";
 import { footSlope, heightAt, SITE_HALF, siteProfile } from "@/lib/lander/terrain";
 import type { WorldId } from "@/lib/lander/worlds";
 import { fmtAlt, fmtKm, fmtSpeed } from "@/lib/lander/format";
-import { restartKeyAction } from "@/lib/lander/keys";
+import { restartAction } from "@/lib/lander/keys";
 import { freeFlightShare } from "@/lib/lander/share";
 import { FreeScene, type FreeEnding } from "./freescene";
 import { FreeSim, type FreeEvent, type Sample2D } from "./freesim";
@@ -182,6 +182,8 @@ export function FreeFlight({ spec, flag, sound, guide: guideOn, assist: assistOn
   const [flown, setFlown] = useState(false);
   const [confirming, setConfirmingState] = useState(false);
   const confirmingRef = useRef(false);
+  /** Asked from the pause menu: "Keep flying" goes back to the menu rather than straight into the flight. */
+  const askedFromMenuRef = useRef(false);
   const shell = useShell();
 
   const setConfirming = useCallback((open: boolean) => {
@@ -690,6 +692,7 @@ export function FreeFlight({ spec, flag, sound, guide: guideOn, assist: assistOn
 
   // The flight holds still behind the question; the shell's pause menu stays out of it.
   const askRestart = useCallback(() => {
+    askedFromMenuRef.current = phaseRef.current === "paused";
     pause();
     Object.assign(keysRef.current, { left: false, right: false, level: false, touchLeft: false, touchRight: false, jetLeft: false, jetRight: false, touchJetLeft: false, touchJetRight: false });
     setHolding(false);
@@ -700,15 +703,20 @@ export function FreeFlight({ spec, flag, sound, guide: guideOn, assist: assistOn
 
   const keepFlying = useCallback(() => {
     setConfirming(false);
-    resume();
+    if (!askedFromMenuRef.current) resume();
   }, [resume, setConfirming]);
+
+  const requestRestart = useCallback(() => {
+    if (restartAction({ flown, ended: phaseRef.current === "ended" }) === "ask") askRestart();
+    else onRetry();
+  }, [flown, askRestart, onRetry]);
 
   usePlayScreen({
     screen: result ? "results" : "play",
     paused: phase === "paused" && !confirming,
     onPause: pause,
     onResume: resume,
-    items: [{ label: "Restart flight", shortcut: "R", onSelect: onRetry }],
+    items: [{ label: "Restart flight", shortcut: "R", onSelect: requestRestart }],
     losesProgress: flown && phase !== "ended",
     roundName: "this flight",
     onMenu: onExit,
@@ -734,9 +742,7 @@ export function FreeFlight({ spec, flag, sound, guide: guideOn, assist: assistOn
       if (phaseRef.current === "paused" && !/^[rRpP]$/.test(k)) return;
       if (k === "r" || k === "R") {
         e.preventDefault();
-        const action = restartKeyAction({ flown, ended: phaseRef.current === "ended", menuOpen: phaseRef.current === "paused" });
-        if (action === "ask") askRestart();
-        else onRetry();
+        requestRestart();
         return;
       }
       // Named sites have no "New site" button, so N has nothing to do there.
@@ -821,7 +827,7 @@ export function FreeFlight({ spec, flag, sound, guide: guideOn, assist: assistOn
       window.removeEventListener("keyup", up);
       window.removeEventListener("blur", blur);
     };
-  }, [shell, onRetry, onNewSite, askRestart, flown, flight.named, result, start, togglePause, nudge, toggleScan]);
+  }, [shell, onRetry, onNewSite, requestRestart, flight.named, result, start, togglePause, nudge, toggleScan]);
 
   useEffect(() => {
     if (!banner) return;

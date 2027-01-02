@@ -14,7 +14,7 @@ import { GRADES, gradeFor, type GradeId } from "@/lib/lander/grades";
 import type { DailyDrop, Mission } from "@/lib/lander/missions";
 import { acceleration, SECONDS_PER_HOUR_1979, startState, type FlightState, type Setup } from "@/lib/lander/physics";
 import { approachAdvice, inFinalApproach } from "@/lib/lander/solver";
-import { nextKeyAction, restartKeyAction } from "@/lib/lander/keys";
+import { nextKeyAction, restartAction } from "@/lib/lander/keys";
 import { addOnce, updateProgress, withAchievement } from "@/lib/lander/progress";
 import * as sfx from "@/lib/lander/sfx";
 import { MISSIONS } from "@/lib/lander/missions";
@@ -122,6 +122,8 @@ export function Flight({ session, flag, sound, onExit, onRetry, onNext }: Props)
   const [flown, setFlown] = useState(false);
   const [confirming, setConfirmingState] = useState(false);
   const confirmingRef = useRef(false);
+  /** Asked from the pause menu: "Keep flying" goes back to the menu rather than straight into the flight. */
+  const askedFromMenuRef = useRef(false);
   const shell = useShell();
 
   const setConfirming = useCallback((open: boolean) => {
@@ -469,6 +471,7 @@ export function Flight({ session, flag, sound, onExit, onRetry, onNext }: Props)
 
   // The flight holds still behind the question; the shell's pause menu stays out of it.
   const askRestart = useCallback(() => {
+    askedFromMenuRef.current = phaseRef.current === "paused";
     pause();
     setHolding(false);
     setConfirming(true);
@@ -476,15 +479,20 @@ export function Flight({ session, flag, sound, onExit, onRetry, onNext }: Props)
 
   const keepFlying = useCallback(() => {
     setConfirming(false);
-    resume();
+    if (!askedFromMenuRef.current) resume();
   }, [resume, setConfirming]);
+
+  const requestRestart = useCallback(() => {
+    if (restartAction({ flown, ended: phaseRef.current === "ended" }) === "ask") askRestart();
+    else onRetry();
+  }, [flown, askRestart, onRetry]);
 
   usePlayScreen({
     screen: result ? "results" : "play",
     paused: phase === "paused" && !confirming,
     onPause: pause,
     onResume: resume,
-    items: [{ label: "Restart flight", shortcut: "R", onSelect: onRetry }],
+    items: [{ label: "Restart flight", shortcut: "R", onSelect: requestRestart }],
     losesProgress: flown && phase !== "ended",
     roundName: "this flight",
     onMenu: onExit,
@@ -504,9 +512,7 @@ export function Flight({ session, flag, sound, onExit, onRetry, onNext }: Props)
       if (phaseRef.current === "paused" && !/^[rRpP]$/.test(k)) return;
       if (k === "r" || k === "R") {
         e.preventDefault();
-        const action = restartKeyAction({ flown, ended: phaseRef.current === "ended", menuOpen: phaseRef.current === "paused" });
-        if (action === "ask") askRestart();
-        else onRetry();
+        requestRestart();
         return;
       }
       if ((k === "h" || k === "H") && result) {
@@ -558,7 +564,7 @@ export function Flight({ session, flag, sound, onExit, onRetry, onNext }: Props)
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
     };
-  }, [shell, onRetry, onNext, askRestart, flown, result, ten, commitTurn, start, togglePause, nudge, session.mission]);
+  }, [shell, onRetry, onNext, requestRestart, result, ten, commitTurn, start, togglePause, nudge, session.mission]);
 
   useEffect(() => {
     if (!banner) return;
