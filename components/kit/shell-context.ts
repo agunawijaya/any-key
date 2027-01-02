@@ -13,6 +13,10 @@ export type PauseItem = {
   onSelect: () => void;
   /** The game's own key for it, shown as a hint ("R"). */
   shortcut?: string;
+  /** It starts the round over: while `losesProgress` is true the shell asks before running it. */
+  startsOver?: true;
+  /** The question, when "Start <roundName> again?" doesn't fit this item ("Start a new series?"). */
+  question?: string;
 };
 
 export type PlayScreen = {
@@ -38,6 +42,11 @@ export type ShellApi = {
   toHall(): void;
   /** To the game menu, asking first if a round would be lost. */
   toMenu(): void;
+  /**
+   * For a game's own restart keys (R, N): runs `action` at once, or asks first while a round would be lost,
+   * exactly as a pause item marked `startsOver` does.
+   */
+  askToStartOver(action: () => void, question?: string): void;
 };
 
 export const ShellContext = createContext<ShellApi | null>(null);

@@ -124,7 +124,7 @@ usePlayScreen(round ? {
   paused,
   onPause: () => setPaused(true),
   onResume: () => setPaused(false),
-  items: [{ label: "Restart flight", onSelect: restart, shortcut: "R" }],
+  items: [{ label: "Restart flight", onSelect: restart, shortcut: "R", startsOver: true }],
   losesProgress: !finished && started,
   roundName: "this flight",
   onMenu: () => setRound(null),
@@ -133,6 +133,20 @@ usePlayScreen(round ? {
 
 In the game menu it passes `null`, and Esc goes back to the Hall. `useShell()` gives a game `toHall()`,
 `toMenu()` (both ask first when needed) and the current `tab`, so a game can keep quiet while the Story shows.
+
+**Every restart that would lose progress asks first.** The rule lives in one place, `lib/kit/start-over.ts`, and
+the shell shows the question:
+
+- A pause item marked `startsOver: true` runs at once while `losesProgress` is false (before the first move, on a
+  results screen). While it is true, choosing the item opens "Start <roundName> again?" in the same style as the
+  leave question, with Keep playing (focused, Esc) and Start over. An item can bring its own `question` when the
+  round name doesn't fit ("Start a new series?").
+- A game's own restart keys (R, N) call `useShell().askToStartOver(action, question?)`, which follows the same rule,
+  so a key and its menu item always behave alike. Pressed mid-play, the shell pauses the round while it asks.
+- Keep playing, Esc or a click outside puts the round back as it was: on the pause menu if the menu asked, running
+  if a key asked mid-play. Start over unpauses the round, then runs the action.
+
+Don't Crater and Outta Here predate this and keep their own restart dialogs, which follow the same rule.
 
 Results screens use `components/kit/Results.tsx`: title, tone, the game's own art and details, then the three
 standard actions, Play again (R) · Game menu · Back to the Hall (H). Unlocks earned in the round show on the card.
@@ -146,6 +160,7 @@ stateDiagram-v2
   Story --> Menu: "Esc or Play tab"
   Play --> Paused: "Esc, P or the pause button"
   Paused --> Play: "Resume or Esc"
+  Paused --> Play: "a restart item or key (asks first mid-round)"
   Paused --> Menu: "Game menu (asks first)"
   Paused --> Hall: "Back to the Hall (asks first)"
   Play --> Results: "round over"

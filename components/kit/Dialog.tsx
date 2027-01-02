@@ -15,13 +15,15 @@ type Props = {
   size?: "menu" | "sheet" | "confirm";
   role?: "dialog" | "alertdialog";
   className?: string;
+  /** A click on the dimmed game behind the panel, for a question that clicking away should answer. */
+  onBackdrop?: () => void;
 };
 
 /**
  * A modal panel over the game. Focus moves in and stays in until it closes;
  * the backdrop dims the game but leaves the top bar visible.
  */
-export function Dialog({ title, kicker, children, onClose, size = "menu", role = "dialog", className = "" }: Props) {
+export function Dialog({ title, kicker, children, onClose, size = "menu", role = "dialog", className = "", onBackdrop }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useModalFocus(ref, true);
@@ -39,7 +41,7 @@ export function Dialog({ title, kicker, children, onClose, size = "menu", role =
   }, [onClose]);
 
   return (
-    <div className={styles.backdrop} data-size={size}>
+    <div className={styles.backdrop} data-size={size} onClick={onBackdrop && ((event) => event.target === event.currentTarget && onBackdrop())}>
       <div ref={ref} className={`${styles.panel} ${className}`} role={role} aria-modal="true" aria-labelledby={titleId}>
         <header className={styles.head}>
           <div>

@@ -7,6 +7,7 @@ import { isFreeKey, SHELL_KEYS, whenUnclaimed } from "@/lib/kit/keys";
 import { inspiredByLine, type GameManifest } from "@/lib/kit/manifest";
 import { BarTools } from "./BarTools";
 import { readableOn } from "@/lib/kit/color";
+import { answerStartOver, choosePauseItem, requestStartOver, type StartOverQuestion } from "@/lib/kit/start-over";
 import { Dialog } from "./Dialog";
 import { useHydrated, useKeyring } from "./hooks";
 import { BackIcon, CloseIcon, PauseIcon } from "./icons";
@@ -18,7 +19,7 @@ import styles from "./GameShell.module.css";
 
 /*
  * The frame around every game: the top bar, the Play / Story switch, the
- * pause menu, the leave question, and the keys and addresses of the
+ * pause menu, the leave and start-over questions, and the keys and addresses of the
  * navigation standard (docs/NAVIGATION.md). The game renders its own menu,
  * play screen and results inside, and reports what is on screen with
  * `usePlayScreen`.
@@ -89,6 +90,7 @@ export function GameShell({ game, docs, children, className = "", shortcuts = []
   const [view, setView] = useState<ScreenView>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [leave, setLeave] = useState<Leave>(null);
+  const [startOver, setStartOver] = useState<StartOverQuestion | null>(null);
   /** The chapter the Story opens on, when a link elsewhere asked for one. */
   const [storyChapter, setStoryChapter] = useState<string>();
   /** Entries this shell pushed, so leaving can step back instead of piling up history. */
@@ -131,7 +133,33 @@ export function GameShell({ game, docs, children, className = "", shortcuts = []
     [finishLeave],
   );
 
-  const api = useMemo<ShellApi>(() => ({ tab, report, toHall: () => requestLeave("hall"), toMenu: () => requestLeave("menu") }), [tab, report, requestLeave]);
+  /* ---------- Starting over ---------- */
+
+  const askToStartOver = useCallback((action: () => void, question?: string) => {
+    setStartOver(requestStartOver(screenRef.current, action, question));
+  }, []);
+
+  const answer = useCallback(
+    (reply: "start-over" | "keep") => {
+      if (!startOver) return;
+      setStartOver(null);
+      answerStartOver(startOver, reply);
+    },
+    [startOver],
+  );
+
+  const selectPauseItem = useCallback(
+    (index: number) => {
+      const item = screenRef.current?.items?.[index];
+      if (item) setStartOver(choosePauseItem(screenRef.current, item));
+    },
+    [],
+  );
+
+  const api = useMemo<ShellApi>(
+    () => ({ tab, report, toHall: () => requestLeave("hall"), toMenu: () => requestLeave("menu"), askToStartOver }),
+    [tab, report, requestLeave, askToStartOver],
+  );
 
   /* ---------- Keeping the address in step with the game ---------- */
 
@@ -206,11 +234,12 @@ export function GameShell({ game, docs, children, className = "", shortcuts = []
   useEffect(() => {
     function guard(event: KeyboardEvent) {
       if (event.key === "Tab") return;
-      if (leave || sheet) {
+      if (leave || startOver || sheet) {
         event.stopPropagation();
         if (event.key === "Escape") {
           event.preventDefault();
           if (leave) setLeave(null);
+          else if (startOver) answer("keep");
           else setSheet(null);
         }
       } else if (tab === "story") {
@@ -223,12 +252,13 @@ export function GameShell({ game, docs, children, className = "", shortcuts = []
     }
     window.addEventListener("keydown", guard, true);
     return () => window.removeEventListener("keydown", guard, true);
-  }, [leave, sheet, showTab, tab]);
+  }, [answer, leave, sheet, showTab, startOver, tab]);
 
   useEffect(() => {
     function onEscape() {
       if (hintShown) dismissHint(game.id);
       if (leave) return setLeave(null);
+      if (startOver) return answer("keep");
       if (sheet) return setSheet(null);
       if (tab === "story") return showTab("play");
       const current = screenRef.current;
@@ -241,13 +271,13 @@ export function GameShell({ game, docs, children, className = "", shortcuts = []
     function onKey(event: KeyboardEvent) {
       if (event.repeat) return;
       if (isFreeKey(event, "Escape")) whenUnclaimed(event, onEscape);
-      else if (leave || sheet) return;
+      else if (leave || startOver || sheet) return;
       else if (isFreeKey(event, SHELL_KEYS.shortcuts)) whenUnclaimed(event, () => setSheet("shortcuts"));
       else if (isFreeKey(event, SHELL_KEYS.keyring) && phase !== "play" && !screenRef.current?.losesProgress) whenUnclaimed(event, () => router.push("/keyring"));
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [game.id, goHall, hintShown, leave, phase, router, sheet, showTab, tab]);
+  }, [answer, game.id, goHall, hintShown, leave, phase, router, sheet, showTab, startOver, tab]);
 
   /* ---------- Render ---------- */
 
@@ -264,7 +294,7 @@ export function GameShell({ game, docs, children, className = "", shortcuts = []
     setStoryChapter(match[1]);
     showTab("story");
   }
-  const showPause = tab === "play" && phase === "paused" && !sheet && !leave;
+  const showPause = tab === "play" && phase === "paused" && !sheet && !leave && !startOver;
 
   return (
     <ShellContext.Provider value={api}>
@@ -350,7 +380,7 @@ export function GameShell({ game, docs, children, className = "", shortcuts = []
         {showPause && view && (
           <PauseMenu
             gameTitle={game.title}
-            items={view.items.map((item, i) => ({ ...item, onSelect: () => screenRef.current?.items?.[i]?.onSelect() }))}
+            items={view.items.map((item, i) => ({ ...item, onSelect: () => selectPauseItem(i) }))}
             onResume={() => screenRef.current?.onResume?.()}
             onHowToPlay={() => setSheet("howto")}
             onSettings={() => setSheet("settings")}
@@ -395,6 +425,20 @@ export function GameShell({ game, docs, children, className = "", shortcuts = []
               </button>
               <button type="button" className={styles.leave} onClick={() => finishLeave(leave.to === "back" ? "menu" : leave.to)}>
                 Leave
+              </button>
+            </div>
+          </Dialog>
+        )}
+
+        {startOver && (
+          <Dialog title={startOver.title} size="confirm" role="alertdialog" onBackdrop={() => answer("keep")}>
+            <p className={styles.confirmText}>You&rsquo;ll lose the progress you&rsquo;ve made so far.</p>
+            <div className={styles.confirmActions}>
+              <button type="button" className={styles.stay} data-autofocus onClick={() => answer("keep")}>
+                Keep playing <kbd>Esc</kbd>
+              </button>
+              <button type="button" className={styles.leave} onClick={() => answer("start-over")}>
+                Start over
               </button>
             </div>
           </Dialog>
