@@ -49,7 +49,7 @@ export function SkirmishGame({ kind, settings, onMenu }: { kind: "classic" | "ar
     [match, kind, again],
   );
 
-  return <BattleScreen key={match.seed} match={match} settings={settings} onOver={onOver} onMenu={onMenu} pauseItems={[{ label: "Start this battle again", onSelect: again }]} />;
+  return <BattleScreen key={match.seed} match={match} settings={settings} onOver={onOver} onMenu={onMenu} pauseItems={[{ label: "Start this battle again", onSelect: again, startsOver: true }]} />;
 }
 
 export function CampaignGame({ index, settings, onMenu, onNext, onMap }: { index: number; settings: TanksSettings; onMenu: () => void; onNext: (index: number) => void; onMap: () => void }) {
@@ -102,8 +102,8 @@ export function CampaignGame({ index, settings, onMenu, onNext, onMap }: { index
       onOver={onOver}
       onMenu={onMenu}
       pauseItems={[
-        { label: "Start this field again", onSelect: again },
-        { label: "Campaign map", onSelect: onMap },
+        { label: "Start this field again", onSelect: again, startsOver: true },
+        { label: "Campaign map", onSelect: onMap, leavesRound: true },
       ]}
     />
   );

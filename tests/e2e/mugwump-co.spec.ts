@@ -236,6 +236,7 @@ test.describe("Mugwump & Co.: the newcomers, the safaris and the 1970s", () => {
     await expect.poll(() => status(page)).toMatch(/11 actions left|found/);
     await page.keyboard.press("Escape");
     await page.getByRole("group", { name: "Pause menu" }).getByRole("button", { name: "Start a new safari" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Start over" }).click();
     await expect(await status(page)).toMatch(/12 actions left/);
   });
 
@@ -286,6 +287,7 @@ test.describe("Mugwump & Co.: the newcomers, the safaris and the 1970s", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("group", { name: "Pause menu" })).toBeVisible();
     await page.getByRole("group", { name: "Pause menu" }).getByRole("button", { name: "Load the program again" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Start over" }).click();
     await expect(page.getByText(/SHALL I EXPLAIN/)).toBeVisible();
   });
 

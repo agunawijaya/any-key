@@ -115,7 +115,7 @@ function TerminalScreen({ program, sound, onBack }: { program: TerminalProgram; 
     paused,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
-    items: [{ label: "Load the program again", onSelect: reload }],
+    items: [{ label: "Load the program again", onSelect: reload, startsOver: true }],
     losesProgress: started,
     roundName: `this ${terminal.name} run`,
     onMenu: onBack,

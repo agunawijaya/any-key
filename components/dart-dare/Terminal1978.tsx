@@ -200,10 +200,12 @@ export function Terminal1978({ onExit }: Props) {
           restart();
           setPaused(false);
         },
+        startsOver: true,
       },
       { label: "Venue", onSelect: () => (setPaused(false), setPickingVenue(true)) },
     ],
-    losesProgress: machine.phase === "throw" && machine.round > 0,
+    // Names alone are quick to type again; the first throw is what makes it a game.
+    losesProgress: machine.phase === "throw" && (machine.round > 1 || machine.turn > 0),
     roundName: "this 1978 game",
     onMenu: onExit,
   });

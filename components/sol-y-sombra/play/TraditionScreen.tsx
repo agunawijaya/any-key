@@ -128,7 +128,7 @@ export function TraditionScreen({ tradition, seed, handle, density, context, set
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
     items: [
-      { label: againLabel, onSelect: onAgain },
+      { label: againLabel, onSelect: onAgain, startsOver: true },
       {
         label: settings.style === "poster" ? "Switch to Stylized 3D" : "Switch to Vintage Poster",
         onSelect: () => updateProgress((p) => ({ ...p, settings: { ...p.settings, style: p.settings.style === "poster" ? "stylized-3d" : "poster" } })),

@@ -156,7 +156,7 @@ export function CorridaScreen({ seed, handle, density, onMenu, onAgain, context 
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
     items: [
-      { label: context.mode === "free" ? "Start a new afternoon" : againLabel, onSelect: onAgain },
+      { label: context.mode === "free" ? "Start a new afternoon" : againLabel, onSelect: onAgain, startsOver: true },
       // The look can change mid-afternoon: only the painter is swapped, the ring carries on.
       { label: settings.style === "poster" ? "Switch to Stylized 3D" : "Switch to Vintage Poster", onSelect: () => updateProgress((p) => ({ ...p, settings: { ...p.settings, style: p.settings.style === "poster" ? "stylized-3d" : "poster" } })) },
     ],

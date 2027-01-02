@@ -152,8 +152,9 @@ export function SpeedApprentice({ onMenu, onBook }: { onMenu: () => void; onBook
           paused,
           onPause: () => setPaused(true),
           onResume: () => setPaused(false),
-          items: [{ label: "Start this round again", onSelect: () => begin(band) }],
-          losesProgress: !over,
+          items: [{ label: "Start this round again", onSelect: () => begin(band), startsOver: true }],
+          // Until the first answer there is only a few seconds of clock to lose.
+          losesProgress: !over && (round.asked > 1 || !!round.feedback),
           roundName: "this round",
           onMenu: () => setRound(null),
         }

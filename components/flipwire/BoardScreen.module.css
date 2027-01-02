@@ -133,45 +133,6 @@
   line-height: 1.45;
 }
 
-.confirmText {
-  margin: 0 0 16px;
-  font-size: 16px;
-}
-
-.confirmActions {
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-}
-
-.keep,
-.fresh {
-  min-height: 42px;
-  padding: 8px 16px;
-  border-radius: 10px;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.keep {
-  border: 2px solid var(--accent, #c98a2b);
-  background: var(--accent, #c98a2b);
-  color: #1d1305;
-}
-
-.fresh {
-  border: 2px solid var(--line-strong);
-  background: transparent;
-  color: inherit;
-}
-
-.keep:focus-visible,
-.fresh:focus-visible {
-  outline: 3px solid var(--fw-focus);
-  outline-offset: 2px;
-}
-
 .stylePicker {
   display: grid;
   gap: 8px;

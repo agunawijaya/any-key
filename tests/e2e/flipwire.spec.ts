@@ -71,7 +71,7 @@ test.describe("Flipwire", () => {
     await page.keyboard.press("9");
     await expect(notebook(page)).toContainText("4 lights 9?");
     await page.getByRole("button", { name: /^New board/ }).click();
-    await page.getByRole("button", { name: "New board", exact: true }).last().click();
+    await page.getByRole("button", { name: "Start over", exact: true }).click();
     await expect(notebook(page)).toContainText("Press a lever");
   });
 

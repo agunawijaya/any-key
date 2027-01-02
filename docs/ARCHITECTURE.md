@@ -145,6 +145,10 @@ the shell shows the question:
   so a key and its menu item always behave alike. Pressed mid-play, the shell pauses the round while it asks.
 - Keep playing, Esc or a click outside puts the round back as it was: on the pause menu if the menu asked, running
   if a key asked mid-play. Start over unpauses the round, then runs the action.
+- A pause item marked `leavesRound: true` leaves the round for a place of the game's own (Five Tanks' campaign map,
+  Pane & Simple's puzzle list). It gets the leave question, like Game menu, and then runs its action.
+- Esc on a results screen goes to the game menu through the same leave check. That matters only for a screen that
+  still reports `losesProgress` there: Hold the Hill between the battles of a best-of series.
 
 Don't Crater and Outta Here predate this and keep their own restart dialogs, which follow the same rule.
 

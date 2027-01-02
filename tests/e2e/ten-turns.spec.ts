@@ -258,6 +258,9 @@ test.describe("Ten Turns in the Pit", () => {
     await page.getByRole("button", { name: /^First Drop/ }).click();
     await dropByClick(page);
     await expect(stepPads(page).first()).toBeVisible();
+    // Dropping in alone loses nothing; one turn played does.
+    await stepPads(page).first().click();
+    await expect(page.getByText(/^Turn 2 of/)).toBeVisible({ timeout: 10_000 });
     await page.goBack();
     const ask = page.getByRole("alertdialog");
     await ask.getByRole("button", { name: /Keep playing/ }).click();
@@ -282,7 +285,7 @@ test.describe("Ten Turns in the Pit", () => {
     await expect(stepPads(page).first()).toBeVisible();
     await page.keyboard.press("Escape");
     await pauseMenu(page).getByRole("button", { name: "Start this pit again" }).click();
-    const leave = page.getByRole("alertdialog").getByRole("button", { name: /Leave|Start again/ });
+    const leave = page.getByRole("alertdialog").getByRole("button", { name: /Leave|Start over/ });
     if (await leave.count()) await leave.click();
     await expect(page.getByText(/The grass is rustling/)).toBeVisible();
     for (let i = 0; i < 6; i++) await page.keyboard.press("d");

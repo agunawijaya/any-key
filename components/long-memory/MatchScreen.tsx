@@ -381,7 +381,7 @@ export function MatchScreen({ config, board, onMenu, onAgain, daily }: Props) {
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
     items: [
-      { label: daily ? "Start the endgame again" : "Start this game again", onSelect: onAgain },
+      { label: daily ? "Start the endgame again" : "Start this game again", onSelect: onAgain, startsOver: true },
       ...(canUndo && humanTurn ? [{ label: "Take back your move", onSelect: () => (setPaused(false), takeBack()), shortcut: "Z" }] : []),
       ...(config.opponent === "learner" && !daily ? [{ label: "Open the Memory Book", onSelect: () => (setPaused(false), setBook(true)), shortcut: "B" }] : []),
     ],

@@ -94,7 +94,7 @@ export function Game({ session, settings, onExit, onAgain, onFinish, onNextStep 
       phase.kind === "results"
         ? []
         : [
-            { label: "Start this game over", onSelect: onAgain },
+            { label: "Start this game over", onSelect: onAgain, startsOver: true },
             { label: "Venue", onSelect: () => (setPaused(false), setPickingVenue(true)) },
           ],
     losesProgress: phase.kind !== "results" && match.log.length > 0,

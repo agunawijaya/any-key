@@ -230,7 +230,7 @@ export function DuelScreen({ west, east, seed, era, settings, onAgain, onMenu }:
     paused,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
-    items: [{ label: "A new duel", onSelect: onAgain }, eraPauseItem(era)],
+    items: [{ label: "A new duel", onSelect: onAgain, startsOver: true }, eraPauseItem(era)],
     losesProgress: phase.kind !== "over" && engagement.turn > 0,
     roundName: "this duel",
     onMenu,

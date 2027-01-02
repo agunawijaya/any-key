@@ -172,7 +172,7 @@ export function OriginalScreen({ onMenu }: { onMenu: () => void }) {
     paused,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
-    items: [{ label: "Start again from the title", onSelect: () => apply(startOriginal()) }],
+    items: [{ label: "Start again from the title", onSelect: () => apply(startOriginal()), startsOver: true }],
     losesProgress: state.phase === "play" && (state.left[0] < 5 || state.left[1] < 5),
     roundName: "this battle",
     onMenu,

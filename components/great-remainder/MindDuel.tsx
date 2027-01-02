@@ -102,6 +102,7 @@ export function MindDuel({ onMenu }: { onMenu: () => void }) {
                 setPaused(false);
                 begin(level);
               },
+              startsOver: true,
             },
           ],
           losesProgress: !over && duel.moves.length > 0,

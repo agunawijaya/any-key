@@ -140,7 +140,7 @@ export function HuntScreen({ setup, settings, reduced, setPainter, cellAt, centr
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
     items: [
-      { label: "Start a new hunt", onSelect: onAgain },
+      { label: "Start a new hunt", onSelect: onAgain, startsOver: true },
       { label: "Field Journal", onSelect: onJournal, shortcut: "J" },
       {
         label: "Game settings",

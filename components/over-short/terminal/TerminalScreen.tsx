@@ -140,7 +140,7 @@ export function TerminalScreen({ program, onMenu, onOther }: Props) {
     paused,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
-    items: [{ label: "Load the program again", onSelect: load }],
+    items: [{ label: "Load the program again", onSelect: load, startsOver: true }],
     losesProgress: !ended && printed.length > 12,
     roundName: "this war",
     onMenu,

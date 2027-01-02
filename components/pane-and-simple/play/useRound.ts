@@ -20,7 +20,7 @@ type Options<R extends Round> = {
   round: R;
   rivals?: Rival[];
   roundName: string;
-  /** Leaving now would lose something worth asking about. */
+  /** Leaving now would lose something worth asking about; by default, once a pane is stood or a flower lit. */
   losesProgress?: boolean;
   pauseItems?: PauseItem[];
   onNews?: (news: News) => void;
@@ -32,14 +32,17 @@ type Options<R extends Round> = {
 
 const NO_RIVALS: Rival[] = [];
 
-export function useRound<R extends Round>({ stage, round, rivals = NO_RIVALS, roundName, losesProgress = true, pauseItems = [], onNews, onFrame, onOver, onMenu }: Options<R>) {
+export function useRound<R extends Round>({ stage, round, rivals = NO_RIVALS, roundName, losesProgress, pauseItems = [], onNews, onFrame, onOver, onMenu }: Options<R>) {
   const shell = useShell();
   const [paused, setPaused] = useState(false);
   const [ending, setEnding] = useState<Ending | null>(null);
   const [showing, setShowing] = useState(false);
+  // The marble rolls from the first frame, so time alone isn't progress; the player's (or a rival's) first pane is.
+  const [underway, setUnderway] = useState(false);
 
   const hear = useEffectEvent((news: News) => {
     onNews?.(news);
+    if (news.what === "pane" || news.what === "lit") setUnderway(true);
     if (news.what !== "over") return;
     setEnding(onOver());
     stage.playTune(() => setShowing(true));
@@ -66,7 +69,7 @@ export function useRound<R extends Round>({ stage, round, rivals = NO_RIVALS, ro
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
     items: pauseItems,
-    losesProgress: losesProgress && !ending,
+    losesProgress: (losesProgress ?? underway) && !ending,
     roundName,
     onMenu,
   });

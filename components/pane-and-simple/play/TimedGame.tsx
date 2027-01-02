@@ -50,7 +50,7 @@ function TimedRound({ seed, mode, stage, settings, onAgain, onMenu }: Props) {
     round,
     roundName: "this round",
     pauseItems: [
-      { label: "Start again", onSelect: onAgain },
+      { label: "Start again", onSelect: onAgain, startsOver: true },
       { label: `Guides: ${settings.guides ? "on" : "off"} (change)`, onSelect: () => void updateSettings({ guides: !settings.guides }) },
     ],
     onMenu,

@@ -219,7 +219,7 @@ export function FiringScreen({ session, era, settings, onAgain, onMenu, onNextMi
     paused,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
-    items: [{ label: session.style === "classic" ? "New game" : "Restart the mission", onSelect: onAgain }, eraPauseItem(era)],
+    items: [{ label: session.style === "classic" ? "New game" : "Restart the mission", onSelect: onAgain, startsOver: true }, eraPauseItem(era)],
     losesProgress: !result && (engagement.shots.length > 0 || busy),
     roundName,
     onMenu,

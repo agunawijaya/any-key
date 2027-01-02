@@ -55,6 +55,8 @@ type Props = {
   onOver: (battle: Battle) => Ending;
   onMenu: () => void;
   pauseItems?: PauseItem[];
+  /** A best-of series has a score to lose, even between battles and before the first shot. */
+  seriesAtStake?: boolean;
   staging?: Staging;
 };
 
@@ -66,7 +68,7 @@ const CPU_THINKING_MS = 700;
 const CPU_LAYING_MS = 650;
 const SLING_MIN_PX = 14;
 
-export function BattleScreen({ seed, opened, seats, label, camera = "follow", guide = true, onOver, onMenu, pauseItems = [], staging }: Props) {
+export function BattleScreen({ seed, opened, seats, label, camera = "follow", guide = true, onOver, onMenu, pauseItems = [], seriesAtStake = false, staging }: Props) {
   const shell = useShell();
   const reduced = useReducedMotion();
   const dark = useDarkAppearance();
@@ -353,8 +355,8 @@ export function BattleScreen({ seed, opened, seats, label, camera = "follow", gu
     onResume: () => setPaused(false),
     items: pauseItems,
     // A staged still opens with shots already fired; it has nothing to lose.
-    losesProgress: !staging && phase !== "over" && battle.shots.length > 0,
-    roundName: "this battle",
+    losesProgress: !staging && (seriesAtStake || (phase !== "over" && battle.shots.length > 0)),
+    roundName: seriesAtStake ? "this series" : "this battle",
     onMenu,
   });
 
@@ -437,7 +439,7 @@ export function BattleScreen({ seed, opened, seats, label, camera = "follow", gu
           kicker={ending.kicker}
           playAgainLabel={ending.playAgainLabel}
           onPlayAgain={ending.onPlayAgain}
-          onMenu={onMenu}
+          onMenu={shell.toMenu}
           unlocked={{ gameId: holdTheHillManifest.id, ids: ending.unlocked }}
           extras={ending.extras}
         >

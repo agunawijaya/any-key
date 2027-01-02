@@ -233,7 +233,7 @@ export function FieldScreen({ session, era, settings, onAgain, onMenu, onNextMis
     paused,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
-    items: [{ label: session.kind === "daily" ? "Restart the Daily Barrage" : "Restart the mission", onSelect: onAgain }, eraPauseItem(era)],
+    items: [{ label: session.kind === "daily" ? "Restart the Daily Barrage" : "Restart the mission", onSelect: onAgain, startsOver: true }, eraPauseItem(era)],
     losesProgress: !result && (engagement.shots.length > 0 || busy),
     roundName: session.kind === "daily" ? "this Daily Barrage" : "this mission",
     onMenu,

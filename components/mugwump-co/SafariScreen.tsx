@@ -170,7 +170,7 @@ export function SafariScreen({ setup, settings, reduced, setPainter, cellAt, cen
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
     items: [
-      { label: daily ? "Start today's hunt again" : "Start a new safari", onSelect: onAgain },
+      { label: daily ? "Start today's hunt again" : "Start a new safari", onSelect: onAgain, startsOver: true },
       { label: "Field Journal", onSelect: onJournal, shortcut: "J" },
       {
         label: "Game settings",

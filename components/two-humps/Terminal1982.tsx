@@ -60,6 +60,7 @@ export function Terminal1982({ onExit }: Props) {
           setPaused(false);
           refresh();
         },
+        startsOver: true,
       },
     ],
     losesProgress: desk.started && (mode === "command" || mode === "subcommand"),

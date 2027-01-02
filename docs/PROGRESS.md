@@ -31,8 +31,8 @@ prompts. Items it did fix are not listed.
 
 ### Hall, Keyring and kit
 
-- Restarts: outside Don't Crater and Outta Here, every pause-menu "Start again" item restarts at once, even mid-round
-  (the list is in `_review/16b/REPORT.md`). Flipwire's N key asks, but its own pause item doesn't.
+- Restarts: done in 16c (2027-01-02). Every restart item and key asks first while a round would lose progress, through
+  the kit (`startsOver`, `askToStartOver`); see `_review/16c/REPORT.md`.
 - Wall at 1280×720: the "Next on the bench" tile for the game in design sits just below the fold; only its kicker shows.
 - The shortcuts sheet lists only the keys a game passes in; Stickler, Outta Here and Don't Crater leave out some of
   theirs (see below).

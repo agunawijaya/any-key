@@ -35,6 +35,8 @@ export function ClassicGame({ seed, settings, onMenu }: Props) {
   const hotSeat = !isCpu(seats[1]);
   const commander = isCpu(seats[1]) ? seats[1].commander : null;
   const wins = series.wins;
+  // Between battles of a best-of, the score so far is what a new series would throw away.
+  const seriesAtStake = settings.series > 1 && wins[0] + wins[1] > 0 && seriesWinner(series) === null;
   const label = settings.series === 1 ? undefined : `Best of ${settings.series} · ${COMPANY_NAMES[0]} ${wins[0]}–${wins[1]} ${COMPANY_NAMES[1]}`;
 
   const newGame = useCallback(() => {
@@ -101,7 +103,8 @@ export function ClassicGame({ seed, settings, onMenu }: Props) {
       guide={settings.guide}
       onOver={onOver}
       onMenu={onMenu}
-      pauseItems={[{ label: settings.series > 1 ? "A new series" : "A new battle", onSelect: newGame }]}
+      seriesAtStake={seriesAtStake}
+      pauseItems={[settings.series > 1 ? { label: "A new series", onSelect: newGame, startsOver: true, question: "Start a new series?" } : { label: "A new battle", onSelect: newGame, startsOver: true }]}
     />
   );
 }

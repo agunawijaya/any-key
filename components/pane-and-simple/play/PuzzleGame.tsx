@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { Results, type ResultsExtra } from "@/components/kit/Results";
+import type { PauseItem } from "@/components/kit/shell-context";
 import { ShareButton } from "@/components/kit/ShareButton";
 import { Stars } from "@/components/kit/Stars";
 import { puzzleAwards, recordAwards, withAwards } from "@/lib/pane-and-simple/awards";
@@ -37,7 +38,7 @@ export function PuzzleGame({ number, stage, onMenu, onMap, onNext }: { number: n
       onAgain={last ? again : () => onNext(number + 1)}
       againLabel={last ? "Solve it again" : "Next puzzle"}
       extras={() => [{ label: "All puzzles", onSelect: onMap }]}
-      pauseItems={[{ label: "All puzzles", onSelect: onMap }]}
+      pauseItems={[{ label: "All puzzles", onSelect: onMap, leavesRound: true }]}
       onSolved={(puzzle) =>
         updateProgress((p) => {
           const stars = starsFor(puzzle);
@@ -88,7 +89,7 @@ type TableProps = {
   onMenu: () => void;
   onSolved: (puzzle: Puzzle) => string[];
   extras: (puzzle: Puzzle) => ResultsExtra[];
-  pauseItems?: { label: string; onSelect: () => void }[];
+  pauseItems?: PauseItem[];
 };
 
 const KIND_NAMES: { [kind in Kind]: string } = { clear: "Panes", red: "Red", yellow: "Yellow", blue: "Blue" };

@@ -94,6 +94,7 @@ type Props = {
 
 /** How long the solve plays before the results card comes up. */
 const CELEBRATION_MS = 2300;
+const NEW_BOARD_QUESTION = "Start a new board?";
 
 export function BoardScreen({ game, settings, dark, reducedMotion, sound, onMenu, onAgain, onNext }: Props) {
   const shell = useShell();
@@ -114,12 +115,11 @@ export function BoardScreen({ game, settings, dark, reducedMotion, sound, onMenu
   const [unlocked, setUnlocked] = useState<string[]>([]);
   const [hint, setHint] = useState<number | undefined>();
   const [hintsUsed, setHintsUsed] = useState(0);
-  const [confirmFresh, setConfirmFresh] = useState(false);
   const [pickingStyle, setPickingStyle] = useState(false);
   const [said, setSaid] = useState("");
   const recorded = useRef(false);
   const solved = isSolved(rules.circuit, machine.lamps);
-  const active = shell.tab === "play" && !paused && !showResults && !confirmFresh && !pickingStyle;
+  const active = shell.tab === "play" && !paused && !showResults && !pickingStyle;
 
   const scene = useMemo(
     () =>
@@ -239,11 +239,11 @@ export function BoardScreen({ game, settings, dark, reducedMotion, sound, onMenu
     setSaid(`Try switch ${rules.circuit.switches[plan.presses[0]].label}.`);
   }, [machine, rules, solved]);
 
+  // The N key, the button and the pause item all go through the shell, which asks while presses would be lost.
   const askFresh = useCallback(() => {
     if (!onNext || game.kind !== "classic") return;
-    if (machine.presses === 0 || solved) onNext();
-    else setConfirmFresh(true);
-  }, [game.kind, machine.presses, onNext, solved]);
+    shell.askToStartOver(onNext, NEW_BOARD_QUESTION);
+  }, [game.kind, onNext, shell]);
 
   const addMark = useCallback(
     (from: number, to: number) => {
@@ -308,7 +308,7 @@ export function BoardScreen({ game, settings, dark, reducedMotion, sound, onMenu
     items: [
       ...(rules.undoAllowed ? [{ label: "Undo the last press", onSelect: () => (undoPress(), setPaused(false)), shortcut: "Z" }] : []),
       { label: "Reset the lamps", onSelect: () => (resetLamps(), setPaused(false)), shortcut: "R" },
-      ...(game.kind === "classic" && onNext ? [{ label: "New board", onSelect: () => (setPaused(false), onNext()), shortcut: "N" }] : []),
+      ...(game.kind === "classic" && onNext ? [{ label: "New board", onSelect: () => (setPaused(false), onNext()), shortcut: "N", startsOver: true as const, question: NEW_BOARD_QUESTION }] : []),
       ...(rules.hints ? [{ label: "Show a hint", onSelect: () => (showHint(), setPaused(false)), shortcut: "I" }] : []),
       { label: "Board style", onSelect: () => (setPaused(false), setPickingStyle(true)) },
     ],
@@ -349,19 +349,6 @@ export function BoardScreen({ game, settings, dark, reducedMotion, sound, onMenu
       <p className={styles.said} role="status" aria-live="polite">
         {said}
       </p>
-      {confirmFresh && (
-        <Dialog title="Start a new board?" size="confirm" role="alertdialog" onClose={() => setConfirmFresh(false)}>
-          <p className={styles.confirmText}>This board isn&rsquo;t lit yet. A new one comes with new wiring.</p>
-          <div className={styles.confirmActions}>
-            <button type="button" className={styles.keep} onClick={() => setConfirmFresh(false)} data-autofocus>
-              Keep this board
-            </button>
-            <button type="button" className={styles.fresh} onClick={() => (setConfirmFresh(false), onNext?.())}>
-              New board
-            </button>
-          </div>
-        </Dialog>
-      )}
       {pickingStyle && <StylePicker current={settings.style} onClose={() => setPickingStyle(false)} />}
       {showResults && <BoardResults game={game} rules={rules} machine={machine} hintsUsed={hintsUsed} unlocked={unlocked} onAgain={onAgain} onMenu={onMenu} onNext={onNext} />}
     </div>

@@ -241,7 +241,7 @@ export function ArenaScreen({ plan, daily, canvas, settings, onRecord, onSound, 
       setPaused(true);
     },
     onResume: () => setPaused(false),
-    items: [{ label: "Start again", onSelect: onAgain }, ...settingsItem(onSettings, () => setPaused(false))],
+    items: [{ label: "Start again", onSelect: onAgain, startsOver: true }, ...settingsItem(onSettings, () => setPaused(false))],
     losesProgress: started && !ending,
     roundName: "this game",
     onMenu,

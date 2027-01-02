@@ -53,6 +53,7 @@ export function Terminal1970s({ onMenu }: { onMenu: () => void }) {
           setPaused(false);
           refresh();
         },
+        startsOver: true,
       },
     ],
     losesProgress: desk.started,

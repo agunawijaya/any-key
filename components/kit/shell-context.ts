@@ -17,6 +17,8 @@ export type PauseItem = {
   startsOver?: true;
   /** The question, when "Start <roundName> again?" doesn't fit this item ("Start a new series?"). */
   question?: string;
+  /** It leaves the round for somewhere of the game's own (a map, a puzzle list): asked like Game menu. */
+  leavesRound?: true;
 };
 
 export type PlayScreen = {

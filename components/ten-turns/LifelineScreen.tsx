@@ -286,7 +286,7 @@ export function LifelineScreen({ pit, last, canvas, canvasSize, settings, onReco
     paused: pausedHere,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
-    items: [{ label: "Start this pit again", onSelect: onAgain }, ...settingsItem(onSettings, () => setPaused(false))],
+    items: [{ label: "Start this pit again", onSelect: onAgain, startsOver: true }, ...settingsItem(onSettings, () => setPaused(false))],
     losesProgress: phase !== "over" && snapshot.turn > 1,
     roundName: "this pit",
     onMenu,

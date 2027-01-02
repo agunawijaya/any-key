@@ -137,6 +137,7 @@ test.describe("Dart Dare", () => {
     expect(await keycaps(page)).toContain("throw-zero");
     await page.getByRole("button", { name: /Pause/ }).click();
     await pauseMenu(page).getByRole("button", { name: "Start a new 1978 game" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Start over" }).click();
     await type("0");
     await expect(page.getByText("== ROUND 3 ==")).toBeVisible();
     await page.keyboard.press("Control+c");

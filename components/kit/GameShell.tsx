@@ -44,7 +44,8 @@ type Props = {
 
 type Sheet = "howto" | "settings" | "shortcuts" | null;
 type Destination = "menu" | "hall" | "keyring";
-type Leave = { to: Destination | "back"; roundName: string } | null;
+/** Where a confirmed leave goes; "item" runs a pause item that leaves the round (`leavesRound`). */
+type Leave = { to: Destination | "back" | "item"; roundName: string; run?: () => void } | null;
 
 /* ---------- The address: "" is the game menu, #play a round, #story the docs ---------- */
 
@@ -122,6 +123,15 @@ export function GameShell({ game, docs, children, className = "", shortcuts = []
     [goHall, router],
   );
 
+  const confirmLeave = useCallback(
+    (question: NonNullable<Leave>) => {
+      if (question.to !== "item") return finishLeave(question.to === "back" ? "menu" : question.to);
+      setLeave(null);
+      question.run?.();
+    },
+    [finishLeave],
+  );
+
   const requestLeave = useCallback(
     (to: Destination) => {
       const current = screenRef.current;
@@ -150,8 +160,11 @@ export function GameShell({ game, docs, children, className = "", shortcuts = []
 
   const selectPauseItem = useCallback(
     (index: number) => {
-      const item = screenRef.current?.items?.[index];
-      if (item) setStartOver(choosePauseItem(screenRef.current, item));
+      const current = screenRef.current;
+      const item = current?.items?.[index];
+      if (!item) return;
+      if (item.leavesRound && current?.losesProgress) setLeave({ to: "item", roundName: current.roundName ?? "this round", run: item.onSelect });
+      else setStartOver(choosePauseItem(current, item));
     },
     [],
   );
@@ -263,7 +276,8 @@ export function GameShell({ game, docs, children, className = "", shortcuts = []
       if (tab === "story") return showTab("play");
       const current = screenRef.current;
       if (!current) return goHall();
-      if (current.screen === "results") return current.onMenu();
+      // Usually nothing is at stake on a results screen; a best-of between battles still asks.
+      if (current.screen === "results") return requestLeave("menu");
       if (current.paused) return current.onResume?.();
       current.onPause?.();
     }
@@ -277,7 +291,7 @@ export function GameShell({ game, docs, children, className = "", shortcuts = []
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [answer, game.id, goHall, hintShown, leave, phase, router, sheet, showTab, startOver, tab]);
+  }, [answer, game.id, goHall, hintShown, leave, phase, requestLeave, router, sheet, showTab, startOver, tab]);
 
   /* ---------- Render ---------- */
 
@@ -423,7 +437,7 @@ export function GameShell({ game, docs, children, className = "", shortcuts = []
               >
                 Keep playing <kbd>Esc</kbd>
               </button>
-              <button type="button" className={styles.leave} onClick={() => finishLeave(leave.to === "back" ? "menu" : leave.to)}>
+              <button type="button" className={styles.leave} onClick={() => confirmLeave(leave)}>
                 Leave
               </button>
             </div>

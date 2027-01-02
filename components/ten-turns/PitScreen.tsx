@@ -440,8 +440,9 @@ export function PitScreen({ game, canvas, canvasSize, settings, onRecord, onSoun
     paused: pausedHere,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
-    items: [{ label: isClassic ? "New game" : "Start this pit again", onSelect: onAgain, shortcut: undefined }, ...settingsItem(onSettings, () => setPaused(false))],
-    losesProgress: phase !== "drop" && phase !== "over",
+    items: [{ label: isClassic ? "New game" : "Start this pit again", onSelect: onAgain, startsOver: true }, ...settingsItem(onSettings, () => setPaused(false))],
+    // Dropping in is only choosing a spot; the first turn played is what a restart would lose, as in the Lifeline pits.
+    losesProgress: phase !== "drop" && phase !== "over" && snapshot.turn > 1,
     roundName: isClassic ? "this game" : "this pit",
     onMenu,
   });

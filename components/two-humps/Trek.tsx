@@ -375,7 +375,7 @@ export function Trek({ session, units, sound, onExit, onAgain, onNextLeg, onFini
     paused,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
-    items: session.kind === "tutorial" ? [] : [{ label: "Start this crossing again", onSelect: onAgain }],
+    items: session.kind === "tutorial" ? [] : [{ label: "Start this crossing again", onSelect: onAgain, startsOver: true }],
     losesProgress: started && !over && session.kind !== "tutorial",
     roundName: session.kind === "expedition" ? "this leg" : "this crossing",
     onMenu: onExit,

@@ -43,7 +43,7 @@ function DuelRound({ seed, stage, settings, onAgain, onMenu }: { seed: string; s
     rivals,
     roundName: "this duel",
     pauseItems: [
-      { label: "Start again", onSelect: onAgain },
+      { label: "Start again", onSelect: onAgain, startsOver: true },
       { label: `Guides: ${settings.guides ? "on" : "off"} (change)`, onSelect: () => void updateSettings({ guides: !settings.guides }) },
     ],
     onMenu,

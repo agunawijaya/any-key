@@ -146,8 +146,9 @@ export function Terminal1978({ onMenu }: { onMenu: () => void }) {
     paused,
     onPause: () => setPaused(true),
     onResume: () => setPaused(false),
-    items: [{ label: "Start a fresh session", onSelect: () => (setPaused(false), restart()) }],
-    losesProgress: session.games > 0 || machine.turns.length > 0,
+    items: [{ label: "Start a fresh session", onSelect: () => (setPaused(false), restart()), startsOver: true, question: "Start afresh and wipe what it learned?" }],
+    // A fresh session forgets every lesson, so anything learned (or a game under way) is worth asking about.
+    losesProgress: machine.n > 0 || session.games > 0 || machine.turns.length > 0,
     roundName: "this session (the 1978 program forgets everything when it stops)",
     onMenu,
   });

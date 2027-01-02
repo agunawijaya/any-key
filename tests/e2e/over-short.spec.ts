@@ -312,6 +312,7 @@ test.describe("Over / Short", () => {
     await expect(page.getByRole("dialog", { name: "Paused" })).toBeVisible();
     expect(await pauseItems(page)).toEqual(["Resume", "Restart the mission", "Era: The Great War (change)", "How to play", "Settings", "Game menu", "Back to the Hall"]);
     await pauseMenu(page).getByRole("button", { name: "Restart the mission" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Start over" }).click();
     await expect(page.getByText(/Rounds · 8 left/)).toBeVisible();
   });
 
